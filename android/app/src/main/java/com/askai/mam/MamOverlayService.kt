@@ -220,6 +220,8 @@ class MamOverlayService : Service(), MamHost {
         finder = runCatching { RegionFinder(bmp, resources.displayMetrics.density, exclude) }.getOrNull()
     }
 
+    override fun onVisibilityChanged() = goForeground(grabber.ready)
+
     override fun onDragEnd() {
         // Giữ ảnh tới khi cắt xong món thả cuối; ảnh được xoá ở lần kéo sau.
     }

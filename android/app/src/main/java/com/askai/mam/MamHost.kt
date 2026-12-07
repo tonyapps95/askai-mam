@@ -18,6 +18,8 @@ interface MamHost {
     /** Bắt đầu kéo Măm (bảng vừa được cất đi nếu panelWasOpen). */
     fun onDragStart(panelWasOpen: Boolean) {}
     fun onDragEnd() {}
+    /** Măm vừa được ẩn/hiện ngay trên màn hình (vd kéo vào nút ✕): cập nhật thông báo. */
+    fun onVisibilityChanged() {}
 
     /**
      * Chụp ảnh món t (Măm thả ở điểm px, py). Gọi done trên luồng chính với

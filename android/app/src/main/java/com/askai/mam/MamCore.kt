@@ -217,6 +217,10 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         private val dwellGrace get() = if (heroStyle == Hero.Style.SWAT) 80L else 250L
         private val dwellMs get() = if (heroStyle == Hero.Style.SWAT) 420L else 900L
         private var heroStyle = Hero.Style.CHOMP
+        /** Măm đang nằm trên nút ✕ dưới đáy: thả tay là ẩn Măm. */
+        private var overDismiss = false
+        private var dragStartY = 0
+        private fun dismissPoint(): Pair<Float, Float> { val s = screen(); return Pair(s.width() / 2f, s.height() - 110 * d) }
         /** Vệt kéo của Ông Ba (toạ độ miệng), để nhận ra lúc khép vòng lưới. */
         private val trail = ArrayList<Float>()
         private var trailLen = FloatArray(0)
@@ -261,6 +265,8 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                         panel?.visibility = android.view.View.GONE
                         dragActive = true; ateThisDrag = 0; eatenBounds.clear(); dwellBounds = null
                         heroStyle = hero().style; trail.clear()
+                        overDismiss = false; dragStartY = mamLp.y
+                        dismissPoint().let { (x, y) -> highlight?.showDismiss(x, y, 1) }
                         host.onDragStart(panelWasOpen)
                         updateTray(0, 0)
                         main.post(dwellTick)
@@ -273,6 +279,24 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                         mamLp.x = (e.rawX - mamSize / 2f).toInt()
                         mamLp.y = (e.rawY - mamSize / 2f - 48 * d).toInt()
                         mam.facingLeft = e.rawX > screen().width() / 2f
+                        // Nút ✕ dưới đáy: Măm lại gần là bị hút vào nút, thả tay là ẩn.
+                        val (dx, dy) = dismissPoint()
+                        val near = hypot(e.rawX - dx, e.rawY - 48 * d - dy) < (if (overDismiss) 80 else 64) * d
+                        if (near != overDismiss) {
+                            overDismiss = near
+                            highlight?.showDismiss(dx, dy, if (near) 2 else 1)
+                            if (near) {
+                                haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
+                                target = null; dwellBounds = null; clearHighlight(); highlight?.progress = 0f
+                                trail.clear(); highlight?.showNetTrail(null, false)
+                                mam.mood = MamView.Mood.IDLE
+                            } else mam.mood = MamView.Mood.DRAG
+                        }
+                        if (overDismiss) {
+                            mamLp.x = (dx - mamSize / 2f).toInt(); mamLp.y = (dy - mamSize / 2f).toInt()
+                            wm.updateViewLayout(mam, mamLp)
+                            return true
+                        }
                         wm.updateViewLayout(mam, mamLp)
                         val now = System.currentTimeMillis()
                         if (now - lastFind > 70) {
@@ -304,7 +328,9 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                 MotionEvent.ACTION_UP -> {
                     main.removeCallbacks(longPress)
                     if (!dragging) { onMamTapped(); return true }
+                    val dismissed = overDismiss
                     endDrag()
+                    if (dismissed) { hideByDismiss(dragStartY); return true }
                     val cx = e.rawX.toInt(); val cy = (e.rawY - 48 * d).toInt()
                     val s = screen()
                     val nearEdge = e.rawX < 56 * d || e.rawX > s.width() - 56 * d
@@ -369,6 +395,8 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
 
         private fun endDrag() {
             trail.clear(); highlight?.showNetTrail(null, false)
+            overDismiss = false
+            highlight?.showDismiss(0f, 0f, 0)
             dragActive = false
             host.onDragEnd()
             main.removeCallbacks(dwellTick)
@@ -384,6 +412,19 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
             dockAt(rawX < screen().width() / 2f, mamLp.y, animate = true)
             if (panelWasOpen) panel?.visibility = android.view.View.VISIBLE
         }
+    }
+
+    /** Kéo Măm vào nút ✕: ẩn Măm (bật lại ở thanh thông báo, ô cài đặt nhanh hoặc trong app). */
+    private fun hideByDismiss(startY: Int) {
+        clearHighlight()
+        mam.mood = MamView.Mood.IDLE
+        dockAt(prefs.dockLeft, startY, animate = false)
+        runCatching { wm.updateViewLayout(mam, mamLp) }
+        prefs.mamVisible = false
+        applyVisibility()
+        MamTile.refresh(ctx)
+        host.onVisibilityChanged()
+        Toast.makeText(ctx, "Đã ẩn Măm 🙈\nMuốn gọi lại: kéo thanh thông báo xuống → \"Hiện Măm\"", Toast.LENGTH_LONG).show()
     }
 
     private fun onMamTapped() {

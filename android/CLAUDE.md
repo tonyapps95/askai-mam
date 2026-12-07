@@ -29,6 +29,7 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 | 1.0 | **Bỏ bắt buộc Trợ năng**: chỉ cần quyền "Hiển thị trên ứng dụng khác" + xác nhận chia sẻ màn hình 1 lần/phiên. Thêm "Hỏi Măm" khi bôi đen chữ và khi Chia sẻ (không cần quyền). Trợ năng thành tuỳ chọn "🎯 Chế độ chính xác" |
 | 1.2 | **Bán nhân vật qua Google Play Billing** (thư viện billing-ktx 8.0.0, `Store.kt`): Măm miễn phí, 4 nhân vật còn lại mua lẻ (`hero_granny`, `hero_grandpa`, `hero_chubby`, `hero_gravity`) hoặc cả bộ (`hero_all`); xem thử miễn phí trong app; khôi phục giao dịch; tự khoá khi hoàn tiền. Thêm 2 bản build: `play` (AAB, không Trợ năng, ký upload key) và `full` (APK tự cài, có Trợ năng, ký khoá debug cũ). Hướng dẫn lên Play: `HUONG_DAN_GOOGLE_PLAY.md` |
 | 1.4 | **Giao diện gọn**: màn chính chia 3 thẻ dưới đáy (🏠 Măm: trạng thái, chỉ hiện bước chưa xong, 4 ô lối tắt, mẹo; 🦸 Nhân vật: lưới 3 cột 5 nhân vật + Xưởng, Hình của Măm; 💬 Hỏi AI: cách hỏi, tính cách, câu hỏi của bạn, chế độ chính xác) |
+| 1.4.1 | **Kéo Măm vào nút ✕ dưới đáy để ẩn nhanh** (như bong bóng Messenger): `HighlightView.showDismiss`, `MamCore.hideByDismiss`; gọi lại bằng "Hiện Măm" ở thông báo / ô cài đặt nhanh / trong app |
 | 1.3 | **Xưởng tự tạo nhân vật** (`StudioActivity`, `Studio.kt`): tự đặt tên, biểu tượng, cách gom (đớp/vợt/lưới/ôm/hố đen), thân vẽ 8 màu hoặc ảnh riêng (người thân, thú cưng – dùng chung trình tách nền của Hình Măm), mũ/tóc (vương miện, nón lá, mũ phù thuỷ, tóc búi, bím tóc), phụ kiện mặt (kính, kính râm, râu, mắt sáng), mắt (tròn, cười, sao, tim), 3 câu thoại; nút Ngẫu nhiên; xem thử miễn phí, dùng cần mua gói `studio` (49.000 ₫). Trang phục tách thành từng món (`Hero.Look`), nhân vật có sẵn cũng ghép từ các món này |
 | 1.1 | **Nhân vật & cách gom** (bước 1 của kế hoạch kiếm tiền): Bà Tư cầm vợt (vợt nhanh), Ông Ba quăng lưới (vẽ vòng), Bé Mũm (ôm cả cụm), Hắc Tinh (hố đen hút cả màn hình, nhân vật gốc – không dùng nhân vật có bản quyền như Pain/Naruto), âm thanh tự tổng hợp |
 | 1.0.1 | Sửa: bài Facebook (chữ trên nền trơn) chỉ ăn được từng chữ → giờ ăn **cả bài**, nhãn "Cả bài", không lan qua dải phân cách giữa 2 bài |
@@ -51,7 +52,7 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 - Kotlin, giao diện viết bằng code (không XML layout). minSdk 30, target 35, AGP 8.13.2, Kotlin 2.2.21.
 - Build APK tự cài: `gradle assembleFullRelease` → `app/build/outputs/apk/full/release/app-full-release.apk` → copy thành `AskAI-Mam.apk`.
 - Build cho Google Play: `gradle bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab` → copy thành `AskAI-Mam-play.aab`. Ký bằng `askai-mam-upload.jks` + `keystore.properties` (BÍ MẬT, không đưa vào zip mã nguồn / GitHub; anh giữ bản riêng).
-- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 17 / 1.4).
+- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 18 / 1.4.1).
 - Thử `RegionFinder` nhanh không cần điện thoại: bọc lớp `Bitmap`/`Rect` giả trên JVM rồi chạy với ảnh chụp màn hình anh gửi.
 
 ## Kế hoạch kiếm tiền (đã chốt với anh)
@@ -66,4 +67,5 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 
 - Thử v1.0.1 trên máy thật (Facebook, Zalo, Messenger), chỉnh `RegionFinder` theo ảnh chụp anh gửi.
 - Bài dài hơn 1 màn hình: hiện phải ăn từng phần + "Gom thêm món" (có thể làm tự cuộn + ghép ảnh).
+- Desktop: tiện ích trình duyệt ở `desktop/` trong repo GitHub `tonyapps95/askai-mam` (code Android ở `android/`). Mỗi lần sửa thì push lên repo.
 - Có thể đưa lên Google Play (bản không bắt buộc Trợ năng dễ duyệt hơn).

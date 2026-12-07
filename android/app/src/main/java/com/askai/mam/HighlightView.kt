@@ -50,6 +50,52 @@ class HighlightView(context: Context) : View(context) {
         trayAnchor = anchor; trayOnRight = mamOnRight; trayText = text ?: ""; invalidate()
     }
 
+    /** Nút ✕ dưới đáy để kéo Măm vào ẩn nhanh (như bong bóng Messenger): tâm (toạ độ màn hình) và trạng thái. */
+    private var dismissX = 0f
+    private var dismissY = 0f
+    /** 0 = ẩn, 1 = đang hiện, 2 = Măm đang đè lên (sắp ẩn). */
+    private var dismissState = 0
+    private var dismissSince = 0L
+
+    fun showDismiss(cx: Float, cy: Float, state: Int) {
+        if (state == dismissState && cx == dismissX && cy == dismissY) return
+        if ((state == 0) != (dismissState == 0)) dismissSince = SystemClock.uptimeMillis()
+        dismissX = cx; dismissY = cy; dismissState = state; invalidate()
+    }
+
+    private val dismissShade = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val dismissCircle = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val dismissRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE }
+    private val dismissX1 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
+    private val dismissText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 13 * d; typeface = MamTheme.font(context, 800)
+        setShadowLayer(4 * d, 0f, 1 * d, 0x99000000.toInt())
+    }
+
+    private fun drawDismiss(canvas: Canvas) {
+        if (dismissState == 0) return
+        val a = ((SystemClock.uptimeMillis() - dismissSince) / 180f).coerceIn(0f, 1f)
+        val on = dismissState == 2
+        // Nền tối mờ dần từ đáy lên, cho nút ✕ nổi trên mọi app.
+        val top = dismissY - 150 * d
+        dismissShade.shader = android.graphics.LinearGradient(0f, top, 0f, dismissY + 120 * d,
+            0x00000000, (0x88 * a).toInt() shl 24, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRect(-10000f, top, 10000f, dismissY + 400 * d, dismissShade)
+        val r = (if (on) 36 else 28) * d * (0.6f + 0.4f * a)
+        val cy = dismissY + (1 - a) * 40 * d
+        dismissCircle.color = if (on) Color.parseColor("#E5484D") else 0xCC2B2220.toInt()
+        canvas.drawCircle(dismissX, cy, r, dismissCircle)
+        dismissRing.strokeWidth = 2 * d; dismissRing.alpha = if (on) 255 else 150
+        canvas.drawCircle(dismissX, cy, r, dismissRing)
+        val k = r * 0.32f
+        dismissX1.strokeWidth = 3.2f * d
+        canvas.drawLine(dismissX - k, cy - k, dismissX + k, cy + k, dismissX1)
+        canvas.drawLine(dismissX + k, cy - k, dismissX - k, cy + k, dismissX1)
+        dismissText.alpha = (255 * a).toInt()
+        canvas.drawText(if (on) "Thả tay để ẩn Măm" else "Kéo vào đây để ẩn", dismissX, cy + r + 20 * d, dismissText)
+        if (a < 1f) postInvalidateOnAnimation()
+    }
+
     private val progressBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FFFFFF }
     private val progressFg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF5C8A") }
 
@@ -439,6 +485,7 @@ class HighlightView(context: Context) : View(context) {
         coachAnchor?.let { drawCoach(canvas, it) }
         if (coachAnchor == null) trayAnchor?.let { drawCoach(canvas, it, trayText, trayOnRight) }
         drawBurst(canvas)
+        drawDismiss(canvas)
 
         drawNetTrail(canvas)
         val from = flyFrom ?: return
