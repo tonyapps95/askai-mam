@@ -66,31 +66,31 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             background = t.gradient(28, t.sun, t.coral, t.pink)
             elevation = dp(6).toFloat()
-            setPadding(dp(20), dp(20), dp(20), dp(18))
+            setPadding(dp(16), dp(14), dp(16), dp(12))
         }
         val heroTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val mamBox = FrameLayout(this)
         heroMam = MamView(this).apply { mood = MamView.Mood.HAPPY; facingLeft = false }
-        mamBox.addView(View(this).apply { background = t.round(0x33FFFFFF, 40) }, FrameLayout.LayoutParams(dp(80), dp(80)))
-        mamBox.addView(heroMam, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER))
-        heroTop.addView(mamBox, LinearLayout.LayoutParams(dp(80), dp(80)).apply { rightMargin = dp(14) })
+        mamBox.addView(View(this).apply { background = t.round(0x33FFFFFF, 40) }, FrameLayout.LayoutParams(dp(60), dp(60)))
+        mamBox.addView(heroMam, FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER))
+        heroTop.addView(mamBox, LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(12) })
         val heroTitles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val hi = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        hi.addView(text("Hi, mình là Măm", 24f, bold = true, color = Color.WHITE))
-        val waveHand = text("👋", 24f)
+        hi.addView(text("Hi, mình là Măm", 21f, bold = true, color = Color.WHITE))
+        val waveHand = text("👋", 21f)
         hi.addView(waveHand, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
         waveHand.post { waveHand.pivotX = waveHand.width * 0.8f; waveHand.pivotY = waveHand.height * 0.9f; MamTheme.wave(waveHand) }
         heroTitles.addView(hi)
-        heroTitles.addView(text("Kéo mình thả lên hình hay chữ để hỏi AI liền!", 14f, color = 0xEEFFFFFF.toInt()), lp(top = 4))
+        heroTitles.addView(text("Kéo mình thả lên hình hay chữ để hỏi AI liền!", 13f, color = 0xEEFFFFFF.toInt()), lp(top = 4))
         heroTop.addView(heroTitles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         hero.addView(heroTop)
 
         val statusPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = t.round(0x33FFFFFF, 22)
-            setPadding(dp(16), dp(6), dp(8), dp(6))
+            setPadding(dp(14), dp(2), dp(6), dp(2))
         }
-        heroStatus = text("", 14.5f, bold = true, color = Color.WHITE)
+        heroStatus = text("", 13.5f, bold = true, color = Color.WHITE)
         statusPill.addView(heroStatus, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         visibleSwitch = Switch(this).apply {
             thumbTintList = ColorStateList.valueOf(Color.WHITE)
@@ -101,7 +101,7 @@ class MainActivity : Activity() {
             }
         }
         statusPill.addView(visibleSwitch)
-        hero.addView(statusPill, lp(top = 14))
+        hero.addView(statusPill, lp(top = 10))
         col.addView(hero)
         MamTheme.popIn(hero)
 
@@ -110,16 +110,16 @@ class MainActivity : Activity() {
         stepsHeader.addView(section("🛠️  Sẵn sàng chưa?"), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         progressText = text("", 13f, color = t.muted)
         stepsHeader.addView(progressText)
-        col.addView(stepsHeader, lp(top = 22))
+        col.addView(stepsHeader, lp(top = 16))
         steps = card().apply { setPadding(dp(4), dp(4), dp(4), dp(4)) }
         col.addView(steps, lp(top = 8))
 
-        col.addView(section("✨  Măm của bạn"), lp(top = 22))
+        col.addView(section("✨  Măm của bạn"), lp(top = 16))
         quickGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(quickGrid, lp(top = 8))
 
-        col.addView(section("💡  Mẹo hay"), lp(top = 22))
-        val tipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6), dp(18), dp(10)); clipToPadding = false }
+        col.addView(section("💡  Mẹo hay"), lp(top = 16))
+        val tipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), dp(18), dp(6)); clipToPadding = false }
         listOf(
             "👆" to "Kéo Măm thả lên hình hoặc tin nhắn để Măm ăn",
             "✍️" to "Bôi đen chữ ở app bất kỳ → chọn \"Hỏi Măm\"",
@@ -133,11 +133,11 @@ class MainActivity : Activity() {
             val c = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = t.round(bgc, 22)
-                setPadding(dp(14), dp(12), dp(14), dp(12))
+                setPadding(dp(12), dp(10), dp(12), dp(10))
             }
-            c.addView(text(icon, 24f))
-            c.addView(text(s, 13.5f, bold = true, color = deep), lp(top = 6))
-            tipRow.addView(c, LinearLayout.LayoutParams(dp(140), dp(132)).apply { rightMargin = dp(10) })
+            c.addView(text(icon, 20f))
+            c.addView(text(s, 12.5f, bold = true, color = deep), lp(top = 4))
+            tipRow.addView(c, LinearLayout.LayoutParams(dp(132), dp(108)).apply { rightMargin = dp(10) })
         }
         col.addView(android.widget.HorizontalScrollView(this).apply {
             addView(tipRow); isHorizontalScrollBarEnabled = false; clipToPadding = false
@@ -148,25 +148,34 @@ class MainActivity : Activity() {
         charPage.addView(pageTitle("🦸  Nhân vật", "Chọn ai ra trực màn hình và cách gom món"))
         charCard = card()
         charPage.addView(charCard, lp(top = 14))
-        charPage.addView(section("🐱  Hình của Măm"), lp(top = 22))
         avatarCard = card()
-        charPage.addView(avatarCard, lp(top = 8))
+        charPage.addView(fold(1, "🐱", "Hình của Măm", avatarCard) {
+            if (Avatar.get(this) != null) "Đang dùng ảnh của bạn" else "Măm gốc · đổi thành ảnh thú cưng"
+        }, lp(top = 12))
 
         // ---- Trang Hỏi AI ----
         val askPage = page()
         askPage.addView(pageTitle("💬  Hỏi AI", "Măm hỏi ai, hỏi thế nào, giọng ra sao"))
+        // Mỗi mục là một dòng gọn, chạm để mở (mở mục này thì mục kia tự gập) – không phải cuộn dài.
         modeCards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        askPage.addView(modeCards, lp(top = 14))
-        askPage.addView(section("🎭  Tính cách"), lp(top = 22))
+        askPage.addView(fold(2, "🤖", "Cách hỏi AI", modeCards) {
+            if (prefs.useApi) "⚡ Claude API · trả lời ngay trên màn hình"
+            else "🆓 Miễn phí · " + (AiApps.installed(this).joinToString(", ") { it.label }.ifEmpty { "chưa có app AI" })
+        }, lp(top = 14))
         personaCard = card()
-        askPage.addView(personaCard, lp(top = 8))
-        askPage.addView(section("⭐  Câu hỏi của bạn"), lp(top = 22))
+        askPage.addView(fold(2, "🎭", "Tính cách", personaCard) {
+            Persona.byId(prefs.persona).let { "${it.emoji} ${it.name}" }
+        }, lp(top = 10))
         asksCard = card()
-        askPage.addView(asksCard, lp(top = 8))
+        askPage.addView(fold(2, "⭐", "Câu hỏi của bạn", asksCard) {
+            val n = MyAsks.load(this).size
+            (if (n == 0) "Chưa có câu nào" else "$n câu luôn hiện đầu bảng") + (if (prefs.aboutMe.isNotBlank()) " · có bối cảnh" else "")
+        }, lp(top = 10))
         exactCard = card()
         if (BuildConfig.HAS_EXACT) {
-            askPage.addView(section("🎯  Chế độ chính xác"), lp(top = 22))
-            askPage.addView(exactCard, lp(top = 8))
+            askPage.addView(fold(2, "🎯", "Chế độ chính xác", exactCard) {
+                if (Prefs.isServiceOn(this)) "Đang bật ✓" else "Tuỳ chọn · đọc chữ chuẩn hơn"
+            }, lp(top = 10))
         }
 
         pages = listOf(col, charPage, askPage)
@@ -187,7 +196,7 @@ class MainActivity : Activity() {
         setContentView(root)
         showTab(savedInstanceState?.getInt("tab") ?: 0)
         // Chữ tạo thêm sau này (đổi kiểu, mở thẻ API…) cũng tự sang font Nunito.
-        root.viewTreeObserver.addOnGlobalLayoutListener { fontify(root) }
+        root.viewTreeObserver.addOnGlobalLayoutListener { fontify(root); refreshFolds() }
     }
 
     // ------------------------------------------------------------ thẻ dưới đáy
@@ -246,9 +255,9 @@ class MainActivity : Activity() {
         val p = Persona.byId(prefs.persona)
         val asks = MyAsks.load(this).size
         val items = listOf(
-            Triple(t.pastels[0], "Nhân vật", h.emoji + " " + h.name) to 1,
-            Triple(t.pastels[2], "Tính cách", p.emoji + " " + p.name) to 2,
-            Triple(t.pastels[1], "Hỏi AI bằng", if (prefs.useApi) "⚡ Claude API" else "🆓 App AI miễn phí") to 2,
+            Triple(t.pastels[0], "Nhân vật", h.emoji + " " + h.name) to -1,
+            Triple(t.pastels[2], "Tính cách", p.emoji + " " + p.name) to 1,
+            Triple(t.pastels[1], "Hỏi AI bằng", if (prefs.useApi) "⚡ Claude API" else "🆓 App AI miễn phí") to 0,
             Triple(t.pastels[3], "Câu hỏi của bạn", if (asks == 0) "＋ Thêm câu hay hỏi" else "⭐ $asks câu") to 2,
         )
         items.chunked(2).forEachIndexed { r, pair ->
@@ -266,7 +275,10 @@ class MainActivity : Activity() {
                         addView(top)
                     } else addView(text(label, 12.5f, bold = true, color = colors.second))
                     addView(text(value, 15f, bold = true).apply { maxLines = 2 }, lp(top = 4))
-                    setOnClickListener { showTab(target) }
+                    setOnClickListener {
+                        if (target < 0) showTab(1)
+                        else { showTab(2); folds.filter { it.page == 2 }.getOrNull(target)?.let { f -> if (f.body.visibility != View.VISIBLE) toggleFold(f) } }
+                    }
                 }
                 MamTheme.squishy(c)
                 row.addView(c, LinearLayout.LayoutParams(0, dp(86), 1f).apply { if (k == 0) rightMargin = dp(10) })
@@ -979,7 +991,7 @@ class MainActivity : Activity() {
         t.style(this, if (bold) 800 else 500)
     }
 
-    private fun section(s: String) = text(s, 20f, bold = true).apply { t.style(this, 900) }
+    private fun section(s: String) = text(s, 18f, bold = true).apply { t.style(this, 900) }
 
     /** Đổi mọi chữ còn dùng font hệ thống sang Nunito (đậm giữ đậm). */
     private fun fontify(v: View) {
@@ -987,6 +999,64 @@ class MainActivity : Activity() {
             v.typeface = if (v.typeface?.isBold == true) t.bold else t.regular
         }
         if (v is ViewGroup) for (i in 0 until v.childCount) fontify(v.getChildAt(i))
+    }
+
+    // ------------------------------------------------------------ mục gập/mở
+
+    private class Fold(val page: Int, val box: LinearLayout, val body: View, val sub: TextView, val chevron: TextView, val summary: () -> String)
+    private val folds = mutableListOf<Fold>()
+
+    /** Thẻ gập: một dòng (biểu tượng, tên, tóm tắt, ›); chạm để mở nội dung. Mỗi trang chỉ mở một mục. */
+    private fun fold(page: Int, icon: String, title: String, body: LinearLayout, summary: () -> String): LinearLayout {
+        body.background = null
+        body.setPadding(dp(16), 0, dp(16), dp(16))
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = t.round(t.card, 22, if (t.dark) null else t.line)
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = t.pressable(0, 22)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        head.addView(text(icon, 20f).apply { gravity = Gravity.CENTER; background = t.round(t.chip, 14) },
+            LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(12) })
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(text(title, 16f, bold = true))
+        val sub = text("", 13f, color = t.muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        titles.addView(sub, lp(top = 1))
+        head.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val chevron = text("›", 24f, bold = true, color = t.muted).apply { gravity = Gravity.CENTER }
+        head.addView(chevron, LinearLayout.LayoutParams(dp(28), dp(28)))
+        box.addView(head)
+        box.addView(body)
+        body.visibility = View.GONE
+        val f = Fold(page, box, body, sub, chevron, summary)
+        folds += f
+        head.setOnClickListener { toggleFold(f) }
+        return box
+    }
+
+    private fun toggleFold(f: Fold) {
+        val open = f.body.visibility != View.VISIBLE
+        folds.filter { it.page == f.page && it !== f }.forEach { setFold(it, false) }
+        setFold(f, open)
+        // Mở xong cuộn cho đầu mục lên gần đỉnh màn hình.
+        if (open) f.box.post { scroll.smoothScrollTo(0, (f.box.top - dp(12)).coerceAtLeast(0)) }
+    }
+
+    private fun setFold(f: Fold, open: Boolean) {
+        f.body.visibility = if (open) View.VISIBLE else View.GONE
+        f.chevron.animate().rotation(if (open) 90f else 0f).setDuration(150).start()
+        if (open) MamTheme.popIn(f.body, 0, 8f)
+    }
+
+    private fun refreshFolds() {
+        for (f in folds) {
+            val s = runCatching(f.summary).getOrDefault("")
+            if (f.sub.text.toString() != s) f.sub.text = s
+            f.sub.visibility = if (f.body.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
     }
 
     private fun card() = LinearLayout(this).apply {
