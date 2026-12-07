@@ -1,0 +1,270 @@
+package com.askai.mam
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * Trang phục của các nhân vật, vẽ chồng lên thân Măm.
+ * Mỗi nhân vật là một [Hero.Look] ghép từ các món: dụng cụ gom, mũ/tóc, mặt; Xưởng nhân vật cho tự phối.
+ * behind(): vẽ trước thân (vợt, quầng hố đen, bím tóc). front(): vẽ sau thân (kính, râu, lưới, tay, mũ…).
+ * Toạ độ: tâm (cx, cy), bán kính r; "side" = 1 khi Măm quay mặt sang trái (lưng ở bên phải).
+ */
+object Costume {
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val path = Path()
+    private val oval = RectF()
+
+    private fun c(s: String) = Color.parseColor(s)
+
+    /** Vẽ phía sau thân: dụng cụ (vợt, quầng hố đen), bím tóc. */
+    fun behind(cv: Canvas, look: Hero.Look, cx: Float, cy: Float, r: Float, facingLeft: Boolean, mood: MamView.Mood, t: Float, d: Float) {
+        val side = if (facingLeft) 1f else -1f
+        val busy = mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY
+        when (look.tool) {
+            Hero.Style.SWAT -> racket(cv, cx, cy, r, side, mood, t)
+            Hero.Style.GRAVITY -> {
+                // Quầng tím sau lưng + hố đen bay vòng quanh (nửa vòng phía sau vẽ ở đây).
+                fill.shader = RadialGradient(cx, cy, r * 1.25f, intArrayOf(0x667B5BE0, 0x227B5BE0, 0x00000000), floatArrayOf(0.55f, 0.8f, 1f), Shader.TileMode.CLAMP)
+                cv.drawCircle(cx, cy, r * 1.25f, fill); fill.shader = null
+                orb(cv, cx, cy, r, t, d, behind = true, fast = busy)
+            }
+            else -> {}
+        }
+        if (look.hat == "pigtails") {
+            // Hai bím tóc hai bên đầu.
+            for (sx in floatArrayOf(-1f, 1f)) {
+                val bx = cx + sx * r * 1.0f; val by = cy - r * 0.3f + r * 0.05f * sin(t * 3f + sx)
+                fill.color = c("#5A3A2E")
+                oval.set(bx - r * 0.24f, by - r * 0.2f, bx + r * 0.24f, by + r * 0.42f)
+                cv.drawOval(oval, fill)
+            }
+        }
+    }
+
+    /**
+     * Vẽ phía trước thân: mặt (kính, râu, mắt sáng) → dụng cụ (lưới, tay ôm, hố đen) → mũ/tóc.
+     * Khi [photo] = true (thân là ảnh riêng) thì bỏ phần mặt vì không biết mắt nằm đâu.
+     */
+    fun front(cv: Canvas, look: Hero.Look, cx: Float, cy: Float, r: Float, facingLeft: Boolean, mood: MamView.Mood, t: Float, d: Float,
+              ex: Float, ey: Float, er: Float, photo: Boolean = false) {
+        val side = if (facingLeft) 1f else -1f
+        if (!photo) when (look.face) {
+            "glasses" -> {
+                line.color = c("#3A2A2A"); line.strokeWidth = r * 0.045f
+                cv.drawCircle(ex, ey, er * 1.75f, line)
+                cv.drawLine(ex - side * er * 1.75f, ey, ex - side * er * 3.0f, ey + er * 0.3f, line)
+            }
+            "sunglasses" -> {
+                fill.color = c("#15151C")
+                path.reset()
+                path.moveTo(ex - er * 1.9f, ey - er * 1.0f); path.lineTo(ex + er * 1.9f, ey - er * 1.0f)
+                path.quadTo(ex + er * 1.8f, ey + er * 1.5f, ex, ey + er * 1.2f)
+                path.quadTo(ex - er * 1.8f, ey + er * 1.5f, ex - er * 1.9f, ey - er * 1.0f); path.close()
+                cv.drawPath(path, fill)
+                line.color = c("#15151C"); line.strokeWidth = r * 0.05f
+                cv.drawLine(ex - side * er * 1.8f, ey - er * 0.8f, ex - side * er * 3.2f, ey - er * 0.4f, line)
+                fill.color = 0x99FFFFFF.toInt()
+                cv.drawCircle(ex + side * er * 0.7f, ey - er * 0.45f, er * 0.32f, fill)
+            }
+            "beard" -> {
+                // Lông mày bạc rậm + râu bạc.
+                line.color = Color.WHITE; line.strokeWidth = r * 0.11f
+                cv.drawLine(ex - er * 1.3f, ey - er * 1.7f, ex + er * 1.3f, ey - er * 1.5f, line)
+                fill.color = Color.WHITE
+                val bx = cx - side * r * 0.05f; val by = cy + r * 0.62f
+                for (i in -2..2) cv.drawCircle(bx + i * r * 0.17f, by + (2 - abs(i)) * r * 0.06f, r * 0.17f, fill)
+                cv.drawCircle(bx, by + r * 0.24f, r * 0.15f, fill)
+            }
+            "glow" -> {
+                // Mắt phát sáng tím + sao nhỏ lấp lánh trên thân.
+                fill.shader = RadialGradient(ex, ey, er * 2.4f, intArrayOf(0xAAC9B6FF.toInt(), 0x00C9B6FF), null, Shader.TileMode.CLAMP)
+                cv.drawCircle(ex, ey, er * 2.4f, fill); fill.shader = null
+                fill.color = Color.WHITE
+                for (i in 0..2) {
+                    val tw = 0.5f + 0.5f * sin(t * 4f + i * 2.1f)
+                    val sx = cx + r * (-0.45f + 0.4f * i) * -side; val sy = cy + r * (0.35f + 0.15f * (i % 2))
+                    fill.alpha = (200 * tw).toInt(); cv.drawCircle(sx, sy, r * 0.045f * (0.6f + tw), fill)
+                }
+                fill.alpha = 255
+            }
+        }
+        when (look.tool) {
+            Hero.Style.NET -> castNet(cv, cx, cy, r, side, mood, t)
+            Hero.Style.HUG -> {
+                // Hai tay mũm mĩm, lúc ôm thì khép vào.
+                val hug = when (mood) { MamView.Mood.HUNGRY -> 0.5f + 0.5f * abs(sin(t * 6f)); MamView.Mood.CHOMP -> 1f; else -> 0f }
+                fill.color = shade
+                for (sx in floatArrayOf(-1f, 1f)) {
+                    val ax = cx + sx * r * (1.12f - 0.35f * hug); val ay = cy + r * (0.35f - 0.15f * hug)
+                    oval.set(ax - r * 0.22f, ay - r * 0.15f, ax + r * 0.22f, ay + r * 0.15f)
+                    cv.drawOval(oval, fill)
+                }
+            }
+            Hero.Style.GRAVITY -> orb(cv, cx, cy, r, t, d, behind = false, fast = mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
+            else -> {}
+        }
+        when (look.hat) {
+            "bun" -> {
+                // Tóc bạc búi cao + kẹp tóc.
+                fill.color = c("#E4E4EA")
+                oval.set(cx - r, cy - r, cx + r, cy + r)
+                path.reset(); path.addArc(oval, 205f, 130f)
+                line.color = c("#E4E4EA"); line.strokeWidth = r * 0.22f
+                cv.drawPath(path, line)
+                cv.drawCircle(cx + side * r * 0.15f, cy - r * 1.02f, r * 0.27f, fill)
+                line.color = c("#B9B9C4"); line.strokeWidth = r * 0.04f
+                cv.drawCircle(cx + side * r * 0.15f, cy - r * 1.02f, r * 0.27f, line)
+                fill.color = c("#D6336C"); cv.drawCircle(cx + side * r * 0.36f, cy - r * 0.86f, r * 0.08f, fill)
+            }
+            "pigtails" -> {
+                // Tóc mái nâu + nơ hồng trên hai bím tóc.
+                oval.set(cx - r * 1.04f, cy - r * 1.0f, cx + r * 1.04f, cy + r * 0.9f)
+                line.color = c("#5A3A2E"); line.strokeWidth = r * 0.24f
+                cv.drawArc(oval, 200f, 140f, false, line)
+                for (sx in floatArrayOf(-1f, 1f)) {
+                    val bx = cx + sx * r * 0.98f; val by = cy - r * 0.32f + r * 0.05f * sin(t * 3f + sx)
+                    fill.color = c("#FF4D7D")
+                    path.reset(); path.moveTo(bx, by - r * 0.2f); path.lineTo(bx - r * 0.2f, by - r * 0.38f); path.lineTo(bx - r * 0.2f, by - r * 0.02f); path.close()
+                    cv.drawPath(path, fill)
+                    path.reset(); path.moveTo(bx, by - r * 0.2f); path.lineTo(bx + r * 0.2f, by - r * 0.38f); path.lineTo(bx + r * 0.2f, by - r * 0.02f); path.close()
+                    cv.drawPath(path, fill)
+                    cv.drawCircle(bx, by - r * 0.2f, r * 0.07f, fill)
+                }
+            }
+            "nonla" -> {
+                val brimY = cy - r * 0.58f
+                path.reset()
+                path.moveTo(cx - r * 1.08f, brimY); path.lineTo(cx, cy - r * 1.42f); path.lineTo(cx + r * 1.08f, brimY)
+                path.quadTo(cx, brimY + r * 0.18f, cx - r * 1.08f, brimY); path.close()
+                fill.shader = LinearGradient(cx - r, 0f, cx + r, 0f, c("#F6DE9A"), c("#D8B460"), Shader.TileMode.CLAMP)
+                cv.drawPath(path, fill); fill.shader = null
+                line.color = c("#B8913E"); line.strokeWidth = r * 0.03f
+                for (k in 1..3) { val f = k / 4f; val y = cy - r * 1.42f + (brimY - (cy - r * 1.42f)) * f; cv.drawLine(cx - r * 1.08f * f, y, cx + r * 1.08f * f, y, line) }
+                line.strokeWidth = r * 0.05f; cv.drawPath(path, line)
+            }
+            "crown" -> {
+                // Vương miện vàng 3 chóp, đính đá, hơi lắc lư.
+                cv.save(); cv.rotate(-side * 8f + 3f * sin(t * 2f), cx, cy - r * 0.9f)
+                val by = cy - r * 0.78f; val w = r * 0.62f; val h = r * 0.5f
+                path.reset()
+                path.moveTo(cx - w, by); path.lineTo(cx - w, by - h * 0.85f); path.lineTo(cx - w * 0.5f, by - h * 0.4f)
+                path.lineTo(cx, by - h * 1.15f); path.lineTo(cx + w * 0.5f, by - h * 0.4f); path.lineTo(cx + w, by - h * 0.85f)
+                path.lineTo(cx + w, by); path.close()
+                fill.shader = LinearGradient(0f, by - h, 0f, by, c("#FFE680"), c("#E3A008"), Shader.TileMode.CLAMP)
+                cv.drawPath(path, fill); fill.shader = null
+                line.color = c("#B7791F"); line.strokeWidth = r * 0.04f; cv.drawPath(path, line)
+                fill.color = c("#E0245E"); cv.drawCircle(cx, by - h * 0.3f, r * 0.08f, fill)
+                fill.color = c("#3B82F6"); cv.drawCircle(cx - w * 0.6f, by - h * 0.25f, r * 0.06f, fill); cv.drawCircle(cx + w * 0.6f, by - h * 0.25f, r * 0.06f, fill)
+                fill.color = c("#FFF4B8")
+                for (k in floatArrayOf(-1f, 0f, 1f)) cv.drawCircle(cx + k * w * (if (k == 0f) 0f else 1f), by - h * (if (k == 0f) 1.15f else 0.85f), r * 0.06f, fill)
+                cv.restore()
+            }
+            "wizard" -> {
+                // Mũ phù thuỷ tím, chóp gập, sao vàng.
+                val brimY = cy - r * 0.62f
+                val tipX = cx - side * r * 0.55f + r * 0.06f * sin(t * 2.5f); val tipY = cy - r * 1.55f
+                path.reset()
+                path.moveTo(cx - r * 0.62f, brimY)
+                path.quadTo(cx - r * 0.35f, cy - r * 1.25f, tipX, tipY)
+                path.quadTo(cx + r * 0.3f, cy - r * 1.2f, cx + r * 0.62f, brimY)
+                path.close()
+                fill.shader = LinearGradient(cx - r, 0f, cx + r, 0f, c("#7B4FD1"), c("#4C2A85"), Shader.TileMode.CLAMP)
+                cv.drawPath(path, fill); fill.shader = null
+                fill.color = c("#4C2A85")
+                oval.set(cx - r * 1.05f, brimY - r * 0.16f, cx + r * 1.05f, brimY + r * 0.14f)
+                cv.drawOval(oval, fill)
+                line.color = c("#F5C542"); line.strokeWidth = r * 0.07f
+                cv.drawLine(cx - r * 0.58f, brimY - r * 0.06f, cx + r * 0.58f, brimY - r * 0.06f, line)
+                fill.color = c("#FFD84D"); star(cv, cx + r * 0.05f, cy - r * 0.98f, r * 0.13f, t)
+            }
+        }
+    }
+
+    /** Màu tay (tay ôm) theo màu thân, đặt trước khi gọi front(). */
+    var shade: Int = Color.parseColor("#F2678F")
+
+    private fun star(cv: Canvas, x: Float, y: Float, s: Float, t: Float) {
+        val k = 1f + 0.15f * sin(t * 4f)
+        path.reset()
+        for (i in 0 until 10) {
+            val a = -Math.PI / 2 + i * Math.PI / 5
+            val rr = if (i % 2 == 0) s * k else s * k * 0.45f
+            val px = x + (rr * cos(a)).toFloat(); val py = y + (rr * sin(a)).toFloat()
+            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+        }
+        path.close(); cv.drawPath(path, fill)
+    }
+
+    /** Vợt cầu lông giơ sau lưng; lúc đớp thì vụt xuống. */
+    private fun racket(cv: Canvas, cx: Float, cy: Float, r: Float, side: Float, mood: MamView.Mood, t: Float) {
+        val swing = if (mood == MamView.Mood.CHOMP) -70f * sin((t / 0.5f).coerceAtMost(1f) * Math.PI.toFloat())
+                    else if (mood == MamView.Mood.HUNGRY) -12f * abs(sin(t * 10f)) else 0f
+        cv.save()
+        cv.rotate(side * (25f + swing), cx + side * r * 0.55f, cy + r * 0.45f)
+        line.color = c("#7A4A2B"); line.strokeWidth = r * 0.12f
+        cv.drawLine(cx + side * r * 0.55f, cy + r * 0.45f, cx + side * r * 0.55f, cy - r * 0.55f, line)
+        val hx = cx + side * r * 0.55f; val hy = cy - r * 0.95f
+        oval.set(hx - r * 0.32f, hy - r * 0.42f, hx + r * 0.32f, hy + r * 0.42f)
+        fill.color = 0x55FFFFFF; cv.drawOval(oval, fill)
+        cv.save(); cv.clipPath(path.apply { reset(); addOval(oval, Path.Direction.CW) })
+        line.color = c("#9AA0A8"); line.strokeWidth = r * 0.025f
+        var k = -0.4f
+        while (k <= 0.4f) { cv.drawLine(hx + k * r, hy - r * 0.5f, hx + k * r, hy + r * 0.5f, line); cv.drawLine(hx - r * 0.4f, hy + k * r, hx + r * 0.4f, hy + k * r, line); k += 0.1f }
+        cv.restore()
+        line.color = c("#D6336C"); line.strokeWidth = r * 0.07f
+        cv.drawOval(oval, line)
+        cv.restore()
+    }
+
+    /** Chài lưới vắt trên vai phía lưng: mắt lưới thoi + chì dưới mép. */
+    private fun castNet(cv: Canvas, cx: Float, cy: Float, r: Float, side: Float, mood: MamView.Mood, t: Float) {
+        val sway = 0.05f * r * sin(t * 2.2f) + if (mood == MamView.Mood.HUNGRY || mood == MamView.Mood.CHOMP) 0.12f * r * sin(t * 14f) else 0f
+        path.reset()
+        path.moveTo(cx + side * r * 0.25f, cy - r * 0.6f)
+        path.lineTo(cx + side * r * 0.55f, cy - r * 0.62f)
+        path.lineTo(cx + side * (r * 1.2f + sway), cy + r * 0.85f)
+        path.quadTo(cx + side * r * 0.75f, cy + r * 1.0f, cx + side * (r * 0.32f + sway), cy + r * 0.82f)
+        path.close()
+        fill.color = 0x553E6B8A; cv.drawPath(path, fill)
+        cv.save(); cv.clipPath(path)
+        line.color = c("#2F5674"); line.strokeWidth = r * 0.04f
+        var k = -1.5f
+        while (k <= 1.5f) {
+            cv.drawLine(cx + k * r, cy - r, cx + k * r + r * 2f, cy + r, line)
+            cv.drawLine(cx + k * r, cy - r, cx + k * r - r * 2f, cy + r, line)
+            k += 0.2f
+        }
+        cv.restore()
+        line.strokeWidth = r * 0.06f; cv.drawPath(path, line)
+        fill.color = c("#8C939C")
+        for (i in 0..4) {
+            val f = i / 4f
+            cv.drawCircle(cx + side * (r * 0.32f + (r * 0.88f) * f + sway), cy + r * (0.86f + 0.1f * sin(f * 3.14f)), r * 0.06f, fill)
+        }
+    }
+
+    /** Hố đen nhỏ có vành sáng, bay vòng elip quanh Hắc Tinh. */
+    private fun orb(cv: Canvas, cx: Float, cy: Float, r: Float, t: Float, d: Float, behind: Boolean, fast: Boolean) {
+        val a = t * (if (fast) 9f else 2.2f)
+        val isBehind = sin(a) < 0
+        if (isBehind != behind) return
+        val ox = cx + r * 1.0f * cos(a); val oy = cy - r * 0.15f + r * 0.32f * sin(a)
+        val s = r * (0.17f + 0.04f * sin(a))
+        fill.shader = RadialGradient(ox, oy, s * 2.2f, intArrayOf(0xFFE2D4FF.toInt(), 0xAA9B6BFF.toInt(), 0x009B6BFF), floatArrayOf(0.35f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        cv.drawCircle(ox, oy, s * 2.2f, fill); fill.shader = null
+        fill.color = Color.BLACK; cv.drawCircle(ox, oy, s, fill)
+        line.color = c("#E2D4FF"); line.strokeWidth = s * 0.25f
+        oval.set(ox - s * 1.7f, oy - s * 0.45f, ox + s * 1.7f, oy + s * 0.45f)
+        cv.drawArc(oval, 0f, 180f, false, line)
+    }
+}

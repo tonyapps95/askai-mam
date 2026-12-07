@@ -1,0 +1,716 @@
+package com.askai.mam
+
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.Display
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewConfiguration
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.animation.OvershootInterpolator
+import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
+import java.util.concurrent.Executors
+import kotlin.math.abs
+import kotlin.math.hypot
+
+/**
+ * Lõi của Măm: bong bóng nổi trên mọi app, kéo thả lên chữ/hình, "ăn" nội dung rồi hỏi AI.
+ * Chạy được dưới hai "chủ nhà" (MamHost): dịch vụ Trợ năng (đọc chữ chính xác)
+ * hoặc dịch vụ nổi thường (chỉ cần quyền hiện trên app khác + chụp màn hình).
+ */
+class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.Callbacks {
+
+    private lateinit var wm: WindowManager
+    private lateinit var prefs: Prefs
+    private val main = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor()
+
+    private lateinit var mam: MamView
+    private lateinit var mamLp: WindowManager.LayoutParams
+    private var highlight: HighlightView? = null
+    private var panel: PanelView? = null
+    private var panelLp: WindowManager.LayoutParams? = null
+
+    private val items = mutableListOf<Eaten>()
+    /** Khung của món chữ vừa ăn, để có thể chụp lại thành ảnh nếu người dùng muốn. */
+    private var lastTextBounds: Rect? = null
+    private var claude: ClaudeClient? = null
+    private var claudeKey = ""
+    /** Tăng mỗi lần đóng phiên, để bỏ qua kết quả trả về muộn của phiên cũ. */
+    private var session = 0
+
+    // ---- Ăn nhiều món ----
+    /** Ngón tay đang kéo Măm. */
+    private var dragActive = false
+    /** Số món đang bay vào miệng (chưa nuốt xong). */
+    private var pendingEats = 0
+    /** Chế độ gom món: bảng ẩn, ăn xong không bật bảng, chạm Măm để hỏi. */
+    private var collecting = false
+    /** Danh sách món đã đổi từ lần mở bảng gần nhất (cần gợi ý lại). */
+    private var dirty = false
+
+    private val d get() = ctx.resources.displayMetrics.density
+    private val mamSize get() = (72 * d).toInt()
+
+    // ------------------------------------------------------------------ vòng đời
+
+    companion object {
+        /** Lõi Măm đang chạy (dưới chủ nhà nào), null = không chạy. Dùng cho màn cài đặt và ô thông báo. */
+        @Volatile var runningHost: String? = null
+            private set
+        val running get() = runningHost != null
+    }
+
+    fun start() {
+        wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        prefs = Prefs(ctx)
+        createHighlight()
+        addMam()
+        prefs.sp.registerOnSharedPreferenceChangeListener(visibilityListener)
+        applyVisibility()
+        runningHost = host.name
+        MamTile.refresh(ctx)
+    }
+
+    /** Giữ tham chiếu mạnh: SharedPreferences chỉ giữ listener bằng tham chiếu yếu. */
+    private val visibilityListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Prefs.KEY_VISIBLE) main.post { applyVisibility() }
+    }
+
+    /** Ẩn/hiện bong bóng Măm theo nút bật/tắt (thanh thông báo hoặc trong app). */
+    private fun applyVisibility() {
+        if (prefs.mamVisible) {
+            mam.visibility = android.view.View.VISIBLE
+            updateCoach(mamLp.x, mamLp.y)
+        } else {
+            if (panel != null || items.isNotEmpty()) onClose()
+            clearHighlight()
+            highlight?.showCoach(null, true)
+            mam.visibility = android.view.View.GONE
+        }
+    }
+
+    fun onConfigurationChanged() {
+        if (!::mam.isInitialized) return
+        main.postDelayed({
+            runCatching {
+                dockAt(prefs.dockLeft, mamLp.y, animate = false)
+                wm.updateViewLayout(mam, mamLp)
+            }
+        }, 300)
+    }
+
+    fun stop() {
+        if (runningHost == host.name) runningHost = null
+        if (::prefs.isInitialized) prefs.sp.unregisterOnSharedPreferenceChangeListener(visibilityListener)
+        MamTile.refresh(ctx)
+        removePanel()
+        highlight?.let { runCatching { wm.removeView(it) } }
+        if (::mam.isInitialized) runCatching { wm.removeView(mam) }
+        worker.shutdownNow()
+    }
+
+    private fun screen(): Rect = wm.currentWindowMetrics.bounds
+
+    private fun overlayParams(w: Int, h: Int, flags: Int) = WindowManager.LayoutParams(
+        w, h, host.overlayType,
+        flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT
+    ).apply {
+        gravity = Gravity.TOP or Gravity.START
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+    }
+
+    // ------------------------------------------------------------------ Măm
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun addMam() {
+        mam = MamView(ctx)
+        mamLp = overlayParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        )
+        val s = screen()
+        val y = prefs.dockY.takeIf { it >= 0 } ?: (s.height() * 0.4f).toInt()
+        dockAt(prefs.dockLeft, y, animate = false)
+        wm.addView(mam, mamLp)
+        mam.setOnTouchListener(DragHandler())
+    }
+
+    private fun dockX(left: Boolean): Int = if (left) -(mamSize * 0.3f).toInt() else screen().width() - (mamSize * 0.7f).toInt()
+
+    private fun dockAt(left: Boolean, y: Int, animate: Boolean) {
+        val s = screen()
+        val ty = y.coerceIn(s.height() / 10, s.height() * 8 / 10)
+        mam.facingLeft = !left
+        prefs.dockLeft = left; prefs.dockY = ty
+        if (!animate) { mamLp.x = dockX(left); mamLp.y = ty; updateCoach(mamLp.x, ty); updateTray(mamLp.x, ty); return }
+        val fromX = mamLp.x; val fromY = mamLp.y; val toX = dockX(left)
+        updateCoach(toX, ty); updateTray(toX, ty)
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 350; interpolator = OvershootInterpolator(1.2f)
+            addUpdateListener {
+                val f = it.animatedValue as Float
+                mamLp.x = (fromX + (toX - fromX) * f).toInt(); mamLp.y = (fromY + (ty - fromY) * f).toInt()
+                runCatching { wm.updateViewLayout(mam, mamLp) }
+            }
+            start()
+        }
+    }
+
+    /** Lời nhắc lần đầu: hiện cạnh Măm cho tới khi Măm ăn món đầu tiên. */
+    private fun updateCoach(x: Int, y: Int) {
+        val h = highlight ?: return
+        val show = !prefs.coachDone && prefs.mamVisible && panel == null
+        h.showCoach(if (show) Rect(x, y, x + mamSize, y + mamSize) else null, !prefs.dockLeft)
+    }
+
+    /** Bong bóng nhỏ cạnh Măm khi đang gom món: "🍱 3 món · chạm mình để hỏi". */
+    private fun updateTray(x: Int, y: Int) {
+        val h = highlight ?: return
+        val text = when {
+            !collecting || dragActive -> null
+            items.isEmpty() -> "Kéo mình lên các món\nmuốn hỏi chung nha 🍱"
+            else -> "🍱 ${items.size} món · chạm mình\nđể hỏi AI nha!"
+        }
+        h.showTray(if (text != null) Rect(x, y, x + mamSize, y + mamSize) else null, !prefs.dockLeft, text)
+    }
+
+    private fun haptic(kind: Int) {
+        @Suppress("DEPRECATION")
+        mam.performHapticFeedback(kind, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
+    }
+
+    /** Tâm Măm (cũng là "miệng" để dò mục tiêu) theo toạ độ màn hình. */
+    private fun mamCenter(): Pair<Int, Int> {
+        val loc = IntArray(2); mam.getLocationOnScreen(loc)
+        return Pair(loc[0] + mam.width / 2, loc[1] + mam.height / 2)
+    }
+
+    private inner class DragHandler : android.view.View.OnTouchListener {
+        private val slop = ViewConfiguration.get(ctx).scaledTouchSlop
+        private var downX = 0f; private var downY = 0f
+        private var dragging = false
+        private var lastFind = 0L
+        private var target: Target? = null
+        /** Panel đang mở trước khi kéo (để mở lại nếu không ăn gì). */
+        private var panelWasOpen = false
+        /** Số món ăn được trong lần kéo này (giữ Măm trên món ~1 giây là ăn, không cần thả tay). */
+        private var ateThisDrag = 0
+        private val eatenBounds = mutableListOf<Rect>()
+        private var dwellBounds: Rect? = null
+        private var dwellStart = 0L
+        /** Chỗ ngón tay lúc bắt đầu giữ: lướt qua (dù chậm) thì không tính là giữ. */
+        private var dwellX = 0f; private var dwellY = 0f
+        private val dwellGrace get() = if (heroStyle == Hero.Style.SWAT) 80L else 250L
+        private val dwellMs get() = if (heroStyle == Hero.Style.SWAT) 420L else 900L
+        private var heroStyle = Hero.Style.CHOMP
+        /** Vệt kéo của Ông Ba (toạ độ miệng), để nhận ra lúc khép vòng lưới. */
+        private val trail = ArrayList<Float>()
+        private var trailLen = FloatArray(0)
+        private val dwellTick = object : Runnable {
+            override fun run() {
+                if (!dragActive) return
+                val t = target
+                val b = dwellBounds
+                if (heroStyle != Hero.Style.GRAVITY && t != null && b != null && t.bounds == b && eatenBounds.none { it == b } && pendingEats == 0) {
+                    val el = SystemClock.uptimeMillis() - dwellStart
+                    highlight?.progress = ((el - dwellGrace).toFloat() / (dwellMs - dwellGrace)).coerceIn(0f, 1f)
+                    if (el >= dwellMs) {
+                        eatenBounds += Rect(b); ateThisDrag++
+                        highlight?.progress = 0f
+                        eat(t)
+                    }
+                } else highlight?.progress = 0f
+                main.postDelayed(this, 40)
+            }
+        }
+        private val longPress = Runnable {
+            if (!dragging) {
+                ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+
+        override fun onTouch(v: android.view.View, e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY; dragging = false; target = null
+                    main.postDelayed(longPress, 650)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!dragging && hypot(e.rawX - downX, e.rawY - downY) > slop) {
+                        dragging = true
+                        main.removeCallbacks(longPress)
+                        mam.mood = MamView.Mood.DRAG
+                        highlight?.showCoach(null, true)
+                        // Cất bảng đi để thấy hết nội dung bên dưới, kéo qua nhiều món cho dễ.
+                        panel?.releaseKeyboard()
+                        panelWasOpen = panel?.visibility == android.view.View.VISIBLE
+                        panel?.visibility = android.view.View.GONE
+                        dragActive = true; ateThisDrag = 0; eatenBounds.clear(); dwellBounds = null
+                        heroStyle = hero().style; trail.clear()
+                        host.onDragStart(panelWasOpen)
+                        updateTray(0, 0)
+                        main.post(dwellTick)
+                    }
+                    if (dragging && hypot(e.rawX - dwellX, e.rawY - dwellY) > 14 * d) {
+                        dwellX = e.rawX; dwellY = e.rawY; dwellStart = SystemClock.uptimeMillis(); highlight?.progress = 0f
+                    }
+                    if (dragging) {
+                        // Măm nằm phía trên ngón tay một chút để ngón tay không che mất mục tiêu.
+                        mamLp.x = (e.rawX - mamSize / 2f).toInt()
+                        mamLp.y = (e.rawY - mamSize / 2f - 48 * d).toInt()
+                        mam.facingLeft = e.rawX > screen().width() / 2f
+                        wm.updateViewLayout(mam, mamLp)
+                        val now = System.currentTimeMillis()
+                        if (now - lastFind > 70) {
+                            lastFind = now
+                            val (cx, cy) = Pair(e.rawX.toInt(), (e.rawY - 48 * d).toInt())
+                            val prev = target
+                            target = when (heroStyle) {
+                                Hero.Style.GRAVITY -> Target(screen(), null, true, "🌀 Hút cả màn hình", fixed = true)
+                                Hero.Style.HUG -> host.findWide(cx, cy)
+                                else -> host.find(cx, cy)
+                            }
+                            if (heroStyle == Hero.Style.NET) netTrack(cx.toFloat(), cy.toFloat())
+                            val t = target
+                            val eaten = t != null && eatenBounds.any { it == t.bounds }
+                            highlight?.target = t?.bounds
+                            highlight?.label = t?.let { if (eaten) "✓ Đã ăn" else it.label ?: if (it.isImage || it.text.isNullOrBlank()) "Hình" else "Chữ" }
+                            // Rung nhẹ khi Măm vừa "ngửi" thấy món mới.
+                            if (t != null && t.bounds != prev?.bounds) haptic(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                            if (t?.bounds != dwellBounds) { dwellBounds = t?.bounds?.let { Rect(it) }; dwellStart = SystemClock.uptimeMillis(); highlight?.progress = 0f }
+                            if (pendingEats == 0) mam.mood = if (target != null && !eaten) MamView.Mood.HUNGRY else MamView.Mood.DRAG
+                        }
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    main.removeCallbacks(longPress)
+                    clearHighlight()
+                    if (dragging) { endDrag(); afterDrag(e.rawX) }
+                }
+                MotionEvent.ACTION_UP -> {
+                    main.removeCallbacks(longPress)
+                    if (!dragging) { onMamTapped(); return true }
+                    endDrag()
+                    val cx = e.rawX.toInt(); val cy = (e.rawY - 48 * d).toInt()
+                    val s = screen()
+                    val nearEdge = e.rawX < 56 * d || e.rawX > s.width() - 56 * d
+                    // Hắc Tinh: thả ở mép = huỷ (không hút).
+                    val t = if (heroStyle == Hero.Style.GRAVITY && nearEdge) null
+                            else target ?: if (heroStyle == Hero.Style.HUG) host.findWide(cx, cy) else host.find(cx, cy)
+                    val already = t != null && eatenBounds.any { it == t.bounds }
+                    when {
+                        // Đã ăn trong lúc kéo rồi thả ở mép màn hình = xong, không đớp thêm.
+                        ateThisDrag > 0 && nearEdge -> afterDrag(e.rawX)
+                        t != null && !already -> eat(t)
+                        ateThisDrag > 0 || already -> afterDrag(e.rawX)
+                        !nearEdge -> {
+                            // Không nhận ra phần tử nào: ăn một vùng vuông quanh miệng Măm.
+                            val half = (150 * d).toInt()
+                            eat(Target(Rect(cx - half, cy - half, cx + half, cy + half).apply { intersect(s) }, null, true))
+                        }
+                        else -> {
+                            clearHighlight()
+                            mam.mood = MamView.Mood.IDLE
+                            dockAt(e.rawX < s.width() / 2f, mamLp.y, animate = true)
+                            if (panelWasOpen) panel?.visibility = android.view.View.VISIBLE
+                            updateTray(mamLp.x, mamLp.y)
+                        }
+                    }
+                }
+            }
+            return true
+        }
+
+        /** Ông Ba: ghi vệt kéo; vệt quay lại gần chỗ cũ (đã đi đủ xa, đủ rộng) = khép vòng → quăng lưới. */
+        private fun netTrack(x: Float, y: Float) {
+            val n = trail.size / 2
+            if (n > 0 && hypot(x - trail[trail.size - 2], y - trail[trail.size - 1]) < 6 * d) return
+            trail += x; trail += y
+            val m = trail.size / 2
+            if (trailLen.size < m) trailLen = trailLen.copyOf(m * 2)
+            trailLen[m - 1] = if (m == 1) 0f else trailLen[m - 2] + hypot(x - trail[trail.size - 4], y - trail[trail.size - 3])
+            var closedAt = -1
+            if (pendingEats == 0) for (i in 0 until m - 3) {
+                if (trailLen[m - 1] - trailLen[i] < 200 * d) break
+                if (hypot(x - trail[i * 2], y - trail[i * 2 + 1]) < 40 * d) { closedAt = i; break }
+            }
+            if (closedAt < 0) {
+                // Giữ vệt gần đây (đủ cho một vòng lớn).
+                if (m > 160) { trail.subList(0, 40).clear(); trailLen = trailLen.copyOfRange(20, trailLen.size).copyOf(trailLen.size) }
+                highlight?.showNetTrail(trail.toList(), false)
+                return
+            }
+            val loop = trail.subList(closedAt * 2, trail.size).toList()
+            var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
+            for (k in loop.indices step 2) { x0 = minOf(x0, loop[k]); x1 = maxOf(x1, loop[k]); y0 = minOf(y0, loop[k + 1]); y1 = maxOf(y1, loop[k + 1]) }
+            trail.clear()
+            if (x1 - x0 < 50 * d || y1 - y0 < 40 * d) { highlight?.showNetTrail(null, false); return }
+            highlight?.showNetTrail(loop, true)
+            Sfx.play(ctx, Sfx.Kind.NET_THROW)
+            haptic(android.view.HapticFeedbackConstants.CONFIRM)
+            val r = Rect(x0.toInt(), y0.toInt(), x1.toInt(), y1.toInt()).apply { intersect(screen()) }
+            eatenBounds += Rect(r); ateThisDrag++
+            main.postDelayed({ eat(Target(r, null, true, "Mẻ lưới", fixed = true)) }, 220)
+        }
+
+        private fun endDrag() {
+            trail.clear(); highlight?.showNetTrail(null, false)
+            dragActive = false
+            host.onDragEnd()
+            main.removeCallbacks(dwellTick)
+            highlight?.progress = 0f
+        }
+
+        /** Thả tay mà không có món mới: mở kết quả cho các món đã ăn trong lúc kéo, hoặc quay về như cũ. */
+        private fun afterDrag(rawX: Float) {
+            clearHighlight()
+            if (pendingEats > 0) return   // món cuối còn đang bay, nuốt xong sẽ tự mở bảng
+            if (ateThisDrag > 0) { finishEating(); return }
+            mam.mood = MamView.Mood.IDLE
+            dockAt(rawX < screen().width() / 2f, mamLp.y, animate = true)
+            if (panelWasOpen) panel?.visibility = android.view.View.VISIBLE
+        }
+    }
+
+    private fun onMamTapped() {
+        if (collecting || (dirty && items.isNotEmpty())) {
+            collecting = false
+            if (items.isEmpty()) { updateTray(mamLp.x, mamLp.y); panel?.visibility = android.view.View.VISIBLE; return }
+            openResults(); return
+        }
+        val p = panel
+        if (p != null) { p.visibility = if (p.visibility == android.view.View.VISIBLE) android.view.View.GONE else android.view.View.VISIBLE; return }
+        Toast.makeText(ctx, "Kéo Măm thả lên hình hoặc chữ để hỏi AI 😋\nNhấn giữ Măm để mở cài đặt.", Toast.LENGTH_SHORT).show()
+    }
+
+    // ------------------------------------------------------------------ ăn
+
+    /** Lớp tô viền tạo sẵn một lần, nằm dưới Măm (không nhận chạm), để không phải gỡ Măm khi đang kéo. */
+    private fun createHighlight() {
+        val h = HighlightView(ctx)
+        val lp = overlayParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        )
+        wm.addView(h, lp)
+        highlight = h
+    }
+
+    private fun clearHighlight() { highlight?.target = null }
+
+    /** Đưa Măm lên lớp trên cùng (chỉ gọi khi không có ngón tay đang chạm Măm). */
+    private fun bringMamToFront() {
+        runCatching { wm.removeView(mam); wm.addView(mam, mamLp) }
+    }
+
+    private fun eat(t: Target) {
+        pendingEats++
+        val (mx, my) = mamCenter()
+        val mouthX = (if (mam.facingLeft) mx - mam.width * 0.3f else mx + mam.width * 0.3f)
+        highlight?.target = null
+        mam.mood = MamView.Mood.HUNGRY
+
+        val style = hero().style
+        val (toX, toY) = if (style == Hero.Style.GRAVITY) mx.toFloat() to my.toFloat() else mouthX to my.toFloat()
+        if (!t.isImage && !t.text.isNullOrBlank()) {
+            lastTextBounds = Rect(t.bounds)
+            playEatSound(style)
+            highlight?.fly(t.bounds, null, toX, toY, style) { swallow(Eaten.Text(t.text)) }
+            return
+        }
+        host.capture(t, mx, my) { crop, bounds, err ->
+            if (crop == null) { failEat(err ?: "Không cắt được ảnh 😕"); return@capture }
+            playEatSound(style)
+            if (style == Hero.Style.GRAVITY) haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
+            highlight?.fly(bounds, crop, toX, toY, style) { swallow(Eaten.Image(crop)) }
+        }
+    }
+
+    private fun hero() = Store.currentHero(ctx)
+
+    private fun playEatSound(style: Hero.Style) = Sfx.play(ctx, when (style) {
+        Hero.Style.CHOMP -> Sfx.Kind.CHOMP
+        Hero.Style.SWAT -> Sfx.Kind.SWAT
+        Hero.Style.NET -> Sfx.Kind.NET_CATCH
+        Hero.Style.HUG -> Sfx.Kind.HUG
+        Hero.Style.GRAVITY -> Sfx.Kind.GRAVITY
+    })
+
+    /** Ẩn Măm và bảng (để không lọt vào ảnh chụp màn hình). */
+    fun setOverlaysHidden(hidden: Boolean) {
+        val a = if (hidden) 0f else 1f
+        mam.alpha = a; panel?.alpha = a
+    }
+
+    /** Khung Măm hiện tại trên màn hình (để che khỏi ảnh chụp). */
+    fun mamRect(): Rect = Rect(mamLp.x, mamLp.y, mamLp.x + mamSize, mamLp.y + mamSize)
+
+    val handler get() = main
+
+    private fun failEat(msg: String) {
+        android.util.Log.w("Mam", "failEat: $msg")
+        pendingEats = (pendingEats - 1).coerceAtLeast(0)
+        if (!dragActive) clearHighlight()
+        mam.mood = MamView.Mood.SAD
+        Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+        main.postDelayed({ if (mam.mood == MamView.Mood.SAD) mam.mood = if (dragActive) MamView.Mood.DRAG else MamView.Mood.IDLE }, 1500)
+        if (!dragActive && pendingEats == 0) {
+            if (items.isNotEmpty() && dirty) finishEating()
+            else {
+                dockAt(mamLp.x + mamSize / 2 < screen().width() / 2, mamLp.y, animate = true)
+                if (!collecting && items.isNotEmpty()) panel?.visibility = android.view.View.VISIBLE
+                updateTray(mamLp.x, mamLp.y)
+            }
+        }
+    }
+
+    /** Măm nuốt xong một món. Đang kéo hoặc đang gom món thì chỉ cất vào bụng; xong hết mới mở bảng. */
+    private fun swallow(item: Eaten) {
+        pendingEats = (pendingEats - 1).coerceAtLeast(0)
+        if (!dragActive) clearHighlight()
+        items += item
+        dirty = true
+        mam.bellyCount = items.size
+        mam.mood = MamView.Mood.CHOMP
+        haptic(android.view.HapticFeedbackConstants.CONFIRM)
+        val persona = persona()
+        mam.badge = persona.badge
+        val h = hero()
+        mamCenter().let { (x, y) -> highlight?.burst(x.toFloat(), y.toFloat(), if (h.id == Hero.MAM) persona.burstWords else h.shout) }
+        if (!prefs.coachDone) { prefs.coachDone = true; highlight?.showCoach(null, true) }
+        if (dragActive) {
+            // Vẫn đang kéo: nhai xong lại đói, sẵn sàng món tiếp theo.
+            main.postDelayed({ if (dragActive && mam.mood == MamView.Mood.CHEW) mam.mood = MamView.Mood.DRAG }, 650)
+            return
+        }
+        if (pendingEats == 0) finishEating()
+    }
+
+    /** Ăn xong (thả tay): đang gom món thì cất bảng và hiện bong bóng đếm món, không thì mở bảng. */
+    private fun finishEating() {
+        // Vừa nhai vừa lướt về mép để không che nội dung.
+        dockAt(mamLp.x + mamSize / 2 < screen().width() / 2, mamLp.y, animate = true)
+        if (collecting) {
+            panel?.visibility = android.view.View.GONE
+            mam.mood = MamView.Mood.HAPPY
+            updateTray(dockX(prefs.dockLeft), prefs.dockY)
+            return
+        }
+        openResults()
+    }
+
+    /** Mở bảng với toàn bộ món trong bụng và gợi ý câu hỏi. */
+    private fun openResults() {
+        dirty = false
+        collecting = false
+        updateTray(mamLp.x, mamLp.y)
+        if (items.isEmpty()) { onClose(); return }
+        val persona = persona()
+        val p = showPanel()
+        p.showItems(items)
+
+        if (!prefs.useApi) { showFree(); return }
+        // Tính cách có bộ câu hỏi riêng (Combat, Thám tử…): hiện ngay, không cần nhờ AI gợi ý.
+        if (persona.asks.isNotEmpty()) {
+            p.showSuggestions(Suggestions("", "", emptyList()), chipAsks(emptyList()))
+            mam.mood = persona.mood
+            return
+        }
+
+        p.showChewing(items.size)
+        val client = client() ?: run {
+            p.showError("Chưa có API key Claude. Nhấn giữ Măm để mở cài đặt và nhập key.")
+            mam.mood = MamView.Mood.SAD
+            return
+        }
+        val snapshot = items.toList()
+        val mySession = session
+        worker.execute {
+            val result = runCatching { client.suggest(snapshot) }
+            main.post {
+                if (mySession != session) return@post
+                result.onSuccess { panel?.showSuggestions(it, chipAsks(it.questions)); mam.mood = persona().mood }
+                    .onFailure { panel?.showError(friendlyError(it)); mam.mood = MamView.Mood.SAD }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ chế độ miễn phí
+
+    /** App AI đang chọn: package, hoặc "*" = để Android hỏi app nào. */
+    private fun freeSelection(apps: List<AiApp>): String {
+        val saved = prefs.freeApp
+        if (saved == "*" || apps.any { it.pkg == saved }) return saved
+        return apps.firstOrNull()?.pkg ?: "*"
+    }
+
+    private fun showFree() {
+        val apps = AiApps.installed(ctx)
+        panel?.showFreeMode(chipAsks(AiApps.templates(items).questions), apps, freeSelection(apps))
+        mam.mood = persona().mood
+    }
+
+    private fun persona() = Persona.byId(prefs.persona)
+
+    /**
+     * Các nút câu hỏi trên bảng: nút chính của tính cách (vd "Có! Combat lại đứa này") lên đầu,
+     * rồi tới câu hỏi tự đặt ⭐ của người dùng, rồi các câu còn lại.
+     */
+    private fun chipAsks(base: List<String>): List<Ask> = MyAsks.chips(ctx, base)
+
+    override fun onRetakeAsImage() {
+        val b = lastTextBounds ?: return
+        if (items.lastOrNull() !is Eaten.Text) return
+        items.removeAt(items.size - 1)
+        mam.bellyCount = items.size
+        // Nới khung ra (ít nhất 260x180dp quanh chỗ chữ) để lấy được cả ảnh bên cạnh.
+        val s = screen()
+        val w = maxOf(b.width(), (260 * d).toInt()) / 2
+        val h = maxOf(b.height(), (180 * d).toInt()) / 2
+        val r = Rect(b.centerX() - w, b.centerY() - h, b.centerX() + w, b.centerY() + h).apply { intersect(s) }
+        lastTextBounds = null
+        eat(Target(r, null, true))
+    }
+
+    override fun onPickApp(pkg: String) {
+        prefs.freeApp = pkg.ifEmpty { "*" }
+        showFree()
+    }
+
+    private fun askFree(prompt: String) {
+        val sel = freeSelection(AiApps.installed(ctx))
+        val ok = runCatching { AiApps.send(ctx, sel.takeIf { it != "*" }, items.toList(), MyAsks.withContext(ctx, prompt)) }
+            .getOrElse { android.util.Log.w("Mam", "share failed", it); false }
+        if (!ok) {
+            Toast.makeText(ctx, "Không mở được app AI 😕 Câu hỏi đã được copy, bạn tự mở app và dán nhé.", Toast.LENGTH_LONG).show()
+            return
+        }
+        Toast.makeText(ctx, "Câu hỏi đã copy sẵn. Nếu ô nhập còn trống: nhấn giữ ô nhập → Dán → Gửi", Toast.LENGTH_LONG).show()
+        onClose()
+    }
+
+    private fun client(): ClaudeClient? {
+        val key = prefs.apiKey
+        if (key.isBlank()) return null
+        if (claude == null || key != claudeKey) { claude = ClaudeClient(key); claudeKey = key }
+        return claude
+    }
+
+    // ------------------------------------------------------------------ bảng hỏi đáp
+
+    private fun showPanel(): PanelView {
+        panel?.let { it.visibility = android.view.View.VISIBLE; return it }
+        val p = PanelView(ctx, this).apply { persona = persona() }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            host.overlayType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.BOTTOM
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+        }
+        wm.addView(p, lp)
+        panel = p; panelLp = lp
+        bringMamToFront()
+        return p
+    }
+
+    private fun removePanel() {
+        panel?.let { runCatching { wm.removeView(it) } }
+        panel = null; panelLp = null
+    }
+
+    override fun onAsk(label: String, prompt: String) {
+        if (!prefs.useApi) { askFree(prompt); return }
+        val question = MyAsks.withContext(ctx, prompt)
+        val p = panel ?: return
+        val client = client() ?: run { p.showError("Chưa có API key Claude."); return }
+        val model = prefs.answerModel
+        val modelLabel = ClaudeClient.ANSWER_MODELS[model]?.substringBefore(" (") ?: model
+        p.showAsking(label, modelLabel)
+        mam.mood = MamView.Mood.CHEW
+        val snapshot = items.toList()
+        val mySession = session
+        worker.execute {
+            var lastPost = 0L
+            val result = runCatching {
+                client.ask(snapshot, question, model) { partial ->
+                    val now = System.currentTimeMillis()
+                    if (now - lastPost > 60) {
+                        lastPost = now
+                        main.post { if (mySession == session) panel?.showPartialAnswer(partial) }
+                    }
+                }
+            }
+            main.post {
+                if (mySession != session) return@post
+                result.onSuccess { panel?.showAnswer(it); mam.mood = persona().mood }
+                    .onFailure { panel?.showError(friendlyError(it)); mam.mood = MamView.Mood.SAD }
+            }
+        }
+    }
+
+    override fun onCollectMore() {
+        collecting = true
+        panel?.releaseKeyboard()
+        panel?.visibility = android.view.View.GONE
+        mam.mood = MamView.Mood.HUNGRY
+        main.postDelayed({ if (mam.mood == MamView.Mood.HUNGRY && !dragActive) mam.mood = MamView.Mood.IDLE }, 1200)
+        updateTray(mamLp.x, mamLp.y)
+    }
+
+    override fun onRemoveItem(index: Int) {
+        if (index !in items.indices) return
+        items.removeAt(index)
+        mam.bellyCount = items.size
+        claude?.reset()
+        session++
+        if (items.isEmpty()) { onClose(); return }
+        openResults()
+    }
+
+    override fun onClose() {
+        session++
+        collecting = false; dirty = false; pendingEats = 0
+        items.clear()
+        claude?.reset()
+        removePanel()
+        mam.bellyCount = 0
+        mam.badge = null
+        mam.mood = MamView.Mood.IDLE
+        updateTray(mamLp.x, mamLp.y)
+        dockAt(prefs.dockLeft, mamLp.y, animate = true)
+    }
+
+    override fun onCopy(text: String) {
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Măm", text))
+        Toast.makeText(ctx, "Đã copy, dán vào khung chat nhé", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onInputFocusChanged(wantsKeyboard: Boolean) {
+        val p = panel ?: return
+        val lp = panelLp ?: return
+        lp.flags = if (wantsKeyboard) lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        else lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        wm.updateViewLayout(p, lp)
+        val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        if (wantsKeyboard) p.input.post { p.input.requestFocus(); imm.showSoftInput(p.input, InputMethodManager.SHOW_IMPLICIT) }
+        else imm.hideSoftInputFromWindow(p.windowToken, 0)
+    }
+}

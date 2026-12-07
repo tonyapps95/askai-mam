@@ -1,0 +1,189 @@
+package com.askai.mam
+
+import android.app.Activity
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.android.billingclient.api.AcknowledgePurchaseParams
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingFlowParams
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.PendingPurchasesParams
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.PurchasesUpdatedListener
+import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
+
+/**
+ * Cửa hàng nhân vật (Google Play Billing, mua một lần, dùng mãi).
+ *
+ * Sản phẩm cần tạo trong Play Console → Kiếm tiền → Sản phẩm trong ứng dụng, đúng các mã:
+ *   hero_granny, hero_grandpa, hero_chubby, hero_gravity  (từng nhân vật)
+ *   hero_all                                               (cả bộ)
+ *   studio                                                 (Xưởng tự tạo nhân vật)
+ * Măm gốc luôn miễn phí.
+ *
+ * Quyền sở hữu được lưu tạm trong máy (để dùng khi không có mạng) và đối chiếu lại với Google Play
+ * mỗi lần mở app: hoàn tiền thì tự khoá lại.
+ */
+object Store {
+    const val ALL = "hero_all"
+    const val STUDIO = "studio"
+
+    fun productOf(heroId: String) = if (heroId == Hero.CUSTOM) STUDIO else "hero_$heroId"
+    val PRODUCTS: List<String> get() = Hero.ALL.filter { it.id != Hero.MAM }.map { productOf(it.id) } + ALL + STUDIO
+
+    /** Giá gợi ý khi chưa lấy được giá thật từ Google Play. */
+    fun fallbackPrice(product: String) = when (product) { ALL -> "59.000 ₫"; STUDIO -> "49.000 ₫"; else -> "29.000 ₫" }
+
+    private const val KEY = "owned_products"
+    @Volatile private var cache: Set<String>? = null
+
+    fun owned(ctx: Context): Set<String> =
+        cache ?: (Prefs(ctx).sp.getStringSet(KEY, emptySet())?.toSet() ?: emptySet()).also { cache = it }
+
+    private fun saveOwned(ctx: Context, set: Set<String>) {
+        cache = set
+        Prefs(ctx).sp.edit().putStringSet(KEY, set).apply()
+    }
+
+    fun owns(ctx: Context, heroId: String): Boolean {
+        if (heroId == Hero.MAM) return true
+        val o = owned(ctx)
+        if (heroId == Hero.CUSTOM) return STUDIO in o
+        return ALL in o || productOf(heroId) in o
+    }
+
+    /** Nhân vật đang dùng; nhân vật chưa mua (hoặc đã hoàn tiền) thì quay về Măm. */
+    fun currentHero(ctx: Context): Hero {
+        val h = Hero.resolve(ctx, Prefs(ctx).hero)
+        return if (owns(ctx, h.id)) h else Hero.ALL.first()
+    }
+
+    // ------------------------------------------------------------------ kết nối Google Play
+
+    /** Trạng thái hiện cho màn cài đặt. */
+    enum class State { CONNECTING, READY, UNAVAILABLE }
+
+    interface Listener {
+        /** Danh sách sở hữu, giá hoặc trạng thái thay đổi. */
+        fun onStoreChanged()
+        /** Thông báo ngắn cho người dùng (mua xong, đang chờ thanh toán, lỗi…). */
+        fun onStoreMessage(msg: String)
+    }
+
+    class Session(context: Context, private val listener: Listener) : PurchasesUpdatedListener {
+        private val ctx = context.applicationContext
+        private val main = Handler(Looper.getMainLooper())
+        var state = State.CONNECTING; private set
+        private val details = HashMap<String, ProductDetails>()
+
+        private val client: BillingClient = BillingClient.newBuilder(ctx)
+            .setListener(this)
+            .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+            .enableAutoServiceReconnection()
+            .build()
+
+        fun start() {
+            client.startConnection(object : BillingClientStateListener {
+                override fun onBillingSetupFinished(r: BillingResult) {
+                    main.post {
+                        if (r.responseCode == BillingClient.BillingResponseCode.OK) {
+                            state = State.READY
+                            queryProducts(); refresh()
+                        } else state = State.UNAVAILABLE
+                        listener.onStoreChanged()
+                    }
+                }
+                override fun onBillingServiceDisconnected() {
+                    main.post { if (state != State.READY) { state = State.UNAVAILABLE; listener.onStoreChanged() } }
+                }
+            })
+        }
+
+        fun end() = runCatching { client.endConnection() }
+
+        /** Giá thật trên Google Play (đúng tiền tệ của người dùng), hoặc giá gợi ý. */
+        fun price(product: String): String =
+            details[product]?.oneTimePurchaseOfferDetails?.formattedPrice ?: fallbackPrice(product)
+
+        private fun queryProducts() {
+            val list = PRODUCTS.map {
+                QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(BillingClient.ProductType.INAPP).build()
+            }
+            client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(list).build()) { r, result ->
+                if (r.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
+                main.post {
+                    result.productDetailsList.forEach { details[it.productId] = it }
+                    listener.onStoreChanged()
+                }
+            }
+        }
+
+        /** Đối chiếu đồ đã mua với Google Play ("Khôi phục giao dịch"). */
+        fun refresh(userAsked: Boolean = false) {
+            if (state != State.READY) {
+                if (userAsked) listener.onStoreMessage(unavailableMsg)
+                return
+            }
+            client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { r, purchases ->
+                if (r.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
+                main.post {
+                    val before = owned(ctx)
+                    val now = HashSet<String>()
+                    purchases.forEach { p -> if (p.purchaseState == Purchase.PurchaseState.PURCHASED) { now += p.products; acknowledge(p) } }
+                    saveOwned(ctx, now)
+                    listener.onStoreChanged()
+                    if (userAsked) listener.onStoreMessage(if (now.isEmpty()) "Chưa có giao dịch nào để khôi phục" else "Đã khôi phục ${now.size} gói ✓")
+                    else if (now != before && (before - now).isNotEmpty()) listener.onStoreMessage("Một số nhân vật đã được hoàn tiền nên bị khoá lại")
+                }
+            }
+        }
+
+        fun buy(activity: Activity, product: String) {
+            if (state != State.READY) return listener.onStoreMessage(unavailableMsg)
+            val d = details[product] ?: return listener.onStoreMessage("Google Play chưa có gói này. Thử lại sau nha 🙏")
+            val params = BillingFlowParams.newBuilder()
+                .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).build()))
+                .build()
+            val r = client.launchBillingFlow(activity, params)
+            if (r.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) refresh()
+            else if (r.responseCode != BillingClient.BillingResponseCode.OK) listener.onStoreMessage("Không mở được thanh toán (${r.debugMessage.ifBlank { r.responseCode.toString() }})")
+        }
+
+        override fun onPurchasesUpdated(r: BillingResult, purchases: MutableList<Purchase>?) {
+            main.post {
+                when (r.responseCode) {
+                    BillingClient.BillingResponseCode.OK -> purchases?.forEach { handle(it) }
+                    BillingClient.BillingResponseCode.USER_CANCELED -> {}
+                    BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refresh()
+                    else -> listener.onStoreMessage("Thanh toán chưa thành công 😕 (${r.debugMessage.ifBlank { r.responseCode.toString() }})")
+                }
+            }
+        }
+
+        private fun handle(p: Purchase) {
+            when (p.purchaseState) {
+                Purchase.PurchaseState.PURCHASED -> {
+                    saveOwned(ctx, owned(ctx) + p.products)
+                    acknowledge(p)
+                    listener.onStoreChanged()
+                    listener.onStoreMessage(if (STUDIO in p.products) "🎉 Đã mở khoá Xưởng nhân vật!" else "🎉 Mua thành công! Nhân vật đã mở khoá")
+                }
+                Purchase.PurchaseState.PENDING ->
+                    listener.onStoreMessage("Đang chờ thanh toán ⏳ Thanh toán xong nhân vật sẽ tự mở khoá")
+                else -> {}
+            }
+        }
+
+        /** Google tự hoàn tiền nếu không xác nhận trong 3 ngày. */
+        private fun acknowledge(p: Purchase) {
+            if (p.isAcknowledged || p.purchaseState != Purchase.PurchaseState.PURCHASED) return
+            client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) {}
+        }
+
+        private val unavailableMsg = "Mua nhân vật cần cài Măm từ Google Play và đăng nhập tài khoản Google 🙏"
+    }
+}

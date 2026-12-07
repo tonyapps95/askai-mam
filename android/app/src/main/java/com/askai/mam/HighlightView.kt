@@ -1,0 +1,458 @@
+package com.askai.mam
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.os.SystemClock
+import android.view.View
+import android.view.animation.AccelerateInterpolator
+
+/**
+ * Lớp phủ toàn màn hình, không nhận chạm: tô viền thứ Măm sắp ăn,
+ * và vẽ hoạt ảnh món ăn bay vào miệng Măm.
+ */
+class HighlightView(context: Context) : View(context) {
+    private val d = resources.displayMetrics.density
+    private val loc = IntArray(2)
+
+    /** Khung mục tiêu, toạ độ màn hình. */
+    var target: Rect? = null
+        set(v) { field = v; invalidate() }
+
+    /** Nhãn nhỏ trên khung mục tiêu: "Hình" hoặc "Chữ". */
+    var label: String? = null
+        set(v) { if (field != v) { field = v; invalidate() } }
+
+    /** Lời nhắc lần đầu cạnh Măm: khung Măm (toạ độ màn hình) và Măm đang nằm mép phải hay trái. */
+    private var coachAnchor: Rect? = null
+    private var coachOnRight = true
+    private val coachText = "Kéo mình thả lên hình\nhoặc chữ nhé! 😋"
+
+    fun showCoach(anchor: Rect?, mamOnRight: Boolean) {
+        coachAnchor = anchor; coachOnRight = mamOnRight; invalidate()
+    }
+
+    /** Tiến độ "giữ để ăn" (0..1) của khung mục tiêu khi đang kéo. */
+    var progress = 0f
+        set(v) { if (field != v) { field = v; invalidate() } }
+
+    /** Bong bóng đếm món khi đang gom món. */
+    private var trayAnchor: Rect? = null
+    private var trayOnRight = true
+    private var trayText = ""
+
+    fun showTray(anchor: Rect?, mamOnRight: Boolean, text: String?) {
+        trayAnchor = anchor; trayOnRight = mamOnRight; trayText = text ?: ""; invalidate()
+    }
+
+    private val progressBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FFFFFF }
+    private val progressFg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF5C8A") }
+
+    private val labelBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF7A59") }
+    private val labelText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; textSize = 13 * d; typeface = MamTheme.font(context, 900)
+    }
+    private val coachBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#2B2220"); setShadowLayer(6 * d, 0f, 2 * d, 0x55000000)
+    }
+    private val coachPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 14.5f * d; typeface = MamTheme.font(context, 800) }
+
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FF7A59 }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#FF7A59"); style = Paint.Style.STROKE; strokeWidth = 3 * d
+        pathEffect = DashPathEffect(floatArrayOf(10 * d, 6 * d), 0f)
+    }
+    private val textCard = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFE3D9") }
+    private val textLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E0B2A3") }
+
+    // Hoạt ảnh bay vào miệng
+    private var flyFrom: RectF? = null
+    private var flyToX = 0f
+    private var flyToY = 0f
+    private var flyBitmap: Bitmap? = null
+    private var flyStart = 0L
+    private var flyDone: (() -> Unit)? = null
+    private val flyMs = 420f
+    private val interp = AccelerateInterpolator(1.6f)
+
+    // ---- Pháo vụn khi Măm ăn xong: vụn bánh bắn ra + chữ "Măm măm!" bay lên ----
+    private class Crumb(var x: Float, var y: Float, val vx: Float, val vy: Float, val r: Float, val color: Int)
+    private val crumbs = ArrayList<Crumb>()
+    private var burstStart = 0L
+    private var burstX = 0f; private var burstY = 0f
+    private var burstWord = ""
+    private val crumbPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val wordPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER; typeface = MamTheme.font(context, 900); textSize = 22 * d
+    }
+    private val wordStroke = Paint(wordPaint).apply { style = Paint.Style.STROKE; strokeWidth = 5 * d; color = Color.WHITE; strokeJoin = Paint.Join.ROUND }
+    private val burstColors = intArrayOf(
+        Color.parseColor("#FF7A59"), Color.parseColor("#FF5C8A"), Color.parseColor("#FFB23F"),
+        Color.parseColor("#8FE3C8"), Color.parseColor("#9CCBFF"), Color.parseColor("#C7B8FF")
+    )
+
+    fun burst(x: Float, y: Float, words: List<String> = listOf("Măm măm!", "Ngon quá!", "Nom nom!", "Ực!", "Yummy!")) {
+        val rnd = java.util.Random()
+        crumbs.clear()
+        repeat(16) {
+            val a = rnd.nextFloat() * 2 * Math.PI
+            val sp = (220 + rnd.nextFloat() * 260) * d
+            crumbs += Crumb(x, y, (kotlin.math.cos(a) * sp).toFloat(), (kotlin.math.sin(a) * sp).toFloat() - 160 * d,
+                (2.5f + rnd.nextFloat() * 3.5f) * d, burstColors[rnd.nextInt(burstColors.size)])
+        }
+        burstWord = words.random()
+        burstX = x; burstY = y; burstStart = SystemClock.uptimeMillis()
+        invalidate()
+    }
+
+    private fun drawBurst(canvas: Canvas) {
+        if (burstStart == 0L) return
+        val el = (SystemClock.uptimeMillis() - burstStart) / 1000f
+        if (el > 1.1f) { burstStart = 0L; return }
+        val fade = (1f - el / 1.1f).coerceIn(0f, 1f)
+        for (c in crumbs) {
+            crumbPaint.color = c.color; crumbPaint.alpha = (255 * fade).toInt()
+            val px = c.x + c.vx * el; val py = c.y + c.vy * el + 600 * d * el * el
+            canvas.drawCircle(px, py, c.r, crumbPaint)
+        }
+        // Chữ nảy lên rồi bay lên mờ dần
+        val pop = if (el < 0.18f) el / 0.18f * 1.25f else 1.25f - 0.25f * ((el - 0.18f) / 0.2f).coerceAtMost(1f)
+        val wy = burstY - 46 * d - el * 40 * d
+        canvas.save(); canvas.scale(pop, pop, burstX, wy)
+        wordStroke.alpha = (255 * fade).toInt()
+        wordPaint.color = Color.parseColor("#FF5C8A"); wordPaint.alpha = (255 * fade).toInt()
+        val x = burstX.coerceIn(70 * d, width - 70 * d)
+        canvas.drawText(burstWord, x, wy, wordStroke)
+        canvas.drawText(burstWord, x, wy, wordPaint)
+        canvas.restore()
+        postInvalidateOnAnimation()
+    }
+
+    private var flyStyle = Hero.Style.CHOMP
+    private var flyMsCur = flyMs
+
+    fun fly(from: Rect, bitmap: Bitmap?, toX: Float, toY: Float, style: Hero.Style = Hero.Style.CHOMP, onDone: () -> Unit) {
+        target = null; label = null; netTrail = null
+        flyFrom = RectF(from); flyBitmap = bitmap; flyToX = toX; flyToY = toY
+        flyStart = SystemClock.uptimeMillis(); flyDone = onDone
+        flyStyle = style
+        flyMsCur = when (style) {
+            Hero.Style.SWAT -> 330f
+            Hero.Style.NET -> 700f
+            Hero.Style.HUG -> 760f
+            Hero.Style.GRAVITY -> 1500f
+            Hero.Style.CHOMP -> flyMs
+        }
+        if (style == Hero.Style.GRAVITY) makeShards()
+        invalidate()
+    }
+
+    // ---- Vệt lưới của Ông Ba khi đang kéo vẽ vòng ----
+    private var netTrail: List<Float>? = null
+    private var netClosed = false
+    private val rope = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#2F5674"); style = Paint.Style.STROKE; strokeWidth = 3.5f * d
+        strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+    }
+    private val mesh = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#3E6B8A"); style = Paint.Style.STROKE; strokeWidth = 1.6f * d }
+    private val netFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x223E6B8A }
+
+    /** Vệt kéo (x0,y0,x1,y1,…) toạ độ màn hình; closed = đã khép vòng. */
+    fun showNetTrail(points: List<Float>?, closed: Boolean) { netTrail = points; netClosed = closed; invalidate() }
+
+    private fun drawNetTrail(canvas: Canvas) {
+        val pts = netTrail ?: return
+        if (pts.size < 4) return
+        val p = android.graphics.Path()
+        p.moveTo(pts[0], pts[1])
+        var i = 2
+        while (i < pts.size) { p.lineTo(pts[i], pts[i + 1]); i += 2 }
+        if (netClosed) {
+            p.close()
+            canvas.drawPath(p, netFill)
+            canvas.save(); canvas.clipPath(p)
+            val b = RectF(); p.computeBounds(b, true)
+            drawMesh(canvas, b, 18 * d)
+            canvas.restore()
+        }
+        rope.alpha = 255
+        canvas.drawPath(p, rope)
+    }
+
+    private fun drawMesh(canvas: Canvas, b: RectF, step: Float) {
+        var x = b.left - b.height()
+        while (x < b.right + b.height()) {
+            canvas.drawLine(x, b.top, x + b.height(), b.bottom, mesh)
+            canvas.drawLine(x, b.bottom, x + b.height(), b.top, mesh)
+            x += step
+        }
+    }
+
+    // ---- Hố đen của Hắc Tinh ----
+    private class Shard(val src: Rect, val cx: Float, val cy: Float, val delay: Float, val spin: Float)
+    private val shards = ArrayList<Shard>()
+    private val shardDst = RectF()
+    private val voidPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    private fun makeShards() {
+        shards.clear()
+        val bmp = flyBitmap ?: return
+        val from = flyFrom ?: return
+        val cols = 9
+        val tw = bmp.width / cols.toFloat()
+        val rows = (bmp.height / tw).toInt().coerceIn(1, 20)
+        val th = bmp.height / rows.toFloat()
+        val sx = from.width() / bmp.width; val sy = from.height() / bmp.height
+        val rnd = java.util.Random()
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val src = Rect((c * tw).toInt(), (r * th).toInt(), ((c + 1) * tw).toInt(), ((r + 1) * th).toInt())
+            val cx = from.left + (src.exactCenterX()) * sx; val cy = from.top + src.exactCenterY() * sy
+            // Mảnh càng xa tâm hố đen càng bị hút muộn.
+            val dist = kotlin.math.hypot(cx - flyToX, cy - flyToY) / kotlin.math.hypot(from.width(), from.height())
+            shards += Shard(src, cx, cy, (dist * 0.45f + rnd.nextFloat() * 0.12f).coerceAtMost(0.55f), (rnd.nextFloat() - 0.5f) * 720f)
+        }
+    }
+
+    /** p: 0..1 cho cả hiệu ứng (~1.5 giây): 0–0.23 sóng xung kích đẩy ra, 0.23–0.95 hút vào xoáy, cuối cùng chớp sáng. */
+    private fun drawGravity(canvas: Canvas, p: Float) {
+        val from = flyFrom ?: return
+        val bmp = flyBitmap
+        val ox = flyToX; val oy = flyToY
+        val maxR = kotlin.math.hypot(width.toFloat(), height.toFloat())
+        val shock = (p / 0.23f).coerceIn(0f, 1f)
+        val suck = ((p - 0.23f) / 0.72f).coerceIn(0f, 1f)
+        // Rung màn hình lúc xung kích
+        if (shock < 1f) canvas.translate(8 * d * kotlin.math.sin(p * 190f) * (1 - shock), 6 * d * kotlin.math.cos(p * 150f) * (1 - shock))
+
+        // Nền: mọi thứ tối dần thành khoảng không vũ trụ.
+        val dark = (suck * 3.5f).coerceAtMost(1f)
+        voidPaint.shader = android.graphics.RadialGradient(ox, oy, maxR * 0.8f,
+            intArrayOf(Color.argb((255 * dark).toInt(), 6, 0, 16), Color.argb((255 * dark).toInt(), 30, 14, 70)), null, android.graphics.Shader.TileMode.CLAMP)
+        if (dark > 0f) canvas.drawRect(from, voidPaint)
+        voidPaint.shader = null
+
+        // Các mảnh nội dung bị hút xoáy vào tâm.
+        if (bmp != null && suck > 0f) {
+            val sx = from.width() / bmp.width; val sy = from.height() / bmp.height
+            for (sh in shards) {
+                val q = ((suck - sh.delay) / (1f - sh.delay)).coerceIn(0f, 1f)
+                val e = q * q
+                val dx = sh.cx - ox; val dy = sh.cy - oy
+                val r0 = kotlin.math.hypot(dx, dy)
+                val a0 = kotlin.math.atan2(dy, dx)
+                val a = a0 + e * 4.2f
+                val rr = r0 * (1 - e)
+                val px = ox + rr * kotlin.math.cos(a); val py = oy + rr * kotlin.math.sin(a)
+                val sc = 1f - 0.95f * e
+                val w = sh.src.width() * sx * sc; val h = sh.src.height() * sy * sc
+                if (sc < 0.06f) continue
+                canvas.save(); canvas.rotate(sh.spin * e, px, py)
+                shardDst.set(px - w / 2, py - h / 2, px + w / 2, py + h / 2)
+                bmpPaint.alpha = (255 * (1f - e * 0.4f)).toInt()
+                canvas.drawBitmap(bmp, sh.src, shardDst, bmpPaint)
+                canvas.restore()
+            }
+        } else if (bmp != null) {
+            canvas.drawBitmap(bmp, null, from, bmpPaint.apply { alpha = 255 })
+        }
+
+        // Sóng xung kích: 3 vòng sáng loang ra.
+        if (shock < 1f) {
+            for (k in 0..2) {
+                val q = (shock * 1.2f - k * 0.12f).coerceIn(0f, 1f)
+                if (q <= 0f) continue
+                ringPaint.strokeWidth = (26 - 18 * q) * d
+                ringPaint.color = Color.argb((210 * (1 - q)).toInt(), 214, 196, 255)
+                canvas.drawCircle(ox, oy, q * maxR * 0.7f, ringPaint)
+            }
+        }
+        // Hố đen ở tâm: lớn dần, vành sáng xoay.
+        val hr = (14 + 40 * kotlin.math.sin(Math.PI.toFloat() * suck.coerceAtMost(0.98f))) * d * (if (p > 0.95f) (1 - (p - 0.95f) / 0.05f) else 1f)
+        if (hr > 0) {
+            voidPaint.shader = android.graphics.RadialGradient(ox, oy, hr * 2.4f,
+                intArrayOf(0xFFFFFFFF.toInt(), 0xCCB79CFF.toInt(), 0x00B79CFF), floatArrayOf(0.38f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawCircle(ox, oy, hr * 2.4f, voidPaint); voidPaint.shader = null
+            voidPaint.color = Color.BLACK; canvas.drawCircle(ox, oy, hr, voidPaint)
+            ringPaint.strokeWidth = 3 * d; ringPaint.color = Color.argb(220, 235, 225, 255)
+            canvas.save(); canvas.rotate(p * 900f, ox, oy)
+            val ov = RectF(ox - hr * 1.9f, oy - hr * 0.5f, ox + hr * 1.9f, oy + hr * 0.5f)
+            canvas.drawArc(ov, 0f, 300f, false, ringPaint)
+            canvas.restore()
+        }
+        // Chớp sáng khi sập lại.
+        if (p > 0.93f) {
+            val f = 1f - kotlin.math.abs((p - 0.965f) / 0.035f)
+            voidPaint.color = Color.argb((180 * f.coerceIn(0f, 1f)).toInt(), 255, 255, 255)
+            canvas.drawCircle(ox, oy, 90 * d, voidPaint)
+        }
+    }
+
+    /** Món bay vào miệng: thu nhỏ dần, xoay nhẹ (bà Tư: xoay tít vì bị vợt đập). */
+    private fun drawFlying(canvas: Canvas, from: RectF, p: Float, spin: Float) {
+        val e = interp.getInterpolation(p)
+        val s = 1f - 0.92f * e
+        val cx = from.centerX() + (flyToX - from.centerX()) * e
+        val cy = from.centerY() + (flyToY - from.centerY()) * e
+        val w = from.width() * s
+        val h = from.height() * s
+        val r = RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+        canvas.save()
+        canvas.rotate(-spin * e, cx, cy)
+        drawItem(canvas, r)
+        canvas.restore()
+    }
+
+    private fun drawItem(canvas: Canvas, r: RectF) {
+        val bmp = flyBitmap
+        if (bmp != null) {
+            canvas.drawBitmap(bmp, null, r, null)
+        } else {
+            canvas.drawRoundRect(r, 8 * d, 8 * d, textCard)
+            val lh = r.height() / 6
+            for (i in 1..4) canvas.drawRect(r.left + lh, r.top + i * lh, r.right - lh * (if (i == 4) 3 else 1), r.top + i * lh + lh * 0.45f, textLine)
+        }
+    }
+
+    private val armPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#F2678F"); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
+    private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFB3C7") }
+
+    /** Bé Mũm: hai tay vòng ra ôm trọn khung, bóp tròn lại rồi kéo vào lòng. */
+    private fun drawHug(canvas: Canvas, from: RectF, p: Float) {
+        val grab = (p / 0.45f).coerceIn(0f, 1f)
+        val pull = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f)
+        // ôm: khung bị bóp lại (hẹp + tròn hơn), rồi bay vào miệng
+        val squeeze = 1f - 0.35f * grab
+        val e = interp.getInterpolation(pull)
+        val s = squeeze * (1f - 0.9f * e)
+        val cx = from.centerX() + (flyToX - from.centerX()) * e
+        val cy = from.centerY() + (flyToY - from.centerY()) * e
+        val w = from.width() * s; val h = from.height() * (1f - 0.15f * grab) * (1f - 0.9f * e)
+        val r = RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+        canvas.save()
+        canvas.clipPath(android.graphics.Path().apply { addRoundRect(r, 30 * d * grab, 30 * d * grab, android.graphics.Path.Direction.CW) })
+        drawItem(canvas, r)
+        canvas.restore()
+        // hai cánh tay: vòng cung từ hai bên ôm lại
+        if (pull < 0.6f) {
+            val a = (1f - pull / 0.6f)
+            armPaint.strokeWidth = (14 + 10 * grab) * d; armPaint.alpha = (255 * a).toInt(); handPaint.alpha = (255 * a).toInt()
+            val pad = 14 * d
+            val ov = RectF(r.left - pad, r.top - pad, r.right + pad, r.bottom + pad)
+            val sweep = 20f + 120f * grab
+            canvas.drawArc(ov, 180f - sweep / 2, sweep, false, armPaint)
+            canvas.drawArc(ov, -sweep / 2, sweep, false, armPaint)
+            // bàn tay ở đầu cung
+            for (ang in floatArrayOf(180f + sweep / 2, -sweep / 2, 180f - sweep / 2, sweep / 2)) {
+                val rad = Math.toRadians(ang.toDouble())
+                val hx = ov.centerX() + ov.width() / 2 * kotlin.math.cos(rad).toFloat()
+                val hy = ov.centerY() + ov.height() / 2 * kotlin.math.sin(rad).toFloat()
+                canvas.drawCircle(hx, hy, armPaint.strokeWidth * 0.75f, handPaint)
+            }
+        }
+    }
+
+    /** Ông Ba: lưới chụp lên khung, túm miệng lưới lại rồi kéo về phía ông. */
+    private fun drawNetHaul(canvas: Canvas, from: RectF, p: Float) {
+        val drop = (p / 0.3f).coerceIn(0f, 1f)
+        val haul = ((p - 0.3f) / 0.7f).coerceIn(0f, 1f)
+        val e = interp.getInterpolation(haul)
+        val s = 1f - 0.9f * e
+        val cx = from.centerX() + (flyToX - from.centerX()) * e
+        val cy = from.centerY() + (flyToY - from.centerY()) * e
+        val w = from.width() * s * (1f - 0.25f * haul); val h = from.height() * s
+        val r = RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+        canvas.save()
+        canvas.rotate(10f * kotlin.math.sin(haul * 18f) * (1 - haul), cx, cy)
+        drawItem(canvas, r)
+        // lưới rơi xuống phủ lên (từ trên xuống), lúc kéo thì túm lại
+        canvas.save()
+        canvas.clipRect(r.left - 6 * d, r.top - 6 * d, r.right + 6 * d, r.top + (r.height() + 12 * d) * drop)
+        canvas.drawRoundRect(r, 14 * d * (1 + haul * 3), 14 * d * (1 + haul * 3), netFill)
+        drawMesh(canvas, RectF(r.left - 6 * d, r.top - 6 * d, r.right + 6 * d, r.bottom + 6 * d), (16 - 6 * haul) * d)
+        canvas.restore()
+        rope.alpha = 255
+        canvas.drawRoundRect(r, 14 * d * (1 + haul * 3), 14 * d * (1 + haul * 3), rope)
+        canvas.restore()
+        // dây kéo từ miệng lưới về ông
+        if (drop >= 1f) canvas.drawLine(r.centerX(), r.top, flyToX, flyToY, rope)
+    }
+
+    private fun drawLabel(canvas: Canvas, r: RectF, l: String) {
+        val padH = 10 * d; val h = 24 * d
+        val w = labelText.measureText(l) + padH * 2
+        // Đặt nhãn trên mép khung; nếu sát đỉnh màn hình thì đặt vào trong.
+        val top = if (r.top - h - 4 * d > 0) r.top - h - 4 * d else r.top + 4 * d
+        val left = r.left.coerceAtLeast(4 * d)
+        val box = RectF(left, top, left + w, top + h)
+        canvas.drawRoundRect(box, h / 2, h / 2, labelBg)
+        canvas.drawText(l, box.left + padH, box.centerY() - (labelText.descent() + labelText.ascent()) / 2, labelText)
+    }
+
+    private fun drawCoach(canvas: Canvas, a: Rect, text: String = coachText, onRight: Boolean = coachOnRight) {
+        val coachOnRight = onRight
+        val lines = text.split("\n")
+        val pad = 12 * d; val lh = 19 * d
+        val w = lines.maxOf { coachPaint.measureText(it) } + pad * 2
+        val h = lh * lines.size + pad * 2 - (lh - 14 * d)
+        val tail = 8 * d
+        val cy = a.exactCenterY()
+        val left = if (coachOnRight) a.left - w - tail else a.right + tail
+        val box = RectF(left, cy - h / 2, left + w, cy + h / 2)
+        canvas.drawRoundRect(box, 14 * d, 14 * d, coachBg)
+        val path = android.graphics.Path().apply {
+            if (coachOnRight) { moveTo(box.right - 1, cy - tail); lineTo(box.right + tail, cy); lineTo(box.right - 1, cy + tail) }
+            else { moveTo(box.left + 1, cy - tail); lineTo(box.left - tail, cy); lineTo(box.left + 1, cy + tail) }
+            close()
+        }
+        canvas.drawPath(path, coachBg)
+        lines.forEachIndexed { i, s ->
+            canvas.drawText(s, box.left + pad, box.top + pad + 14 * d * 0.85f + i * lh, coachPaint)
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        getLocationOnScreen(loc)
+        canvas.translate(-loc[0].toFloat(), -loc[1].toFloat())
+
+        target?.let {
+            val r = RectF(it)
+            canvas.drawRoundRect(r, 10 * d, 10 * d, fill)
+            canvas.drawRoundRect(r, 10 * d, 10 * d, stroke)
+            label?.let { l -> drawLabel(canvas, r, if (progress > 0f) "Giữ để ăn…" else l) }
+            if (progress > 0f) {
+                // Thanh "giữ để ăn" chạy dọc mép trên khung: đầy là Măm đớp, không cần thả tay.
+                val bh = 6 * d
+                val bar = RectF(r.left + 6 * d, r.bottom - bh - 6 * d, r.right - 6 * d, r.bottom - 6 * d)
+                canvas.drawRoundRect(bar, bh / 2, bh / 2, progressBg)
+                canvas.drawRoundRect(RectF(bar.left, bar.top, bar.left + bar.width() * progress, bar.bottom), bh / 2, bh / 2, progressFg)
+            }
+        }
+        coachAnchor?.let { drawCoach(canvas, it) }
+        if (coachAnchor == null) trayAnchor?.let { drawCoach(canvas, it, trayText, trayOnRight) }
+        drawBurst(canvas)
+
+        drawNetTrail(canvas)
+        val from = flyFrom ?: return
+        val p = ((SystemClock.uptimeMillis() - flyStart) / flyMsCur).coerceIn(0f, 1f)
+        when (flyStyle) {
+            Hero.Style.GRAVITY -> { canvas.save(); drawGravity(canvas, p); canvas.restore() }
+            Hero.Style.HUG -> drawHug(canvas, from, p)
+            Hero.Style.NET -> drawNetHaul(canvas, from, p)
+            else -> drawFlying(canvas, from, p, spin = if (flyStyle == Hero.Style.SWAT) 540f else 25f)
+        }
+        if (p < 1f) postInvalidateOnAnimation() else {
+            flyFrom = null; flyBitmap = null
+            val cb = flyDone; flyDone = null
+            invalidate(); cb?.invoke()
+        }
+    }
+}

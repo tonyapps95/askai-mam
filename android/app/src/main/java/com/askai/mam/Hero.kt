@@ -1,0 +1,108 @@
+package com.askai.mam
+
+/**
+ * Nhân vật của Măm: đổi hình, cách gom món và âm thanh.
+ * (Tính cách – Persona – là chuyện khác: đổi lời thoại và câu hỏi.)
+ */
+data class Hero(
+    val id: String,
+    val emoji: String,
+    val name: String,
+    /** Cách gom, hiện trên thẻ chọn. */
+    val skill: String,
+    val desc: String,
+    val style: Style,
+    /** Chữ bay lên khi gom xong. */
+    val shout: List<String>,
+    /** Trang phục vẽ lên thân Măm. */
+    val look: Look = Look(),
+) {
+    val isCustom get() = id == CUSTOM
+
+    /**
+     * Bộ trang phục ghép từ từng món (Xưởng nhân vật dùng lại đúng các món của nhân vật có sẵn).
+     * @param tool dụng cụ gom hiện trên người (vợt, lưới, tay ôm, hố đen); null = không cầm gì.
+     * @param hat mũ/tóc: "", bun, nonla, pigtails, crown, wizard.
+     * @param face mặt: "", glasses, beard, sunglasses, glow.
+     * @param body bảng màu thân (xem [BODIES]).
+     * @param eyes kiểu mắt: "" (tròn), smile, star, heart.
+     * @param photo dùng hình riêng của Măm (ảnh người thân, thú cưng…) thay cho thân vẽ.
+     */
+    data class Look(
+        val tool: Style? = null,
+        val hat: String = "",
+        val face: String = "",
+        val body: String = "coral",
+        val eyes: String = "",
+        val photo: Boolean = false,
+        val chubby: Boolean = false,
+    ) {
+        val isPlain get() = tool == null && hat == "" && face == "" && body == "coral" && eyes == ""
+        /** Có vật cao trên đầu: thu nhỏ thân để chừa chỗ. */
+        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown"
+    }
+
+    class Body(val id: String, val label: String, val light: String, val dark: String)
+
+    enum class Style {
+        /** Măm: thả lên món nào ăn món đó. */
+        CHOMP,
+        /** Bà Tư cầm vợt: lướt qua món nào, dừng một chút là vợt đập "bốp" lấy món đó. */
+        SWAT,
+        /** Ông Ba quăng lưới: kéo vẽ một vòng quanh thứ muốn lấy, lưới quây gọn cả vùng. */
+        NET,
+        /** Bé Mũm: dang tay ôm trọn cả cụm (cả bài viết, cả chuỗi tin nhắn). */
+        HUG,
+        /** Hắc Tinh: thả xuống là hố đen hút sạch cả màn hình. */
+        GRAVITY,
+    }
+
+    companion object {
+        const val MAM = "mam"
+        const val GRANNY = "granny"
+        const val GRANDPA = "grandpa"
+        const val CHUBBY = "chubby"
+        const val GRAVITY = "gravity"
+        /** Nhân vật tự tạo trong Xưởng. */
+        const val CUSTOM = "custom"
+
+        val BODIES = listOf(
+            Body("coral", "Cam Măm", "#FFA07F", "#F2603D"),
+            Body("peach", "Đào", "#FFB49A", "#E8705A"),
+            Body("pink", "Hồng", "#FFB3C7", "#F2678F"),
+            Body("purple", "Tím", "#A58BFF", "#3B2490"),
+            Body("mint", "Bạc hà", "#A6EFCF", "#28A06E"),
+            Body("sky", "Trời", "#A9D8FF", "#2F78D6"),
+            Body("lemon", "Chanh", "#FFE58F", "#E0A214"),
+            Body("night", "Đêm", "#7C8194", "#22242E"),
+        )
+        fun body(id: String) = BODIES.firstOrNull { it.id == id } ?: BODIES.first()
+
+        val ALL = listOf(
+            Hero(MAM, "😋", "Măm", "Đớp từng món",
+                "Thả lên hình hay tin nhắn nào là Măm đớp món đó.",
+                Style.CHOMP, listOf("Măm măm!", "Ngon quá!", "Nom nom!")),
+            Hero(GRANNY, "👵", "Bà Tư cầm vợt", "Vợt nhanh từng món",
+                "Lướt qua món nào, dừng nửa giây là bà vợt \"bốp\" một phát. Lướt tiếp lấy món sau, nhanh gấp đôi Măm.",
+                Style.SWAT, listOf("Bốp!", "Trúng rồi!", "Chạy đâu cho thoát!"),
+                Look(tool = Style.SWAT, hat = "bun", face = "glasses", body = "peach")),
+            Hero(GRANDPA, "👴", "Ông Ba quăng lưới", "Vẽ vòng quây lưới",
+                "Kéo ông đi một vòng quanh thứ muốn lấy: ông quăng lưới quây gọn cả vùng đó, kể cả nhiều món một lúc.",
+                Style.NET, listOf("Dính lưới!", "Mẻ lưới đầy!", "Kéo lưới nào!"),
+                Look(tool = Style.NET, hat = "nonla", face = "beard")),
+            Hero(CHUBBY, "🧸", "Bé Mũm ôm chữ", "Ôm trọn cả bài",
+                "Thả bé lên một bài viết hay chuỗi tin nhắn: bé dang tay ôm trọn cả cụm, không sót chữ nào.",
+                Style.HUG, listOf("Ôm hết!", "Của Mũm hết!", "Măm măm cả bài!"),
+                Look(tool = Style.HUG, hat = "pigtails", body = "pink", chubby = true)),
+            Hero(GRAVITY, "🌀", "Hắc Tinh", "Hố đen hút cả màn hình",
+                "Thả xuống chỗ nào cũng được: Hắc Tinh mở hố đen, đẩy rung cả màn hình rồi hút sạch mọi thứ đang hiện vào bụng.",
+                Style.GRAVITY, listOf("Vạn vật quy về!", "Hút!", "Không gì thoát được!"),
+                Look(tool = Style.GRAVITY, face = "glow", body = "purple")),
+        )
+
+        fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL.first()
+
+        /** Như [byId] nhưng hiểu cả nhân vật tự tạo. */
+        fun resolve(ctx: android.content.Context, id: String?) = if (id == CUSTOM) Studio.hero(ctx) else byId(id)
+    }
+}

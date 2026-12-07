@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bản Google Play: bỏ dịch vụ Trợ năng (chỉ có trong bản tự cài "full"). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service android:name=".MamService" tools:node="remove" />
+    </application>
+</manifest>

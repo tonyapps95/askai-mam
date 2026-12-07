@@ -1,0 +1,69 @@
+# Ký ức dự án AskAI Măm 🧠
+
+> File này là "bộ nhớ" của dự án. Mở một phiên Claude mới (Claude Code, hoặc dán file này vào chat)
+> trong thư mục dự án là Claude đọc được ngay và làm tiếp như chưa từng ngắt quãng.
+> Lịch sử trò chuyện đầy đủ nằm trong `LICH_SU_CHAT.md`.
+
+## Người làm cùng
+
+- Chủ dự án: anh (người Việt, xưng "anh", gọi Claude là "em"). Anh đặt tên cho Claude là **Emily Krishna**.
+- Trả lời bằng tiếng Việt, gọn, thân thiện. Gửi APK sau mỗi lần sửa, kèm ảnh minh hoạ khi được. Hiện anh chỉ cần **APK để tự cài**; tài liệu, AAB, hồ sơ Play cứ giữ, khi nào anh hỏi mới đưa.
+- Anh test trên điện thoại thật (có dùng Facebook, Zalo; Android, có thể là Xiaomi).
+
+## Ý tưởng
+
+Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zalo, Facebook…) → Măm "ăn" nội dung đó
+→ gợi ý câu hỏi → hỏi AI. Không cần tải ảnh về.
+
+- **Miễn phí** (mặc định): chia sẻ sang app ChatGPT / Gemini / Claude, câu hỏi điền sẵn và copy sẵn.
+- **Claude API**: Claude gợi ý câu hỏi và trả lời ngay trên bong bóng (stream).
+
+## Hành trình (các bản)
+
+| Bản | Nội dung chính |
+|---|---|
+| ≤ 0.8 | Măm nổi trên màn hình (Trợ năng), kéo thả ăn hình/chữ, bảng hỏi, chế độ miễn phí + API, đổi hình Măm (vd ảnh mèo cưng), giao diện dễ thương |
+| 0.8.1 | Sửa bong bóng bị biến mất |
+| 0.9 | **Câu hỏi tự đặt** ⭐ (vd "Điều này có thật không? Xác minh giùm tôi"), "Bối cảnh về bạn"; **Tính cách Măm**: Dễ thương / Chiến thần combat (giận dữ, đỏ mặt, hỏi có muốn soạn văn combat lại không) / Thám tử / Gia sư |
+| 0.10 | Ăn nhiều món một lúc: giữ yên Măm ~0.9s trên món để ăn liên hoàn, khay gom món, ✕ bỏ món, "＋ Gom thêm món" |
+| 1.0 | **Bỏ bắt buộc Trợ năng**: chỉ cần quyền "Hiển thị trên ứng dụng khác" + xác nhận chia sẻ màn hình 1 lần/phiên. Thêm "Hỏi Măm" khi bôi đen chữ và khi Chia sẻ (không cần quyền). Trợ năng thành tuỳ chọn "🎯 Chế độ chính xác" |
+| 1.2 | **Bán nhân vật qua Google Play Billing** (thư viện billing-ktx 8.0.0, `Store.kt`): Măm miễn phí, 4 nhân vật còn lại mua lẻ (`hero_granny`, `hero_grandpa`, `hero_chubby`, `hero_gravity`) hoặc cả bộ (`hero_all`); xem thử miễn phí trong app; khôi phục giao dịch; tự khoá khi hoàn tiền. Thêm 2 bản build: `play` (AAB, không Trợ năng, ký upload key) và `full` (APK tự cài, có Trợ năng, ký khoá debug cũ). Hướng dẫn lên Play: `HUONG_DAN_GOOGLE_PLAY.md` |
+| 1.4 | **Giao diện gọn**: màn chính chia 3 thẻ dưới đáy (🏠 Măm: trạng thái, chỉ hiện bước chưa xong, 4 ô lối tắt, mẹo; 🦸 Nhân vật: lưới 3 cột 5 nhân vật + Xưởng, Hình của Măm; 💬 Hỏi AI: cách hỏi, tính cách, câu hỏi của bạn, chế độ chính xác) |
+| 1.3 | **Xưởng tự tạo nhân vật** (`StudioActivity`, `Studio.kt`): tự đặt tên, biểu tượng, cách gom (đớp/vợt/lưới/ôm/hố đen), thân vẽ 8 màu hoặc ảnh riêng (người thân, thú cưng – dùng chung trình tách nền của Hình Măm), mũ/tóc (vương miện, nón lá, mũ phù thuỷ, tóc búi, bím tóc), phụ kiện mặt (kính, kính râm, râu, mắt sáng), mắt (tròn, cười, sao, tim), 3 câu thoại; nút Ngẫu nhiên; xem thử miễn phí, dùng cần mua gói `studio` (49.000 ₫). Trang phục tách thành từng món (`Hero.Look`), nhân vật có sẵn cũng ghép từ các món này |
+| 1.1 | **Nhân vật & cách gom** (bước 1 của kế hoạch kiếm tiền): Bà Tư cầm vợt (vợt nhanh), Ông Ba quăng lưới (vẽ vòng), Bé Mũm (ôm cả cụm), Hắc Tinh (hố đen hút cả màn hình, nhân vật gốc – không dùng nhân vật có bản quyền như Pain/Naruto), âm thanh tự tổng hợp |
+| 1.0.1 | Sửa: bài Facebook (chữ trên nền trơn) chỉ ăn được từng chữ → giờ ăn **cả bài**, nhãn "Cả bài", không lan qua dải phân cách giữa 2 bài |
+
+## Kiến trúc (app/src/main/java/com/askai/mam/)
+
+- `MamCore` – toàn bộ logic Măm: kéo thả, dwell ăn liên hoàn, bảng hỏi, tính cách. Chạy trên 1 trong 2 host (`MamHost`):
+  - `MamOverlayService` (mặc định) – foreground service, `TYPE_APPLICATION_OVERLAY`; ảnh màn hình qua MediaProjection (`ScreenGrabber`, `CaptureConsentActivity`); đoán vùng bằng `RegionFinder`.
+  - `MamService` (chế độ chính xác) – AccessibilityService, `TargetFinder` đọc cây giao diện, `takeScreenshot()`.
+- `RegionFinder` – trên ảnh thu nhỏ 4×: (1) khối cùng màu quanh điểm (bong bóng chat) → (2) mảng nổi to/nhiều màu (ảnh, avatar) → (3) gom chữ: 3.5dp thành đoạn; đoạn là chữ trên nền trơn (tỉ lệ phủ < 0.43) và rộng ≥ 60% màn hình thì gom tiếp 6×16dp thành cả bài (tối đa 85% màn hình); dải ngang hết bề ngang = ranh giới; khối lộn xộn giới hạn 20%; cuối cùng lùi về từng dòng 1.5dp rồi vùng vuông 300dp.
+- Khi kéo: chụp ảnh "sạch" (vá chỗ Măm bằng khung hình khác) để vùng cắt không dính Măm.
+- `AskActivity` – "Hỏi Măm" từ bôi đen chữ (PROCESS_TEXT) / Chia sẻ (SEND, SEND_MULTIPLE ≤ 5 ảnh).
+- `Hero.kt` (nhân vật + Style gom + `Look` trang phục ghép món + bảng màu thân), `Studio.kt` + `StudioActivity` (nhân vật tự tạo, id `custom`, lưu JSON trong prefs; `Hero.resolve(ctx,id)` hiểu cả nhân vật này), `Demo.kt` (xem thử cách gom trong app), `Costume.kt` (vẽ trang phục theo Look), `Sfx.kt` (âm thanh tổng hợp bằng AudioTrack). Cách gom xử lý trong `MamCore.DragHandler` (netTrack cho lưới, dwell nhanh cho vợt, findWide cho ôm, Target cả màn hình cho Hắc Tinh); hoạt ảnh trong `HighlightView` (drawNetHaul, drawHug, drawGravity).
+- `Persona.kt` – tính cách + `MyAsks` (câu hỏi tự đặt, bối cảnh). `PanelView` – bảng hỏi. `MamView` – vẽ Măm và biểu cảm. `HighlightView` – khung cam, chữ bay, thanh giữ-để-ăn, khay.
+- `AiApps` – chia sẻ sang app AI. `ClaudeClient` – SDK `com.anthropic:anthropic-java`; gợi ý bằng Haiku, trả lời bằng model đã chọn.
+- `MainActivity` – màn hình cài đặt: các bước, cách hỏi AI, tính cách, câu hỏi của bạn, chế độ chính xác.
+
+## Build & thử
+
+- Kotlin, giao diện viết bằng code (không XML layout). minSdk 30, target 35, AGP 8.13.2, Kotlin 2.2.21.
+- Build APK tự cài: `gradle assembleFullRelease` → `app/build/outputs/apk/full/release/app-full-release.apk` → copy thành `AskAI-Mam.apk`.
+- Build cho Google Play: `gradle bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab` → copy thành `AskAI-Mam-play.aab`. Ký bằng `askai-mam-upload.jks` + `keystore.properties` (BÍ MẬT, không đưa vào zip mã nguồn / GitHub; anh giữ bản riêng).
+- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 17 / 1.4).
+- Thử `RegionFinder` nhanh không cần điện thoại: bọc lớp `Bitmap`/`Rect` giả trên JVM rồi chạy với ảnh chụp màn hình anh gửi.
+
+## Kế hoạch kiếm tiền (đã chốt với anh)
+
+1. Nhân vật + cách gom riêng (xong ở 1.1).
+2. Google Play Billing: bán gói nhân vật 29k/nhân vật, 59k cả bộ (code xong ở 1.2; anh cần tạo app + sản phẩm trên Play Console).
+2b. Xưởng tự tạo nhân vật: gói `studio` 49k (xong ở 1.3).
+3. Măm Pro (29k/tháng, 199k/năm): AI trả lời sẵn qua máy chủ riêng (không cần key), tất cả nhân vật, xưởng tự tạo nhân vật.
+- Chỉ dùng nhân vật tự sáng tạo; không làm lại nhân vật/thương hiệu có bản quyền.
+
+## Việc có thể làm tiếp
+
+- Thử v1.0.1 trên máy thật (Facebook, Zalo, Messenger), chỉnh `RegionFinder` theo ảnh chụp anh gửi.
+- Bài dài hơn 1 màn hình: hiện phải ăn từng phần + "Gom thêm món" (có thể làm tự cuộn + ghép ảnh).
+- Có thể đưa lên Google Play (bản không bắt buộc Trợ năng dễ duyệt hơn).

@@ -1,0 +1,1017 @@
+package com.askai.mam
+
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import java.util.concurrent.Executors
+
+/** Màn hình cài đặt: danh sách các bước cần làm, chọn cách hỏi AI, bật/tắt Măm. */
+class MainActivity : Activity() {
+
+    private lateinit var prefs: Prefs
+    private lateinit var t: MamTheme
+    private fun dp(v: Int) = t.dp(v)
+
+    private lateinit var heroMam: MamView
+    private lateinit var heroStatus: TextView
+    private lateinit var visibleSwitch: Switch
+    private lateinit var progressText: TextView
+    private lateinit var steps: LinearLayout
+    private lateinit var modeCards: LinearLayout
+    private lateinit var avatarCard: LinearLayout
+    private lateinit var personaCard: LinearLayout
+    private lateinit var charCard: LinearLayout
+    private lateinit var asksCard: LinearLayout
+    private lateinit var exactCard: LinearLayout
+    private lateinit var root: FrameLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = Prefs(this)
+        t = MamTheme(this)
+        CrashLog.install(this)
+        store = Store.Session(this, storeListener).also { it.start() }
+        window.statusBarColor = t.bg
+        window.navigationBarColor = t.bg
+        if (!t.dark) window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(20), dp(18), dp(32))
+        }
+
+        // ---- Thẻ chào: gradient, Măm vẫy tay + công tắc hiện/ẩn ----
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = t.gradient(28, t.sun, t.coral, t.pink)
+            elevation = dp(6).toFloat()
+            setPadding(dp(20), dp(20), dp(20), dp(18))
+        }
+        val heroTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val mamBox = FrameLayout(this)
+        heroMam = MamView(this).apply { mood = MamView.Mood.HAPPY; facingLeft = false }
+        mamBox.addView(View(this).apply { background = t.round(0x33FFFFFF, 40) }, FrameLayout.LayoutParams(dp(80), dp(80)))
+        mamBox.addView(heroMam, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER))
+        heroTop.addView(mamBox, LinearLayout.LayoutParams(dp(80), dp(80)).apply { rightMargin = dp(14) })
+        val heroTitles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val hi = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        hi.addView(text("Hi, mình là Măm", 24f, bold = true, color = Color.WHITE))
+        val waveHand = text("👋", 24f)
+        hi.addView(waveHand, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
+        waveHand.post { waveHand.pivotX = waveHand.width * 0.8f; waveHand.pivotY = waveHand.height * 0.9f; MamTheme.wave(waveHand) }
+        heroTitles.addView(hi)
+        heroTitles.addView(text("Kéo mình thả lên hình hay chữ để hỏi AI liền!", 14f, color = 0xEEFFFFFF.toInt()), lp(top = 4))
+        heroTop.addView(heroTitles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        hero.addView(heroTop)
+
+        val statusPill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = t.round(0x33FFFFFF, 22)
+            setPadding(dp(16), dp(6), dp(8), dp(6))
+        }
+        heroStatus = text("", 14.5f, bold = true, color = Color.WHITE)
+        statusPill.addView(heroStatus, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        visibleSwitch = Switch(this).apply {
+            thumbTintList = ColorStateList.valueOf(Color.WHITE)
+            trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(0x99FFFFFF.toInt(), 0x44000000))
+            contentDescription = "Hiện bong bóng Măm"
+            setOnCheckedChangeListener { _, on ->
+                prefs.mamVisible = on; MamTile.refresh(this@MainActivity); refreshHero()
+            }
+        }
+        statusPill.addView(visibleSwitch)
+        hero.addView(statusPill, lp(top = 14))
+        col.addView(hero)
+        MamTheme.popIn(hero)
+
+        // ---- Trang chủ: tình trạng + lối tắt ----
+        val stepsHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM }
+        stepsHeader.addView(section("🛠️  Sẵn sàng chưa?"), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        progressText = text("", 13f, color = t.muted)
+        stepsHeader.addView(progressText)
+        col.addView(stepsHeader, lp(top = 22))
+        steps = card().apply { setPadding(dp(4), dp(4), dp(4), dp(4)) }
+        col.addView(steps, lp(top = 8))
+
+        col.addView(section("✨  Măm của bạn"), lp(top = 22))
+        quickGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(quickGrid, lp(top = 8))
+
+        col.addView(section("💡  Mẹo hay"), lp(top = 22))
+        val tipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6), dp(18), dp(10)); clipToPadding = false }
+        listOf(
+            "👆" to "Kéo Măm thả lên hình hoặc tin nhắn để Măm ăn",
+            "✍️" to "Bôi đen chữ ở app bất kỳ → chọn \"Hỏi Măm\"",
+            "📤" to "Chia sẻ ảnh/chữ → chọn \"Hỏi Măm\", khỏi cần kéo",
+            "🍱" to "Giữ ~1 giây trên mỗi món để ăn liên hoàn",
+            "📷" to "Lỡ ăn chữ mà muốn cả vùng? Bấm \"Lấy dạng ảnh\"",
+            "👋" to "Chạm Măm để ẩn/hiện bảng, nhấn giữ để vào đây",
+            "😴" to "Để lâu không dùng là Măm ngủ gật đó nha",
+        ).forEachIndexed { i, (icon, s) ->
+            val (bgc, deep) = t.pastels[i % t.pastels.size]
+            val c = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = t.round(bgc, 22)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+            }
+            c.addView(text(icon, 24f))
+            c.addView(text(s, 13.5f, bold = true, color = deep), lp(top = 6))
+            tipRow.addView(c, LinearLayout.LayoutParams(dp(140), dp(132)).apply { rightMargin = dp(10) })
+        }
+        col.addView(android.widget.HorizontalScrollView(this).apply {
+            addView(tipRow); isHorizontalScrollBarEnabled = false; clipToPadding = false
+        }, lp(top = 4))
+
+        // ---- Trang Nhân vật ----
+        val charPage = page()
+        charPage.addView(pageTitle("🦸  Nhân vật", "Chọn ai ra trực màn hình và cách gom món"))
+        charCard = card()
+        charPage.addView(charCard, lp(top = 14))
+        charPage.addView(section("🐱  Hình của Măm"), lp(top = 22))
+        avatarCard = card()
+        charPage.addView(avatarCard, lp(top = 8))
+
+        // ---- Trang Hỏi AI ----
+        val askPage = page()
+        askPage.addView(pageTitle("💬  Hỏi AI", "Măm hỏi ai, hỏi thế nào, giọng ra sao"))
+        modeCards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        askPage.addView(modeCards, lp(top = 14))
+        askPage.addView(section("🎭  Tính cách"), lp(top = 22))
+        personaCard = card()
+        askPage.addView(personaCard, lp(top = 8))
+        askPage.addView(section("⭐  Câu hỏi của bạn"), lp(top = 22))
+        asksCard = card()
+        askPage.addView(asksCard, lp(top = 8))
+        exactCard = card()
+        if (BuildConfig.HAS_EXACT) {
+            askPage.addView(section("🎯  Chế độ chính xác"), lp(top = 22))
+            askPage.addView(exactCard, lp(top = 8))
+        }
+
+        pages = listOf(col, charPage, askPage)
+        scroll = ScrollView(this).apply { setBackgroundColor(t.bg); addView(col) }
+        val shell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(t.bg) }
+        shell.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = t.round(t.card, 0, t.line)
+            elevation = dp(10).toFloat()
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+        }
+        shell.addView(navBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        window.navigationBarColor = t.card
+
+        root = FrameLayout(this)
+        root.addView(shell)
+        setContentView(root)
+        showTab(savedInstanceState?.getInt("tab") ?: 0)
+        // Chữ tạo thêm sau này (đổi kiểu, mở thẻ API…) cũng tự sang font Nunito.
+        root.viewTreeObserver.addOnGlobalLayoutListener { fontify(root) }
+    }
+
+    // ------------------------------------------------------------ thẻ dưới đáy
+
+    private lateinit var scroll: ScrollView
+    private lateinit var navBar: LinearLayout
+    private lateinit var quickGrid: LinearLayout
+    private var pages: List<LinearLayout> = emptyList()
+    private var tab = 0
+    private val tabs = listOf("🏠" to "Măm", "🦸" to "Nhân vật", "💬" to "Hỏi AI")
+
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putInt("tab", tab) }
+
+    @Deprecated("Activity API")
+    override fun onBackPressed() { if (tab != 0) showTab(0) else super.onBackPressed() }
+
+    private fun showTab(i: Int) {
+        tab = i
+        scroll.removeAllViews()
+        scroll.addView(pages[i])
+        scroll.scrollTo(0, 0)
+        navBar.removeAllViews()
+        tabs.forEachIndexed { k, (icon, label) ->
+            val on = k == i
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+                background = if (on) t.round(t.chip, 22, t.chipStroke) else null
+                addView(text(icon, if (on) 19f else 21f))
+                if (on) addView(text(label, 14f, bold = true, color = t.coral), LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
+                contentDescription = label
+                setOnClickListener { if (!on) showTab(k) }
+            }
+            MamTheme.squishy(item)
+            navBar.addView(item, LinearLayout.LayoutParams(0, dp(46), if (on) 1.5f else 1f).apply { leftMargin = dp(4); rightMargin = dp(4) })
+        }
+        if (i != 0) MamTheme.popIn(pages[i], 0, 16f)
+        fontify(root)
+    }
+
+    private fun page() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(20), dp(18), dp(28))
+    }
+
+    private fun pageTitle(title: String, sub: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(text(title, 26f, bold = true).apply { t.style(this, 900) })
+        addView(text(sub, 14f, color = t.muted), lp(top = 2))
+    }
+
+    /** Lối tắt ở trang chủ: 4 ô vuông tóm tắt, chạm để sang thẻ tương ứng. */
+    private fun buildQuick() {
+        quickGrid.removeAllViews()
+        val h = Store.currentHero(this)
+        val p = Persona.byId(prefs.persona)
+        val asks = MyAsks.load(this).size
+        val items = listOf(
+            Triple(t.pastels[0], "Nhân vật", h.emoji + " " + h.name) to 1,
+            Triple(t.pastels[2], "Tính cách", p.emoji + " " + p.name) to 2,
+            Triple(t.pastels[1], "Hỏi AI bằng", if (prefs.useApi) "⚡ Claude API" else "🆓 App AI miễn phí") to 2,
+            Triple(t.pastels[3], "Câu hỏi của bạn", if (asks == 0) "＋ Thêm câu hay hỏi" else "⭐ $asks câu") to 2,
+        )
+        items.chunked(2).forEachIndexed { r, pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { k, (info, target) ->
+                val (colors, label, value) = info
+                val c = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = t.pressable(colors.first, 22)
+                    setPadding(dp(14), dp(12), dp(12), dp(12))
+                    if (r == 0 && k == 0) {
+                        val top = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                        top.addView(text(label, 12.5f, bold = true, color = colors.second), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                        top.addView(MamView(this@MainActivity).apply { facingLeft = false; mood = MamView.Mood.HAPPY }, LinearLayout.LayoutParams(dp(30), dp(30)))
+                        addView(top)
+                    } else addView(text(label, 12.5f, bold = true, color = colors.second))
+                    addView(text(value, 15f, bold = true).apply { maxLines = 2 }, lp(top = 4))
+                    setOnClickListener { showTab(target) }
+                }
+                MamTheme.squishy(c)
+                row.addView(c, LinearLayout.LayoutParams(0, dp(86), 1f).apply { if (k == 0) rightMargin = dp(10) })
+            }
+            quickGrid.addView(row, lp(top = if (r == 0) 0 else 10))
+        }
+    }
+
+    override fun onDestroy() {
+        store?.end(); store = null
+        super.onDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        store?.refresh()
+        visibleSwitch.isChecked = prefs.mamVisible
+        buildSteps()
+        buildModes()
+        buildAvatar()
+        buildCharacters()
+        buildPersona()
+        buildAsks()
+        buildExact()
+        buildQuick()
+        refreshHero()
+        fontify(root)
+        // Đã cho phép hiện trên app khác: gọi Măm dậy luôn, không bắt làm gì thêm.
+        if (!MamCore.running) {
+            MamOverlayService.startIfAllowed(this)
+            root.postDelayed({ buildSteps(); refreshHero() }, 1200)
+        }
+    }
+
+    private fun refreshHero() {
+        val on = MamCore.running || MamOverlayService.canRun(this) || Prefs.isServiceOn(this)
+        val dead = on && !MamCore.running
+        visibleSwitch.isEnabled = on
+        heroMam.mood = when {
+            !on -> MamView.Mood.SAD
+            prefs.mamVisible -> MamView.Mood.HAPPY
+            else -> MamView.Mood.IDLE
+        }
+        heroStatus.text = when {
+            !on -> "😴  Măm đang ngủ – bấm \"Cho phép\" ở bước 1 nha"
+            dead -> "😵  Măm chưa chạy – xem bước 1"
+            prefs.mamVisible -> "🟢  Măm đang trực màn hình"
+            else -> "🙈  Măm đang trốn – bật để gọi ra"
+        }
+    }
+
+    // ------------------------------------------------------------ danh sách bước
+
+    private var stepsOpen = false
+
+    private var hiddenSteps = 0
+
+    private fun buildSteps() {
+        steps.removeAllViews()
+        hiddenSteps = 0
+        val serviceOn = Prefs.isServiceOn(this)
+        val overlay = MamOverlayService.canRun(this)
+        val apps = AiApps.installed(this)
+        val battery = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+        val alive = MamCore.running
+        var done = 0
+        if (alive) done++
+        if (apps.isNotEmpty() || prefs.useApi) done++
+        if (battery) done++
+        progressText.text = if (done == 3) "Xong hết! 🎉" else "Đã xong $done/3"
+        progressText.background = t.round(if (done == 3) t.pastels[1].first else t.pastels[0].first, 14)
+        progressText.setTextColor(if (done == 3) t.pastels[1].second else t.pastels[0].second)
+        progressText.setPadding(dp(12), dp(5), dp(12), dp(5))
+        if (done == 3 && !prefs.sp.getBoolean("celebrated", false)) {
+            prefs.sp.edit().putBoolean("celebrated", true).apply()
+            root.post { Confetti.show(root) }
+        }
+        // Xong hết: thu gọn còn một dòng cho đỡ dài.
+        if (done == 3 && !stepsOpen && CrashLog.last(this) == null) {
+            addStep(true, "Măm đã sẵn sàng",
+                (if (prefs.useApi) "Claude API" else "App AI miễn phí") + " · chạy nền không bị tắt", "Xem", force = true) { stepsOpen = true; buildSteps(); fontify(steps) }
+            return
+        }
+
+        when {
+            alive -> addStep(true, "Cho Măm hiện trên màn hình",
+                if (MamCore.runningHost == "a11y") "Măm đang chạy (chế độ chính xác)" else "Măm đang chạy", null) {}
+            overlay || serviceOn -> addStep(false, "Măm chưa chạy 😵", "Bấm để gọi Măm dậy", "Bật") {
+                prefs.overlayOn = true; MamOverlayService.startIfAllowed(this)
+                root.postDelayed({ buildSteps(); refreshHero() }, 1200)
+            }
+            else -> addStep(false, "Cho Măm hiện trên màn hình",
+                "Bật công tắc \"Hiển thị trên ứng dụng khác\" cho AskAI Măm, rồi quay lại đây", "Cho phép") { openOverlaySettings() }
+        }
+
+        when {
+            prefs.useApi -> addStep(prefs.apiKey.isNotBlank(), "Nhập API key Claude",
+                if (prefs.apiKey.isNotBlank()) "Đã có key" else "Mở thẻ \"Claude API\" bên dưới để nhập", null) {}
+            apps.isNotEmpty() -> addStep(true, "Có app AI trên máy", apps.joinToString(", ") { it.label } + " · dùng tài khoản miễn phí của bạn", null) {}
+            else -> addStep(false, "Cài một app AI", "ChatGPT, Gemini hoặc Claude – rồi đăng nhập", "Cài") {
+                openStore("com.openai.chatgpt")
+            }
+        }
+
+        addStep(
+            battery, "Cho Măm chạy nền",
+            if (battery) "Pin: không hạn chế" else
+                if (isXiaomi()) "Xiaomi hay tắt Măm: bật \"Tự khởi chạy\" và chọn Pin → \"Không hạn chế\""
+                else "Chọn Pin → \"Không hạn chế\" để Măm không bị tắt",
+            if (battery) null else "Mở"
+        ) { openAppDetails() }
+        if (isXiaomi()) {
+            addHint("Xiaomi: bật thêm \"Tự khởi chạy\" cho AskAI Măm, nếu không máy tắt Măm là Măm không tự sống lại.", "Mở") { openAutostart() }
+        }
+
+        CrashLog.last(this)?.let { log ->
+            val time = log.substringBefore(" ·")
+            addStep(false, "Măm bị lỗi lúc $time 🐞", "Gửi lỗi này cho người làm app để sửa nha. Bấm Gửi rồi chọn Zalo/Messenger.", "Gửi") {
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "Lỗi Măm:\n$log"), "Gửi lỗi Măm"))
+                CrashLog.clear(this)
+            }
+        }
+
+        addStep(null, "Ô Măm trên thanh thông báo", "Tuỳ chọn: giấu/hiện Măm nhanh không cần mở app", "Thêm") { addTile() }
+        if (!stepsOpen && hiddenSteps > 0) {
+            steps.addView(text("Xem cả các bước đã xong ›", 13f, bold = true, color = t.coral).apply {
+                gravity = Gravity.CENTER; setPadding(dp(12), dp(10), dp(12), dp(10))
+                setOnClickListener { stepsOpen = true; buildSteps(); fontify(steps) }
+            })
+        }
+    }
+
+    /** ok = null: bước tuỳ chọn (không tính vào tiến độ). */
+    private fun addStep(ok: Boolean?, title: String, sub: String, action: String?, force: Boolean = false, onAction: () -> Unit) {
+        if (!stepsOpen && !force && ok != false) { hiddenSteps++; return }   // thu gọn: chỉ hiện bước chưa xong
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+        row.addView(TextView(this).apply {
+            gravity = Gravity.CENTER; textSize = 15f; t.style(this, 900)
+            when (ok) {
+                true -> { text = "✓"; setTextColor(Color.WHITE); background = t.gradient(16, Color.parseColor("#34D399"), Color.parseColor("#10B981")) }
+                false -> { text = "!"; setTextColor(Color.WHITE); background = t.gradient(16, t.coral, t.pink) }
+                null -> { text = "+"; setTextColor(t.pastels[2].second); background = t.round(t.pastels[2].first, 16) }
+            }
+        }, LinearLayout.LayoutParams(dp(32), dp(32)).apply { rightMargin = dp(12) })
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(text(title, 15f, bold = true))
+        texts.addView(text(sub, 13f, color = t.muted), lp(top = 2))
+        row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (action != null) {
+            row.addView(pill(action, filled = ok == false, onClick = onAction),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)).apply { leftMargin = dp(10) })
+        }
+        if (steps.childCount > 0) steps.addView(divider())
+        steps.addView(row)
+    }
+
+    private fun addHint(s: String, action: String, onAction: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(52), 0, dp(12), dp(12))
+        }
+        row.addView(text(s, 12.5f, color = t.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(pill(action, filled = false, onClick = onAction),
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)).apply { leftMargin = dp(10) })
+        steps.addView(row)
+    }
+
+    // ------------------------------------------------------------ hình của Măm
+
+    private fun buildAvatar() {
+        avatarCard.removeAllViews()
+        val custom = Avatar.get(this) != null
+
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val preview = MamView(this).apply {
+            mood = MamView.Mood.HAPPY; facingLeft = false
+            contentDescription = "Xem thử Măm ăn"
+            setOnClickListener {
+                mood = MamView.Mood.CHOMP
+                postDelayed({ mood = MamView.Mood.HAPPY }, 1600)
+            }
+        }
+        top.addView(preview, LinearLayout.LayoutParams(dp(72), dp(72)).apply { rightMargin = dp(14) })
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(text(if (custom) "Ảnh của bạn" else "Măm gốc", 16f, bold = true))
+        titles.addView(text(
+            if (custom) "Chạm vào hình để xem thử Măm ăn" else "Đổi Măm thành bé mèo, cún cưng của bạn: Măm tự tìm bé trong ảnh, tách nền và cho bé há miệng ăn",
+            13.5f, color = t.muted
+        ), lp(top = 2))
+        top.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        avatarCard.addView(top)
+
+        if (custom) {
+            val rig = Avatar.rig(this) != null
+            avatarCard.addView(text("Kiểu ăn", 14f, bold = true), lp(top = 16))
+            val styles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val options = if (rig) listOf(Prefs.STYLE_JAW to "Há miệng thật", Prefs.STYLE_WHOLE to "Nguyên hình")
+                          else listOf(Prefs.STYLE_WHOLE to "Nguyên hình", Prefs.STYLE_WEDGE to "Há miệng đớp")
+            val current = prefs.avatarStyle.takeIf { st -> options.any { it.first == st } } ?: options.first().first
+            options.forEachIndexed { i, (style, label) ->
+                val on = style == current
+                styles.addView(TextView(this).apply {
+                    text = label; textSize = 14f; gravity = Gravity.CENTER
+                    setTextColor(if (on) t.coral else t.ink)
+                    if (on) t.style(this, 800)
+                    background = t.pressable(if (on) t.chip else t.card, 18, if (on) t.coral else t.line)
+                    setPadding(dp(14), 0, dp(14), 0)
+                    setOnClickListener { prefs.avatarStyle = style; buildAvatar() }
+                }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { if (i == 0) rightMargin = dp(8) })
+            }
+            avatarCard.addView(styles, lp(top = 8))
+            avatarCard.addView(text(
+                when (current) {
+                    Prefs.STYLE_JAW -> "Cằm bé hạ xuống, lộ miệng và lưỡi mỗi khi Măm ăn."
+                    Prefs.STYLE_WEDGE -> "Ảnh bị khoét miệng hình nêm, đớp y như Măm gốc."
+                    else -> "Giữ nguyên ảnh, Măm ăn bằng cách phồng lên, lắc lư."
+                },
+                12.5f, color = t.muted
+            ), lp(top = 6))
+            if (!rig) avatarCard.addView(text("Mẹo: chọn lại ảnh và bật \"Tách nền + há miệng\" để bé há miệng thật khi ăn.", 12.5f, color = t.muted), lp(top = 4))
+        }
+
+        val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btns.addView(pill(if (custom) "Chọn ảnh khác" else "Chọn ảnh từ máy", filled = true) { pickPhoto() },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
+        if (custom) btns.addView(pill("Dùng Măm gốc", filled = false) {
+            Avatar.clear(this); buildAvatar(); toast("Đã dùng lại Măm gốc")
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { leftMargin = dp(8) })
+        avatarCard.addView(btns, lp(top = 16))
+    }
+
+    private fun pickPhoto() {
+        val intent = if (Build.VERSION.SDK_INT >= 33) Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
+        else Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+        runCatching { startActivityForResult(intent, REQ_PICK) }
+            .onFailure { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_PICK) }
+    }
+
+    @Deprecated("Activity API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_PICK && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            startActivity(Intent(this, AvatarActivity::class.java).setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+    }
+
+    companion object { private const val REQ_PICK = 7 }
+
+    // ------------------------------------------------------------ tính cách
+
+    /** Nhân vật đang xem trên thẻ (có thể là nhân vật chưa mua, để xem thử). */
+    private var viewingHero: String? = null
+
+    private fun buildCharacters() {
+        charCard.removeAllViews()
+        val st = store
+        val using = Store.currentHero(this)
+        val cur = Hero.resolve(this, viewingHero ?: using.id)
+        val curOwned = Store.owns(this, cur.id)
+
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val preview = MamView(this).apply {
+            facingLeft = false; heroOverride = cur.id
+            contentDescription = "Xem thử nhân vật"
+            setOnClickListener { demoGather(this, cur) }
+        }
+        top.addView(preview, LinearLayout.LayoutParams(dp(84), dp(84)).apply { rightMargin = dp(12) })
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(text("${cur.emoji}  ${cur.name}" + if (!curOwned) "  🔒" else "", 16f, bold = true))
+        titles.addView(text(cur.desc, 13.5f, color = t.muted), lp(top = 2))
+        titles.addView(text("👆 Chạm vào nhân vật để xem thử (miễn phí)", 12f, color = t.coral), lp(top = 4))
+        top.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        charCard.addView(top)
+
+        // Chưa mua: nút mua lẻ + mua cả bộ.
+        if (!curOwned && !cur.isCustom) {
+            val buyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val one = Store.productOf(cur.id)
+            buyRow.addView(pill("Mua nhân vật này · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
+                st?.buy(this, one) ?: toast("Đang kết nối Google Play…")
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
+            charCard.addView(buyRow, lp(top = 12))
+        }
+        if (Hero.ALL.any { !Store.owns(this, it.id) }) {
+            val all = Store.ALL
+            charCard.addView(pill("🎁 Mua cả bộ 4 nhân vật · ${st?.price(all) ?: Store.fallbackPrice(all)}", filled = curOwned) {
+                st?.buy(this, all) ?: toast("Đang kết nối Google Play…")
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(8) })
+        }
+
+        // Lưới 3 cột: 5 nhân vật + Xưởng tự tạo.
+        val mine = Studio.hero(this)
+        val tiles = Hero.ALL.map { it.id } + Hero.CUSTOM
+        tiles.chunked(3).forEachIndexed { r, ids ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            ids.forEachIndexed { k, id ->
+                val h = if (id == Hero.CUSTOM) mine else Hero.byId(id)
+                val owned = Store.owns(this, id)
+                val on = id == using.id
+                val viewing = id == cur.id && !on
+                val studio = id == Hero.CUSTOM
+                val c = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                    background = when {
+                        on -> t.pressable(t.gradient(20, t.coral, t.pink))
+                        studio -> t.pressable(t.gradient(20, 0x33FFB23F, 0x33B57BFF))
+                        else -> t.pressable(t.chip, 20, if (viewing) t.coral else t.chipStroke)
+                    }
+                    setPadding(dp(4), dp(8), dp(4), dp(8))
+                    addView(MamView(this@MainActivity).apply { facingLeft = false; heroOverride = id; mood = MamView.Mood.HAPPY },
+                        LinearLayout.LayoutParams(dp(54), dp(54)))
+                    val name = when { studio && !Studio.hasDesign(this@MainActivity) -> "Tự tạo"; else -> h.name }
+                    addView(text(name, 12.5f, bold = true, color = if (on) Color.WHITE else t.ink).apply {
+                        gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                    }, lp(top = 4))
+                    val status = when {
+                        on -> "✓ Đang dùng"
+                        studio -> if (owned) "Sửa ›" else "🎨 Thiết kế ›"
+                        !owned -> "🔒 " + (st?.price(Store.productOf(id)) ?: Store.fallbackPrice(Store.productOf(id)))
+                        id == Hero.MAM -> "Miễn phí"
+                        else -> "Đã mua"
+                    }
+                    addView(text(status, 11.5f, bold = !owned || on || studio, color = when { on -> 0xE6FFFFFF.toInt(); !owned || studio -> t.coral; else -> t.muted }).apply {
+                        gravity = Gravity.CENTER; maxLines = 1
+                    }, lp(top = 2))
+                    setOnClickListener {
+                        when {
+                            studio -> startActivity(Intent(this@MainActivity, StudioActivity::class.java))
+                            owned -> {
+                                viewingHero = null
+                                if (!on) { prefs.hero = id; toast("${h.emoji} Đã đổi sang ${h.name}: ${h.skill.lowercase()}") }
+                                buildCharacters(); buildQuick(); fontify(root)
+                            }
+                            else -> { viewingHero = id; buildCharacters(); fontify(root) }   // chưa mua: đưa lên thẻ để xem thử + mua
+                        }
+                    }
+                }
+                MamTheme.squishy(c)
+                row.addView(c, LinearLayout.LayoutParams(0, dp(146), 1f).apply { if (k < 2) rightMargin = dp(8) })
+            }
+            charCard.addView(row, lp(top = if (r == 0) 14 else 8))
+        }
+
+        val how = when (cur.style) {
+            Hero.Style.CHOMP -> "Kéo thả lên món muốn ăn. Giữ yên ~1 giây để ăn liên hoàn."
+            Hero.Style.SWAT -> "Kéo bà lướt qua các món, dừng nửa giây trên món nào là \"bốp\" món đó."
+            Hero.Style.NET -> "Kéo ông đi một vòng quanh thứ muốn lấy rồi về gần chỗ bắt đầu: lưới tự quăng xuống quây cả vùng."
+            Hero.Style.HUG -> "Thả bé lên bài viết hoặc chuỗi tin nhắn: bé ôm trọn cả cụm."
+            Hero.Style.GRAVITY -> "Thả Hắc Tinh ở giữa màn hình: hút sạch cả màn hình. Thả sát mép để huỷ."
+        }
+        charCard.addView(text("Cách dùng: $how", 13f, color = t.muted), lp(top = 12))
+        if (Avatar.get(this) != null && !cur.isCustom) charCard.addView(text("Bạn đang dùng hình riêng nên trang phục bị ẩn, nhưng cách gom vẫn theo nhân vật đã chọn.", 12.5f, color = t.muted), lp(top = 6))
+
+        val soundRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        soundRow.addView(text("🔊  Âm thanh hiệu ứng", 14f, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        soundRow.addView(Switch(this).apply { isChecked = prefs.sound; setOnCheckedChangeListener { _, v -> prefs.sound = v } })
+        charCard.addView(soundRow, lp(top = 10))
+
+        val foot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        foot.addView(text(when (st?.state) {
+            Store.State.READY -> "Mua một lần, dùng mãi. Thanh toán qua Google Play."
+            Store.State.UNAVAILABLE -> "Mua nhân vật cần cài Măm từ Google Play."
+            else -> "Đang kết nối Google Play…"
+        }, 12f, color = t.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        foot.addView(text("Khôi phục", 12.5f, bold = true, color = t.coral).apply {
+            setPadding(dp(8), dp(6), 0, dp(6))
+            setOnClickListener { st?.refresh(userAsked = true) }
+        })
+        charCard.addView(foot, lp(top = 8))
+
+    }
+
+    // ------------------------------------------------------------ cửa hàng
+
+    private var store: Store.Session? = null
+    private val storeListener = object : Store.Listener {
+        override fun onStoreChanged() { if (!isFinishing) { buildCharacters(); fontify(root) } }
+        override fun onStoreMessage(msg: String) { if (!isFinishing) toast(msg) }
+    }
+
+    /** Xem thử cách gom ngay trên màn cài đặt: nhân vật gom đoạn mô tả bên dưới. */
+    private fun demoGather(preview: MamView, h: Hero) {
+        val loc = IntArray(2); preview.getLocationOnScreen(loc)
+        val card = IntArray(2); charCard.getLocationOnScreen(card)
+        Demo.gather(this, preview, h, android.graphics.Rect(card[0] + dp(16), loc[1] + preview.height + dp(12),
+            card[0] + charCard.width - dp(16), loc[1] + preview.height + dp(140)))
+    }
+
+    private fun buildPersona() {
+        personaCard.removeAllViews()
+        val cur = Persona.byId(prefs.persona)
+
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val preview = MamView(this).apply {
+            facingLeft = false; badge = cur.badge; mood = cur.mood
+            contentDescription = "Xem thử tính cách"
+            setOnClickListener {
+                mood = MamView.Mood.CHOMP
+                postDelayed({ mood = cur.mood }, 1400)
+            }
+        }
+        top.addView(preview, LinearLayout.LayoutParams(dp(72), dp(72)).apply { rightMargin = dp(14) })
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(text("${cur.emoji}  ${cur.name}", 16f, bold = true))
+        titles.addView(text(cur.desc, 13.5f, color = t.muted), lp(top = 2))
+        top.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        personaCard.addView(top)
+
+        // Lưới 2 cột các tính cách
+        Persona.ALL.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { i, p ->
+                val on = p.id == cur.id
+                val c = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    background = if (on) t.pressable(t.gradient(18, t.coral, t.pink, orientation = android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT))
+                                 else t.pressable(t.chip, 18, t.chipStroke)
+                    setPadding(dp(12), 0, dp(10), 0)
+                    addView(text(p.emoji, 20f), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(8) })
+                    addView(text(p.name, 13.5f, bold = true, color = if (on) Color.WHITE else t.ink).apply { maxLines = 2 })
+                    setOnClickListener {
+                        if (!on) { prefs.persona = p.id; buildPersona(); toast("${p.emoji} Măm đã sang chế độ ${p.name}") }
+                    }
+                }
+                MamTheme.squishy(c)
+                row.addView(c, LinearLayout.LayoutParams(0, dp(48), 1f).apply { if (i == 0) rightMargin = dp(8) })
+            }
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(48), 1f))
+            personaCard.addView(row, lp(top = 10))
+        }
+
+        if (cur.asks.isNotEmpty()) {
+            personaCard.addView(text("Ăn xong Măm sẽ hỏi:", 13f, bold = true, color = t.muted), lp(top = 14))
+            cur.asks.forEach { a ->
+                personaCard.addView(text("${a.emoji ?: "•"}  ${a.label}", 13.5f, bold = a.hero, color = if (a.hero) t.coral else t.ink), lp(top = 4))
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ chế độ chính xác
+
+    private fun buildExact() {
+        exactCard.removeAllViews()
+        val on = Prefs.isServiceOn(this)
+        exactCard.addView(text(if (on) "Đang bật ✓" else "Không bắt buộc", 15f, bold = true, color = if (on) t.good else t.ink))
+        exactCard.addView(text(
+            "Bình thường Măm nhìn màn hình như một tấm ảnh (Android hỏi \"chia sẻ màn hình\" một lần mỗi phiên) và gửi ảnh vùng đó cho AI. " +
+                "Bật Trợ năng thì Măm đọc đúng từng chữ, khoanh món chính xác hơn và chụp không cần hỏi.",
+            13.5f, color = t.muted), lp(top = 4))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(pill(if (on) "Tắt trong Trợ năng" else "Bật Trợ năng", filled = false) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)))
+        exactCard.addView(row, lp(top = 12))
+        if (!on && Build.VERSION.SDK_INT >= 33) {
+            exactCard.addView(text("Nút bật bị mờ / báo \"Cài đặt bị hạn chế\"? Mở thông tin app → menu ⋮ → \"Cho phép cài đặt bị hạn chế\".", 12.5f, color = t.muted), lp(top = 8))
+        }
+    }
+
+    // ------------------------------------------------------------ câu hỏi tự đặt
+
+    private fun buildAsks() {
+        asksCard.removeAllViews()
+        asksCard.addView(text("Những câu bạn hay hỏi, luôn hiện đầu bảng (có ⭐) mỗi lần Măm ăn.", 13.5f, color = t.muted))
+
+        val mine = MyAsks.load(this)
+        if (mine.isEmpty()) {
+            asksCard.addView(text("Chưa có câu nào. Thêm nhanh:", 13.5f, bold = true), lp(top = 12))
+        }
+        mine.forEachIndexed { i, a ->
+            val (bgc, deep) = t.pastels[i % t.pastels.size]
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = t.pressable(bgc, 16)
+                setPadding(dp(12), dp(10), dp(6), dp(10))
+                setOnClickListener { editAsk(a) }
+            }
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(text("⭐  ${a.label}", 14.5f, bold = true, color = deep))
+            if (a.prompt != a.label) texts.addView(text(a.prompt, 12.5f, color = t.muted).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(top = 2))
+            row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(text("✕", 16f, bold = true, color = t.muted).apply {
+                gravity = Gravity.CENTER; contentDescription = "Xoá"
+                background = t.pressable(0, 18)
+                setOnClickListener { MyAsks.remove(this@MainActivity, a.label); buildAsks() }
+            }, LinearLayout.LayoutParams(dp(36), dp(36)))
+            asksCard.addView(row, lp(top = 10))
+        }
+
+        // Gợi ý thêm nhanh (những câu chưa có)
+        val samples = MyAsks.SAMPLES.filter { s -> mine.none { it.label == s.label } }
+        if (samples.isNotEmpty()) {
+            if (mine.isNotEmpty()) asksCard.addView(text("Thêm nhanh:", 13f, bold = true, color = t.muted), lp(top = 14))
+            val flow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, dp(18), 0) }
+            samples.forEach { s ->
+                flow.addView(text("＋ ${s.label}", 13.5f, bold = true, color = t.coral).apply {
+                    gravity = Gravity.CENTER
+                    background = t.pressable(t.chip, 16, t.chipStroke)
+                    setPadding(dp(12), 0, dp(12), 0)
+                    setOnClickListener { MyAsks.add(this@MainActivity, s.label, s.prompt); buildAsks() }
+                    MamTheme.squishy(this)
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)).apply { rightMargin = dp(8) })
+            }
+            asksCard.addView(android.widget.HorizontalScrollView(this).apply { addView(flow); isHorizontalScrollBarEnabled = false }, lp(top = 8))
+        }
+
+        asksCard.addView(pill("＋  Tự đặt câu hỏi", filled = true) { editAsk(null) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(14) })
+
+        // Bối cảnh chung
+        asksCard.addView(View(this).apply { setBackgroundColor(t.line) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(18) })
+        asksCard.addView(text("🧑  Bối cảnh về bạn (tuỳ chọn)", 14.5f, bold = true), lp(top = 14))
+        asksCard.addView(text("Gửi kèm mọi câu hỏi để AI trả lời sát hơn. Vd: \"Tôi là sinh viên năm 2, trả lời ngắn gọn, dễ hiểu\"", 12.5f, color = t.muted), lp(top = 2))
+        val about = EditText(this).apply {
+            hint = "Tôi là…"; setHintTextColor(t.muted); setTextColor(t.ink); textSize = 14.5f
+            setText(prefs.aboutMe); maxLines = 4
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            background = t.round(t.field, 14); setPadding(dp(14), dp(12), dp(14), dp(12))
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(e: android.text.Editable?) { prefs.aboutMe = e?.toString() ?: "" }
+            })
+        }
+        asksCard.addView(about, lp(top = 8))
+    }
+
+    /** Hộp thoại thêm/sửa câu hỏi: tên nút + ngữ cảnh/yêu cầu chi tiết gửi AI. */
+    private fun editAsk(old: Ask?) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(8), dp(22), 0) }
+        fun field(h: String, v: String, lines: Int) = EditText(this).apply {
+            hint = h; setHintTextColor(t.muted); setTextColor(t.ink); textSize = 15f; t.style(this, 600)
+            setText(v); maxLines = lines
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or (if (lines > 1) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0)
+            background = t.round(t.field, 14); setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        box.addView(text("Chữ trên nút", 13f, bold = true, color = t.muted))
+        val label = field("Vd: Điều này có thật không?", old?.label ?: "", 2)
+        box.addView(label, lp(top = 4))
+        box.addView(text("Ngữ cảnh / yêu cầu chi tiết gửi cho AI (tuỳ chọn)", 13f, bold = true, color = t.muted), lp(top = 12))
+        val prompt = field("Vd: Xác minh giùm tôi: ý nào đúng, sai, dẫn nguồn. Trả lời ngắn gọn.", old?.prompt?.takeIf { it != old.label } ?: "", 5)
+        box.addView(prompt, lp(top = 4))
+        t.fontify(box)
+        val dlg = android.app.AlertDialog.Builder(this)
+            .setTitle(if (old == null) "⭐ Câu hỏi mới" else "⭐ Sửa câu hỏi")
+            .setView(box)
+            .setPositiveButton("Lưu", null)
+            .setNegativeButton("Huỷ", null)
+            .create()
+        dlg.setOnShowListener {
+            dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val l = label.text.toString().trim()
+                if (l.isEmpty()) { label.error = "Nhập chữ cho nút nhé"; return@setOnClickListener }
+                if (old != null && old.label != l) MyAsks.remove(this, old.label)
+                if (old != null && old.label == l) {
+                    MyAsks.save(this, MyAsks.load(this).map { if (it.label == l) Ask(l, prompt.text.toString().trim().ifEmpty { l }, mine = true) else it })
+                } else MyAsks.add(this, l, prompt.text.toString())
+                dlg.dismiss(); buildAsks()
+            }
+        }
+        dlg.show()
+    }
+
+    // ------------------------------------------------------------ chọn cách hỏi
+
+    private fun buildModes() {
+        modeCards.removeAllViews()
+        val api = prefs.useApi
+        val apps = AiApps.installed(this)
+
+        val free = modeCard(!api, "Miễn phí", "Mở app ChatGPT / Gemini / Claude, gửi kèm nội dung. Bạn chỉ cần bấm Gửi.") {
+            prefs.useApi = false; buildModes(); buildSteps()
+        }
+        if (apps.isNotEmpty()) {
+            val icons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            for (a in apps) {
+                val d = runCatching { packageManager.getApplicationIcon(a.pkg) }.getOrNull() ?: continue
+                icons.addView(ImageView(this).apply { setImageDrawable(d) }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(6) })
+            }
+            free.addView(icons, lp(top = 8))
+        }
+        modeCards.addView(free)
+
+        val apiCard = modeCard(api, "Claude API", "Trả lời ngay trên màn hình, không rời app đang xem. Cần API key đã nạp credit.") {
+            prefs.useApi = true; buildModes(); buildSteps()
+        }
+        if (api) addApiSettings(apiCard)
+        modeCards.addView(apiCard, lp(top = 10))
+    }
+
+    private fun modeCard(selected: Boolean, title: String, sub: String, onPick: () -> Unit): LinearLayout {
+        val c = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = t.pressable(if (selected) t.chip else t.card, 20, if (selected) t.coral else t.line)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setOnClickListener { if (!selected) onPick() }
+        }
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(View(this).apply {
+            background = if (selected)
+                android.graphics.drawable.LayerDrawable(arrayOf(t.round(t.coral, 10), t.round(t.onCoral, 10))).apply {
+                    setLayerInset(1, dp(6), dp(6), dp(6), dp(6))
+                }
+            else t.round(t.card, 10, t.muted)
+        }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(10) })
+        head.addView(text(title, 16f, bold = true))
+        c.addView(head)
+        c.addView(text(sub, 13.5f, color = t.muted), lp(top = 4))
+        return c
+    }
+
+    private fun addApiSettings(box: LinearLayout) {
+        val keyInput = EditText(this).apply {
+            hint = "sk-ant-..."
+            setHintTextColor(t.muted); setTextColor(t.ink); textSize = 15f
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setText(prefs.apiKey)
+            background = t.round(t.field, 14); setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        box.addView(keyInput, lp(top = 14))
+        box.addView(text("Tạo key tại platform.claude.com → API Keys. Key chỉ lưu trên điện thoại này.", 12.5f, color = t.muted), lp(top = 4))
+        val keyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        keyRow.addView(pill("Lưu key", filled = true) {
+            prefs.apiKey = keyInput.text.toString(); toast("Đã lưu"); buildSteps()
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)))
+        keyRow.addView(pill("Kiểm tra key", filled = false) {
+            prefs.apiKey = keyInput.text.toString()
+            if (prefs.apiKey.isBlank()) { toast("Bạn chưa nhập key"); return@pill }
+            toast("Đang kiểm tra…")
+            val key = prefs.apiKey
+            Executors.newSingleThreadExecutor().execute {
+                val r = runCatching { ClaudeClient(key).ping() }
+                runOnUiThread { r.onSuccess { toast("Key dùng được ✓  Claude nói: $it") }.onFailure { toast(friendlyError(it)) } }
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)).apply { leftMargin = dp(8) })
+        box.addView(keyRow, lp(top = 10))
+
+        box.addView(text("Model trả lời", 14f, bold = true), lp(top = 16))
+        ClaudeClient.ANSWER_MODELS.forEach { (id, label) ->
+            val on = id == prefs.answerModel
+            box.addView(TextView(this).apply {
+                text = (if (on) "●  " else "○  ") + label
+                textSize = 14.5f; setTextColor(if (on) t.coral else t.ink)
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                background = t.pressable(t.chip, 10)
+                setOnClickListener { prefs.answerModel = id; buildModes() }
+            }, lp(top = 2))
+        }
+    }
+
+    // ------------------------------------------------------------ hành động
+
+    private fun isXiaomi() = Build.MANUFACTURER.lowercase().let { it.contains("xiaomi") || it.contains("redmi") || it.contains("poco") }
+
+    /** Trang "Tự khởi chạy" của Xiaomi/Redmi/POCO; không có thì mở thông tin app. */
+    private fun openAutostart() {
+        val miui = Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))
+        runCatching { startActivity(miui) }.onFailure { openAppDetails() }
+    }
+
+    private fun openOverlaySettings() {
+        runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+            .onFailure { openAppDetails() }
+    }
+
+    private fun openAppDetails() {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    }
+
+    private fun openStore(pkg: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))) }
+            .onFailure { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))) }
+    }
+
+    private fun addTile() {
+        val howTo = "Vuốt thanh thông báo xuống hết cỡ → bấm biểu tượng ✏️ (Sửa) → kéo ô \"Măm\" lên vùng ô đang dùng."
+        if (Build.VERSION.SDK_INT >= 33) {
+            val sbm = getSystemService(android.app.StatusBarManager::class.java)
+            runCatching {
+                sbm.requestAddTileService(
+                    ComponentName(this, MamTile::class.java), "Măm",
+                    android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile),
+                    mainExecutor
+                ) { result ->
+                    when (result) {
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                            toast("Đã có ô Măm trong thanh thông báo ✓")
+                        else -> toast(howTo)
+                    }
+                }
+            }.onFailure { toast(howTo) }
+        } else {
+            toast(howTo)
+        }
+    }
+
+    // ------------------------------------------------------------ tiện ích
+
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+
+    private fun text(s: String, size: Float, bold: Boolean = false, color: Int = t.ink) = TextView(this).apply {
+        text = s; textSize = size; setTextColor(color)
+        t.style(this, if (bold) 800 else 500)
+    }
+
+    private fun section(s: String) = text(s, 20f, bold = true).apply { t.style(this, 900) }
+
+    /** Đổi mọi chữ còn dùng font hệ thống sang Nunito (đậm giữ đậm). */
+    private fun fontify(v: View) {
+        if (v is TextView && v.typeface != t.regular && v.typeface != t.bold && v.typeface != t.black) {
+            v.typeface = if (v.typeface?.isBold == true) t.bold else t.regular
+        }
+        if (v is ViewGroup) for (i in 0 until v.childCount) fontify(v.getChildAt(i))
+    }
+
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = t.round(t.card, 24, if (t.dark) null else t.line)
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+    }
+
+    private fun divider() = View(this).apply {
+        setBackgroundColor(t.line)
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { leftMargin = dp(52); rightMargin = dp(12) }
+    }
+
+    private fun pill(label: String, filled: Boolean, onClick: () -> Unit) = TextView(this).apply {
+        text = label; textSize = 14.5f; gravity = Gravity.CENTER
+        t.style(this, 800)
+        setTextColor(if (filled) t.onCoral else t.coral)
+        background = if (filled) t.pressable(t.gradient(20, t.coral, t.pink, orientation = android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT))
+                     else t.pressable(t.card, 20, t.coral)
+        setPadding(dp(16), 0, dp(16), 0)
+        setOnClickListener { onClick() }
+        MamTheme.squishy(this)
+    }
+
+    private fun lp(top: Int = 0) = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { topMargin = dp(top) }
+}

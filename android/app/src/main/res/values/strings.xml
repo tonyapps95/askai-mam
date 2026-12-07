@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">AskAI Măm</string>
+    <string name="service_label">Măm – hỏi AI</string>
+    <string name="service_description">Măm nổi trên màn hình. Kéo Măm thả lên hình hoặc chữ trong bất kỳ app nào (Zalo, Messenger…), Măm sẽ “ăn” nội dung đó và gợi ý câu hỏi để hỏi Claude. Măm chỉ đọc màn hình đúng lúc bạn thả nó lên nội dung, và chỉ gửi phần nội dung đó lên Claude.</string>
+</resources>
