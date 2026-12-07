@@ -114,9 +114,8 @@ class MainActivity : Activity() {
         steps = card().apply { setPadding(dp(4), dp(4), dp(4), dp(4)) }
         col.addView(steps, lp(top = 8))
 
-        col.addView(section("✨  Măm của bạn"), lp(top = 16))
+        // Không lặp lại thông tin nhân vật / tính cách / cách hỏi ở trang chủ: đã có thẻ riêng dưới đáy.
         quickGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(quickGrid, lp(top = 8))
 
         col.addView(section("💡  Mẹo hay"), lp(top = 16))
         val tipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), dp(18), dp(6)); clipToPadding = false }
@@ -124,7 +123,7 @@ class MainActivity : Activity() {
             "👆" to "Kéo Măm thả lên hình hoặc tin nhắn để Măm ăn",
             "✍️" to "Bôi đen chữ ở app bất kỳ → chọn \"Hỏi Măm\"",
             "📤" to "Chia sẻ ảnh/chữ → chọn \"Hỏi Măm\", khỏi cần kéo",
-            "🍱" to "Giữ ~1 giây trên mỗi món để ăn liên hoàn",
+            "✕" to "Kéo Măm xuống nút ✕ dưới đáy để ẩn nhanh",
             "📷" to "Lỡ ăn chữ mà muốn cả vùng? Bấm \"Lấy dạng ảnh\"",
             "👋" to "Chạm Măm để ẩn/hiện bảng, nhấn giữ để vào đây",
             "😴" to "Để lâu không dùng là Măm ngủ gật đó nha",
@@ -716,12 +715,6 @@ class MainActivity : Activity() {
             personaCard.addView(row, lp(top = 10))
         }
 
-        if (cur.asks.isNotEmpty()) {
-            personaCard.addView(text("Ăn xong Măm sẽ hỏi:", 13f, bold = true, color = t.muted), lp(top = 14))
-            cur.asks.forEach { a ->
-                personaCard.addView(text("${a.emoji ?: "•"}  ${a.label}", 13.5f, bold = a.hero, color = if (a.hero) t.coral else t.ink), lp(top = 4))
-            }
-        }
     }
 
     // ------------------------------------------------------------ chế độ chính xác
