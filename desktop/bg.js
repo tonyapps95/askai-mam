@@ -8,8 +8,19 @@ async function settings() {
 
 chrome.runtime.onInstalled.addListener(async (d) => {
   chrome.contextMenus.create({ id: 'mam-ask', title: 'Hỏi Măm về "%s"', contexts: ['selection'] });
+  await injectAll();
   if (d.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('popup.html?welcome=1') });
 });
+
+// Tab đã mở từ trước khi cài/cập nhật thì chưa có Măm: gắn vào luôn, khỏi phải tải lại trang.
+async function injectAll() {
+  const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] });
+  for (const t of tabs) await inject(t.id);
+}
+async function inject(tabId) {
+  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] }); return true; }
+  catch (e) { return false; }
+}
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'mam-ask' && tab?.id) {
@@ -32,6 +43,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   if (msg.type === 'ask') {
     askClaude(msg.messages).then(reply).catch((e) => reply({ error: String(e?.message || e) }));
+    return true;
+  }
+  if (msg.type === 'inject') {
+    inject(msg.tabId).then((ok) => reply({ ok }));
     return true;
   }
   if (msg.type === 'openTab') {

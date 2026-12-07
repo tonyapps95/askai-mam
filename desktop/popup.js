@@ -27,3 +27,27 @@ function render(s) {
 
 let t = 0;
 function flash() { $('#saved').style.opacity = 1; clearTimeout(t); t = setTimeout(() => ($('#saved').style.opacity = 0), 1200); }
+
+// Kiểm tra trang đang mở: Măm có hiện ở đây không?
+(async () => {
+  if (document.body.classList.contains('tab')) return;
+  const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!t) return;
+  const show = (msg, btn) => { $('#here').style.display = ''; $('#hereMsg').innerHTML = msg; $('#callMam').style.display = btn ? '' : 'none'; };
+  if (!/^https?:/.test(t.url || '')) {
+    show('Măm không vào được trang này (trang tab mới, trang cài đặt, cửa hàng tiện ích…). Anh mở <b>Facebook</b>, <b>Threads</b> hay một trang web bất kỳ là thấy Măm ở <b>mép phải</b> màn hình nha.');
+    return;
+  }
+  let here = false;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: t.id }, func: () => !!document.getElementById('mam-ext-root') });
+    here = r?.result;
+  } catch (e) {}
+  if (here) return;
+  show('Trang này chưa có Măm (thường do trang mở từ trước khi cài).', true);
+  $('#callMam').onclick = async () => {
+    chrome.storage.local.set({ visible: true });
+    const r = await chrome.runtime.sendMessage({ type: 'inject', tabId: t.id });
+    if (r?.ok) window.close(); else show('Không gọi được Măm ở trang này. Anh thử bấm <b>F5</b> tải lại trang nha.');
+  };
+})();

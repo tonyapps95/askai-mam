@@ -1,6 +1,10 @@
 // Măm – nổi trên trang web. Kéo Măm thả lên bài viết / ảnh / đoạn chữ để hỏi AI.
 (() => {
-  if (window.top !== window || window.__mamLoaded) return;
+  if (window.top !== window) return;
+  // Đã có Măm đang chạy thì thôi; Măm cũ của bản trước (mất kết nối sau khi cập nhật) thì dọn đi.
+  const old = document.getElementById('mam-ext-root');
+  if (window.__mamLoaded && old) return;
+  old?.remove();
   window.__mamLoaded = true;
 
   const S = { mode: 'free', app: 'chatgpt', apiKey: '', model: 'claude-opus-5-5', visible: true, pos: null };

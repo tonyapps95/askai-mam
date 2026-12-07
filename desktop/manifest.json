@@ -2,17 +2,52 @@
   "manifest_version": 3,
   "name": "Măm – Kéo thả hỏi AI",
   "short_name": "Măm",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Kéo bé Măm thả lên bài viết Facebook, Threads hay bất kỳ trang nào để kiểm chứng, tóm tắt, dịch bằng AI.",
-  "icons": { "16": "icons/mam16.png", "32": "icons/mam32.png", "48": "icons/mam48.png", "128": "icons/mam128.png" },
-  "action": { "default_popup": "popup.html", "default_title": "Măm – cài đặt", "default_icon": { "16": "icons/mam16.png", "32": "icons/mam32.png" } },
-  "background": { "service_worker": "bg.js" },
-  "permissions": ["storage", "contextMenus", "clipboardWrite"],
-  "host_permissions": ["<all_urls>"],
+  "icons": {
+    "16": "icons/mam16.png",
+    "32": "icons/mam32.png",
+    "48": "icons/mam48.png",
+    "128": "icons/mam128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Măm – cài đặt",
+    "default_icon": {
+      "16": "icons/mam16.png",
+      "32": "icons/mam32.png"
+    }
+  },
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "clipboardWrite",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "content_scripts": [
-    { "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle" }
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
   ],
   "commands": {
-    "toggle-mam": { "suggested_key": { "default": "Alt+M" }, "description": "Ẩn / hiện Măm" }
+    "toggle-mam": {
+      "suggested_key": {
+        "default": "Alt+M"
+      },
+      "description": "Ẩn / hiện Măm"
+    }
   }
 }
