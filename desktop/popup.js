@@ -9,7 +9,8 @@ chrome.storage.local.get(Object.keys(D)).then((v) => {
   $('#model').value = s.model;
   render(s);
 
-  $('#visible').onchange = (e) => chrome.storage.local.set({ visible: e.target.checked });
+  $('#visible').onchange = (e) => set({ visible: e.target.checked });
+  if (document.body.classList.contains('tab')) $('#f-how').open = true;
   $('#mode-free').onclick = (e) => { if (e.target.tagName !== 'BUTTON') set({ mode: 'free' }); };
   $('#mode-api').onclick = (e) => { if (!/INPUT|SELECT|OPTION/.test(e.target.tagName)) set({ mode: 'api' }); };
   document.querySelectorAll('.apps button').forEach((b) => (b.onclick = (e) => { e.preventDefault(); set({ mode: 'free', app: b.dataset.app }); }));
@@ -19,7 +20,18 @@ chrome.storage.local.get(Object.keys(D)).then((v) => {
   function set(p) { Object.assign(s, p); chrome.storage.local.set(p); render(s); }
 });
 
+const MODEL_NAME = { 'claude-opus-5-5': 'Opus 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
+const APP_NAME = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini' };
+// Mở mục này thì mục kia tự gập.
+document.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('details').forEach((o) => { if (o !== d) o.open = false; });
+}));
+
 function render(s) {
+  $('#modeSum').textContent = s.mode === 'api'
+    ? `⚡ Claude API · ${MODEL_NAME[s.model] || s.model}${s.apiKey ? '' : ' · chưa có key'}`
+    : `🆓 Miễn phí · ${APP_NAME[s.app] || s.app}`;
+  $('#visTxt').textContent = s.visible ? 'Đang hiện · Alt + M để ẩn/hiện' : 'Đang ẩn · bật công tắc để gọi Măm';
   $('#mode-free').classList.toggle('on', s.mode === 'free');
   $('#mode-api').classList.toggle('on', s.mode === 'api');
   document.querySelectorAll('.apps button').forEach((b) => b.classList.toggle('on', s.mode === 'free' && b.dataset.app === s.app));

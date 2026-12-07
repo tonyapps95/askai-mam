@@ -64,8 +64,16 @@
 @keyframes b{50%{transform:translateY(-5px);opacity:.5}}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2B2220;color:#FFF6F1;padding:11px 16px;border-radius:14px;font-size:14px;font-weight:600;max-width:460px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 .toast.show{opacity:1}
+.dzs{position:fixed;left:0;right:0;bottom:0;height:200px;background:linear-gradient(transparent,rgba(0,0,0,.35));opacity:0;transition:opacity .18s;pointer-events:none;z-index:1}
+.dzs.show{opacity:1}
+.dz{position:fixed;left:50%;bottom:44px;width:56px;height:56px;margin-left:-28px;border-radius:50%;background:rgba(43,34,32,.88);border:2px solid rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700;opacity:0;transform:translateY(24px) scale(.7);transition:all .18s;pointer-events:none;z-index:2}
+.dz.show{opacity:1;transform:none}
+.dz.on{background:#E5484D;transform:scale(1.3)}
+.dz span{position:absolute;top:66px;white-space:nowrap;font-size:13px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.dz.on span{top:56px}
 </style>
 <div class="hl"><span class="lbl"></span></div>
+<div class="dzs"></div><div class="dz">✕<span>Kéo vào đây để ẩn</span></div>
 <div class="mam" title="Kéo Măm thả lên bài viết, ảnh hay đoạn chữ"><svg viewBox="0 0 100 100"><g class="g">
   <path class="mouth" fill="#8C2F1F"/><path class="body"/>
   <ellipse class="eye" rx="5.8" ry="5.8" fill="#3A2A2A"/><circle class="shine" r="2.2" fill="#fff"/>
@@ -214,6 +222,23 @@
     hl.querySelector('.lbl').style.top = T < 40 ? '6px' : '-30px';
   }
 
+  // ---------------------------------------------------------------- nút ✕ dưới đáy: kéo Măm vào để ẩn (như bong bóng Messenger)
+  const dz = root.querySelector('.dz'), dzs = root.querySelector('.dzs');
+  let overDz = false;
+  const dzCenter = () => [innerWidth / 2, innerHeight - 44 - 28];
+  function showDz(on) { dz.classList.toggle('show', on); dzs.classList.toggle('show', on); if (!on) setDz(false); }
+  function setDz(on) {
+    overDz = on; dz.classList.toggle('on', on);
+    dz.querySelector('span').textContent = on ? 'Thả chuột để ẩn Măm' : 'Kéo vào đây để ẩn';
+  }
+  function hideByDismiss() {
+    showDz(false);
+    mam.style.display = 'none';
+    restorePos(); setMood('idle');
+    toast('Đã ẩn Măm 🙈 Muốn gọi lại: bấm Alt + M, hoặc biểu tượng Măm trên thanh công cụ');
+    setTimeout(() => chrome.storage.local.set({ visible: false }), 2600);
+  }
+
   // ---------------------------------------------------------------- kéo thả
   let dragging = false, moved = false, offX = 0, offY = 0, lastX = 0, lastY = 0, startX = 0, startY = 0;
   mam.addEventListener('pointerdown', (e) => {
@@ -228,8 +253,17 @@
   mam.addEventListener('pointermove', (e) => {
     if (!dragging) return;
     if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) < 6) return;
-    if (!moved) { moved = true; setMood('drag'); closePanel(); }
+    if (!moved) { moved = true; setMood('drag'); closePanel(); showDz(true); }
     place(e.clientX - offX, e.clientY - offY, false);
+    const [dx, dy] = dzCenter();
+    const near = Math.hypot(mx + SIZE / 2 - dx, my + SIZE / 2 - dy) < (overDz ? 95 : 75);
+    if (near !== overDz) setDz(near);
+    if (near) {
+      place(dx - SIZE / 2, dy - SIZE / 2, false);
+      cands = []; hl.style.display = 'none'; setMood('idle');
+      return;
+    }
+    if (mood === 'idle') setMood('drag');
     lastX = e.clientX; lastY = e.clientY;
     const next = candidates(e.clientX, e.clientY);
     const same = next.length === cands.length && next.every((c, i) => c.el === cands[i]?.el);
@@ -242,6 +276,9 @@
     if (!dragging) return;
     dragging = false; mam.classList.remove('drag');
     hl.style.display = 'none';
+    const dismiss = overDz && !cancel;
+    showDz(false);
+    if (dismiss) { cands = []; hideByDismiss(); return; }
     if (!moved) { cands = []; if (!cancel) togglePanelOrHint(); return; }
     const c = !cancel && cands[level];
     cands = [];
@@ -531,7 +568,8 @@
 
   function applyVisible() {
     host.style.display = S.visible ? '' : 'none';
-    if (!S.visible) closePanel();
+    if (S.visible) mam.style.display = '';
+    else closePanel();
   }
 
   // ---------------------------------------------------------------- khởi động

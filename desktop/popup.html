@@ -5,73 +5,90 @@
 <title>Măm – cài đặt</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;width:360px;font-family:"Segoe UI",Nunito,system-ui,sans-serif;background:#FFF6F1;color:#2B2220}
-body.tab{width:auto;max-width:520px;margin:32px auto}
-.top{background:linear-gradient(135deg,#FFB23F,#FF7A59 55%,#FF5C8A);color:#fff;padding:16px 18px;display:flex;gap:12px;align-items:center;border-radius:0 0 22px 22px}
-body.tab .top{border-radius:22px}
-.top img{width:52px;height:52px}
-.top h1{font-size:19px;margin:0}
-.top p{margin:2px 0 0;font-size:13px;opacity:.95}
-.sec{padding:12px 16px 4px}
-.sec h2{font-size:14px;margin:6px 0 8px}
+body{margin:0;width:340px;font-family:"Segoe UI",Nunito,system-ui,sans-serif;background:#FFF6F1;color:#2B2220;padding-bottom:10px}
+body.tab{width:auto;max-width:480px;margin:32px auto}
+.top{background:linear-gradient(135deg,#FFB23F,#FF7A59 55%,#FF5C8A);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;border-radius:0 0 18px 18px}
+body.tab .top{border-radius:18px}
+.top img{width:38px;height:38px}
+.top h1{font-size:15.5px;margin:0}
+.top p{margin:1px 0 0;font-size:12px;opacity:.95}
+.top .sw{margin-left:auto}
+.sec{padding:8px 12px 0}
 .row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #F3D9CC;border-radius:14px;padding:10px 12px}
-.opt{display:block;background:#fff;border:1.5px solid #F3D9CC;border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+details{background:#fff;border:1px solid #F3D9CC;border-radius:16px;margin-top:8px;overflow:hidden}
+summary{list-style:none;display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary .ic{width:34px;height:34px;border-radius:11px;background:#FFF1EA;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+summary .tt{flex:1;min-width:0}
+summary b{display:block;font-size:14px}
+summary small{display:block;font-size:12px;color:#7A6A66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details[open] summary small{display:none}
+summary .chev{color:#B8A39C;font-size:20px;font-weight:700;transition:transform .15s}
+details[open] summary .chev{transform:rotate(90deg)}
+.body{padding:0 12px 12px}
+.opt{display:block;background:#fff;border:1.5px solid #F3D9CC;border-radius:13px;padding:9px 11px;margin-bottom:7px;cursor:pointer}
 .opt.on{border-color:#FF7A59;background:#FFF3EE}
-.opt b{font-size:14px}
-.opt span{display:block;font-size:12.5px;color:#7A6A66;margin-top:2px}
-.apps{display:flex;gap:6px;margin-top:8px}
-.apps button{flex:1;border:1.5px solid #F3D9CC;background:#fff;border-radius:12px;padding:7px 0;font-weight:700;cursor:pointer;font-size:13px;color:#2B2220}
+.opt b{font-size:13.5px}
+.opt span{display:block;font-size:12px;color:#7A6A66;margin-top:2px}
+.apps{display:flex;gap:6px;margin-top:7px}
+.apps button{flex:1;border:1.5px solid #F3D9CC;background:#fff;border-radius:11px;padding:6px 0;font-weight:700;cursor:pointer;font-size:12.5px;color:#2B2220}
 .apps button.on{border-color:#FF7A59;color:#B83A0B;background:#FFF3EE}
-input[type=password],select{width:100%;border:1.5px solid #F3D9CC;border-radius:12px;padding:9px 10px;font-size:13.5px;background:#fff;margin-top:6px;color:#2B2220}
+input[type=password],select{width:100%;border:1.5px solid #F3D9CC;border-radius:11px;padding:8px 10px;font-size:13px;background:#fff;margin-top:6px;color:#2B2220}
 .muted{font-size:12px;color:#7A6A66;line-height:1.45}
-.how{font-size:13px;line-height:1.55;padding:4px 16px 16px;color:#5C4A45}
+.how{font-size:12.5px;line-height:1.55;color:#5C4A45;margin:0;padding-left:18px}
+.how li{margin-bottom:3px}
 .how b{color:#2B2220}
-.sw{position:relative;width:42px;height:24px;flex:none}
+.sw{position:relative;width:40px;height:23px;flex:none}
 .sw input{opacity:0;width:0;height:0}
-.sw i{position:absolute;inset:0;background:#E5D3CB;border-radius:12px;transition:.2s;cursor:pointer}
-.sw i:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
-.sw input:checked+i{background:#FF7A59}
-.sw input:checked+i:before{transform:translateX(18px)}
+.sw i{position:absolute;inset:0;background:rgba(0,0,0,.22);border-radius:12px;transition:.2s;cursor:pointer}
+.sw i:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+i{background:rgba(255,255,255,.55)}
+.sw input:checked+i:before{transform:translateX(17px)}
 .saved{color:#2E7D32;font-size:12px;font-weight:700;margin-left:6px;opacity:0;transition:opacity .3s}
 </style>
 </head>
 <body>
-<div class="top"><img src="icons/mam128.png" alt=""><div><h1>Măm – Kéo thả hỏi AI</h1><p>Kéo Măm thả lên bài viết để kiểm chứng, tóm tắt, dịch</p></div></div>
+<div class="top"><img src="icons/mam128.png" alt=""><div><h1>Măm – Kéo thả hỏi AI</h1><p id="visTxt">Đang hiện · Alt + M để ẩn/hiện</p></div>
+  <label class="sw" title="Hiện Măm trên trang web"><input type="checkbox" id="visible"><i></i></label></div>
 
 <div class="sec" id="here" style="display:none">
   <div class="row" style="background:#FFF3EE;border-color:#FF7A59;display:block">
-    <div id="hereMsg" style="font-size:13px;line-height:1.45"></div>
-    <button id="callMam" style="display:none;margin-top:8px;width:100%;border:0;border-radius:12px;padding:9px;background:#FF7A59;color:#fff;font-weight:800;cursor:pointer">🍊 Gọi Măm ra trang này</button>
+    <div id="hereMsg" style="font-size:12.5px;line-height:1.45"></div>
+    <button id="callMam" style="display:none;margin-top:8px;width:100%;border:0;border-radius:12px;padding:8px;background:#FF7A59;color:#fff;font-weight:800;cursor:pointer">🍊 Gọi Măm ra trang này</button>
   </div>
 </div>
 
 <div class="sec">
-  <div class="row"><b style="font-size:14px">Hiện Măm trên trang web</b><label class="sw"><input type="checkbox" id="visible"><i></i></label></div>
-  <div class="muted" style="margin:6px 2px 0">Phím tắt ẩn/hiện: <b>Alt + M</b></div>
-</div>
+  <details id="f-mode">
+    <summary><span class="ic">🤖</span><span class="tt"><b>Cách hỏi AI</b><small id="modeSum"></small></span><span class="chev">›</span></summary>
+    <div class="body">
+      <label class="opt" id="mode-free"><b>🆓 Miễn phí – mở app AI trên web</b><span>Mở ChatGPT / Claude / Gemini với câu hỏi điền sẵn, dùng tài khoản của bạn.</span>
+        <div class="apps"><button data-app="chatgpt">ChatGPT</button><button data-app="claude">Claude</button><button data-app="gemini">Gemini</button></div>
+      </label>
+      <label class="opt" id="mode-api" style="margin-bottom:0"><b>⚡ Claude API – trả lời ngay tại chỗ</b><span>Tự tra cứu web, trả lời kèm nguồn ngay trên trang. Cần API key (trả phí theo lượt).</span>
+        <input type="password" id="apiKey" placeholder="Dán API key (sk-ant-…)" autocomplete="off">
+        <select id="model">
+          <option value="claude-opus-5-5">Claude Opus 5.5 – kỹ nhất (mặc định)</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 – nhanh, rẻ hơn</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 – nhanh nhất, rẻ nhất</option>
+        </select>
+        <div class="muted" style="margin-top:6px">Lấy key tại console.anthropic.com → API Keys. Key chỉ lưu trong trình duyệt này.<span class="saved" id="saved">Đã lưu ✓</span></div>
+      </label>
+    </div>
+  </details>
 
-<div class="sec">
-  <h2>Măm hỏi AI bằng cách nào?</h2>
-  <label class="opt" id="mode-free"><b>🆓 Miễn phí – mở app AI trên web</b><span>Mở ChatGPT / Claude / Gemini với câu hỏi điền sẵn. Dùng tài khoản của bạn.</span>
-    <div class="apps"><button data-app="chatgpt">ChatGPT</button><button data-app="claude">Claude</button><button data-app="gemini">Gemini</button></div>
-  </label>
-  <label class="opt" id="mode-api"><b>⚡ Claude API – trả lời ngay tại chỗ</b><span>Măm tự tra cứu web, trả lời kèm nguồn ngay trên trang. Cần API key (trả phí theo lượt dùng).</span>
-    <input type="password" id="apiKey" placeholder="Dán API key (sk-ant-…)" autocomplete="off">
-    <select id="model">
-      <option value="claude-opus-5-5">Claude Opus 5.5 – kỹ nhất (mặc định)</option>
-      <option value="claude-sonnet-5-5">Claude Sonnet 5.5 – nhanh, rẻ hơn</option>
-      <option value="claude-haiku-5-5">Claude Haiku 5.5 – nhanh nhất, rẻ nhất</option>
-    </select>
-    <div class="muted" style="margin-top:6px">Lấy key tại console.anthropic.com → API Keys. Key chỉ lưu trong trình duyệt này.<span class="saved" id="saved">Đã lưu ✓</span></div>
-  </label>
-</div>
-
-<div class="how">
-  <b>Cách dùng</b><br>
-  1. Kéo bé Măm (góc phải màn hình) thả lên một bài Facebook, Threads, bài báo…<br>
-  2. Khung cam hiện ra: thả là Măm ăn. Đang kéo bấm <b>↑ / ↓</b> để gom rộng / hẹp hơn, <b>Esc</b> để huỷ.<br>
-  3. Chọn <b>🔎 Có thật không? Kiểm chứng giúp tôi</b> hoặc câu khác.<br>
-  Bôi đen chữ → chuột phải → <b>Hỏi Măm</b> cũng được.
+  <details id="f-how">
+    <summary><span class="ic">📖</span><span class="tt"><b>Cách dùng</b><small>Kéo Măm thả lên bài viết · Alt + M ẩn/hiện</small></span><span class="chev">›</span></summary>
+    <div class="body">
+      <ol class="how">
+        <li>Kéo bé Măm (mép phải trang) thả lên bài Facebook, Threads, bài báo…</li>
+        <li>Đang kéo: <b>↑ / ↓</b> gom rộng / hẹp hơn, <b>Esc</b> huỷ.</li>
+        <li>Chọn <b>🔎 Có thật không?</b> hoặc câu khác.</li>
+        <li>Bôi đen chữ → chuột phải → <b>Hỏi Măm</b>.</li>
+        <li>Kéo Măm xuống nút <b>✕</b> dưới đáy để ẩn nhanh.</li>
+      </ol>
+    </div>
+  </details>
 </div>
 <script src="popup.js"></script>
 </body>
