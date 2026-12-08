@@ -1,0 +1,49 @@
+# ======================= NY ORB Breakout bot =======================
+# Copy file này thành config.yaml rồi chỉnh. API key để trong file .env
+
+exchange:
+  network: testnet        # testnet = testnet.binancefuture.com | demo = Demo Trading (demo-fapi.binance.com) | live = TIỀN THẬT
+  symbol: NEARUSDT
+  interval: 15m
+  leverage: 20            # đòn bẩy đặt trên sàn
+  poll_seconds: 5         # bao lâu kiểm tra giá / lệnh một lần
+
+strategy:                 # giống các Input trong Pine Script
+  session_start: "20:00"
+  session_end: "05:00"
+  timezone: Asia/Ho_Chi_Minh
+  orb_candles: 2          # số nến đầu session để tính ORB (tính cả râu)
+  breakout_mode: close    # close = giá đóng ngoài vùng | body = cả thân nến ngoài vùng
+  entry_mode: body        # body = vào ngay giá đóng nến breakout | level = limit tại thanh H/L
+  rr: 1.0                 # TP = thanh H/L ± (H - L) x rr
+  allow_long: true
+  allow_short: true
+  close_at_session_end: true
+
+sizing:                   # Martingale
+  base_stake: 5           # vốn lệnh đầu (USD)
+  mode: add               # off | add (+step mỗi lần thua) | mult (x mult) | cover (gỡ lỗ cộng dồn)
+  step: 5
+  mult: 2
+  max_steps: 5            # quá N lần thua liên tiếp thì reset về base_stake (0 = không giới hạn)
+  stake_mode: risk        # risk = chạm SL mất đúng số tiền này | notional = giá trị vị thế x leverage
+  leverage: 1             # chỉ dùng khi stake_mode = notional
+  cover_by_tp: true       # mode cover: khối lượng sao cho chạm TP lời đúng bằng tổng lỗ
+
+report:
+  time: "07:00"           # giờ gửi report mỗi ngày (theo timezone ở trên), sau khi session kết thúc
+  dir: reports
+
+notify:
+  telegram: true          # cần TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID trong .env
+  email: false            # cần SMTP_USER + SMTP_PASSWORD + EMAIL_TO trong .env
+  smtp_host: smtp.gmail.com
+  smtp_port: 465
+  trade_alerts: true      # nhắn Telegram mỗi khi vào/đóng lệnh
+
+backtest:
+  fee_rate: 0.0005        # 0.05% mỗi chiều
+  initial_capital: 1000
+
+data_dir: data
+log_dir: logs
