@@ -9,9 +9,9 @@ strategy("NY ORB Breakout RR", overlay = true,
 //---------------------------------------------------------------------------------------------------------------------
 // Inputs
 //---------------------------------------------------------------------------------------------------------------------
-string G_SESS = "Session (giống LuxAlgo: New York 1300-2200 UTC+0)"
-string sessInput   = input.session("1300-2200", "Giờ session NY", group = G_SESS)
-string tzInput     = input.string("UTC+0", "Timezone", group = G_SESS, tooltip = "Giống setting UTC (+/-) của LuxAlgo Sessions")
+string G_SESS = "Session New York (giờ Việt Nam)"
+string sessInput   = input.session("2000-0500", "Giờ session NY", group = G_SESS, tooltip = "Mặc định 20:00 - 05:00 giờ Việt Nam (= 13:00 - 22:00 UTC)")
+string tzInput     = input.string("Asia/Ho_Chi_Minh", "Timezone", group = G_SESS, tooltip = "Asia/Ho_Chi_Minh = UTC+7, không đổi giờ mùa hè/đông")
 int    orbCandles  = input.int(2, "Số nến ORB", minval = 1, group = G_SESS, tooltip = "Số cây nến đầu tiên của session NY dùng để tính ORB (tính cả râu nến).\n2 = 2 cây nến 15m đầu tiên trên chart 15m.")
 
 string G_TRADE = "Lệnh"
