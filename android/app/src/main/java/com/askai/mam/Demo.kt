@@ -31,7 +31,7 @@ object Demo {
         preview.mood = MamView.Mood.HUNGRY
         Sfx.play(activity, when (h.style) {
             Hero.Style.CHOMP -> Sfx.Kind.CHOMP; Hero.Style.SWAT -> Sfx.Kind.SWAT; Hero.Style.NET -> Sfx.Kind.NET_CATCH
-            Hero.Style.HUG -> Sfx.Kind.HUG; Hero.Style.GRAVITY -> Sfx.Kind.GRAVITY; Hero.Style.ZAP -> Sfx.Kind.ZAP; Hero.Style.WATER -> Sfx.Kind.WATER
+            Hero.Style.HUG -> Sfx.Kind.HUG; Hero.Style.GRAVITY -> Sfx.Kind.GRAVITY; Hero.Style.ZAP -> Sfx.Kind.ZAP; Hero.Style.WATER -> Sfx.Kind.WATER; Hero.Style.FIRE -> Sfx.Kind.FIRE
         })
         val finish = {
             preview.mood = MamView.Mood.CHOMP

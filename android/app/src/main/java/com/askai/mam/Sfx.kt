@@ -15,7 +15,7 @@ import kotlin.math.sin
  * Mỗi âm được tạo một lần rồi giữ lại để phát tức thì.
  */
 object Sfx {
-    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP, WATER }
+    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP, WATER, FIRE }
 
     private const val RATE = 22050
     private val cache = HashMap<Kind, ShortArray>()
@@ -124,6 +124,21 @@ object Sfx {
                     b.a[i] += 0.55f * exp(-3f * p) * sin(ph).toFloat()
                 }
                 sweep(b, 0.42f, 0.16f, 160f, 120f, 0.6f, decay(5f))              // "ụm"
+            }
+            Kind.FIRE -> {
+                b = Buf(1.6f)
+                // 1. Bén lửa "phừng": ồn sáng bùng lên + tiếng trầm.
+                noise(b, 0f, 0.35f, 0.15f, 0.6f, 0.9f, decay(4f))
+                sweep(b, 0f, 0.3f, 90f, 60f, 0.6f, decay(5f))
+                // 2. Lửa cháy rừng rực (ồn trầm) + tàn lửa nổ lách tách.
+                noise(b, 0.1f, 0.95f, 0.06f, 0.1f, 0.6f, bell)
+                for (k in 0 until 26) {
+                    val at = 0.12f + 0.9f * rnd.nextFloat()
+                    noise(b, at, 0.012f, 0.95f, 0.8f, 0.5f + 0.4f * rnd.nextFloat(), decay(12f))
+                }
+                // 3. Hít tro khói vào "phù…"
+                noise(b, 1.0f, 0.5f, 0.05f, 0.4f, 0.55f, rise)
+                sweep(b, 1.35f, 0.2f, 320f, 120f, 0.5f, decay(6f))
             }
             Kind.WATER -> {
                 b = Buf(1.55f)

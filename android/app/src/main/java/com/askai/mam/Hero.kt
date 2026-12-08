@@ -39,7 +39,7 @@ data class Hero(
     ) {
         val isPlain get() = tool == null && hat == "" && face == "" && body == "coral" && eyes == ""
         /** Có vật cao trên đầu: thu nhỏ thân để chừa chỗ. */
-        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud" || hat == "droplet"
+        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud" || hat == "droplet" || hat == "flame"
     }
 
     class Body(val id: String, val label: String, val light: String, val dark: String)
@@ -59,6 +59,8 @@ data class Hero(
         ZAP,
         /** Thuỷ Cầu: thả xuống là lốc xoáy nước cuốn sạch mọi thứ từ chỗ thả xuống đáy màn hình. */
         WATER,
+        /** Hoả Cầu: thả lên món nào là lửa bén từ dưới lên, đốt thành tàn tro + khói bay lên rồi hít vào. */
+        FIRE,
     }
 
     companion object {
@@ -69,6 +71,7 @@ data class Hero(
         const val GRAVITY = "gravity"
         const val ZAP = "zap"
         const val WATER = "water"
+        const val FIRE = "fire"
         /** Nhân vật tự tạo trong Xưởng. */
         const val CUSTOM = "custom"
 
@@ -83,6 +86,7 @@ data class Hero(
             Body("night", "Đêm", "#7C8194", "#22242E"),
             Body("storm", "Bão điện", "#8FE9FF", "#1F5FD0"),
             Body("ocean", "Biển", "#8AF2E8", "#0B87A8"),
+            Body("fire", "Lửa", "#FFD45C", "#D9261C"),
         )
         fun body(id: String) = BODIES.firstOrNull { it.id == id } ?: BODIES.first()
 
@@ -114,6 +118,10 @@ data class Hero(
                 "Thả xuống chỗ nào: một cột lốc xoáy nước nổi lên, cuốn tung mọi chữ và hình từ chỗ đó xuống đáy màn hình vào tâm lốc. Rất hợp để lấy loạt tin nhắn mới nhất trong một đoạn chat.",
                 Style.WATER, listOf("Ào ào!", "Cuốn trôi!", "Sóng tới rồi!"),
                 Look(tool = Style.WATER, hat = "droplet", body = "ocean")),
+            Hero(FIRE, "🔥", "Hoả Cầu", "Thiêu thành tro",
+                "Thả lên tin nhắn hay tấm hình nào là lửa bén từ dưới lên, thiêu món đó thành tàn tro và khói bay lên cho Hoả Cầu hít vào. Giữ yên trên món ~1 giây để đốt liên hoàn.",
+                Style.FIRE, listOf("Cháy đi!", "Thiêu rụi!", "Nóng quá trời!"),
+                Look(tool = Style.FIRE, hat = "flame", body = "fire")),
         )
 
         fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL.first()

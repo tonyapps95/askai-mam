@@ -570,6 +570,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         Hero.Style.GRAVITY -> Sfx.Kind.GRAVITY
         Hero.Style.ZAP -> Sfx.Kind.ZAP
         Hero.Style.WATER -> Sfx.Kind.WATER
+        Hero.Style.FIRE -> Sfx.Kind.FIRE
     })
 
     /** Ẩn Măm và bảng (để không lọt vào ảnh chụp màn hình). */

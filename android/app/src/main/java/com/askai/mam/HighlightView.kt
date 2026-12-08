@@ -196,10 +196,12 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.GRAVITY -> 1500f
             Hero.Style.ZAP -> 500f
             Hero.Style.WATER -> 1700f * animScale
+            Hero.Style.FIRE -> 1900f * animScale
             Hero.Style.CHOMP -> flyMs
         }
         if (style == Hero.Style.GRAVITY) makeShards()
         if (style == Hero.Style.WATER) makeShards(from.exactCenterX(), from.exactCenterY())
+        if (style == Hero.Style.FIRE) makeAsh(RectF(from), bitmap)
         invalidate()
     }
 
@@ -523,6 +525,145 @@ class HighlightView(context: Context) : View(context) {
         }
     }
 
+    // ---- Lửa của Hoả Cầu ----
+    /** kind: 0 = đốm lửa, 1 = tàn tro (vảy đen/xám), 2 = khói. */
+    private class Ash(val x: Float, val y: Float, val ts: Float, val vx: Float, val rise: Float, val size: Float,
+                      val kind: Int, val spin: Float, val delay: Float, val color: Int)
+    private val ash = ArrayList<Ash>()
+    private var fireBg = 0
+    private val firePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val fPath = android.graphics.Path()
+
+    private fun makeAsh(from: RectF, bmp: Bitmap?) {
+        ash.clear()
+        val rnd = java.util.Random()
+        fireBg = bmp?.let { runCatching { it.getPixel(2, 2) }.getOrNull() } ?: 0
+        val n = (from.width() * from.height() / (d * d * 260f)).toInt().coerceIn(40, 140)
+        for (k in 0 until n) {
+            val x = from.left + from.width() * rnd.nextFloat()
+            val y = from.top + from.height() * rnd.nextFloat()
+            val ts = (from.bottom - y) / from.height() * 0.48f + 0.04f * rnd.nextFloat()
+            val roll = rnd.nextFloat()
+            val kind = when { roll < 0.4f -> 0; roll < 0.86f -> 1; else -> 2 }
+            // Tàn tro lấy màu từ chính chữ/hình chỗ đó (chữ đen thành vảy than đen).
+            var col = 0xFF3A3A3A.toInt()
+            if (bmp != null && kind == 1) {
+                val px = (((x - from.left) / from.width()) * (bmp.width - 1)).toInt().coerceIn(0, bmp.width - 1)
+                val py = (((y - from.top) / from.height()) * (bmp.height - 1)).toInt().coerceIn(0, bmp.height - 1)
+                val c = runCatching { bmp.getPixel(px, py) }.getOrDefault(col)
+                val lum = (Color.red(c) * 0.3f + Color.green(c) * 0.59f + Color.blue(c) * 0.11f)
+                col = if (lum < 120) 0xFF1E1A18.toInt() else Color.rgb((Color.red(c) * 0.45f + 60).toInt(), (Color.green(c) * 0.4f + 55).toInt(), (Color.blue(c) * 0.35f + 50).toInt())
+            }
+            ash += Ash(x, y, ts, (rnd.nextFloat() - 0.5f) * 40 * d, (50 + 90 * rnd.nextFloat()) * d,
+                (if (kind == 2) 5 + 5 * rnd.nextFloat() else 2.5f + 3.5f * rnd.nextFloat()) * d,
+                kind, (rnd.nextFloat() - 0.5f) * 900f, 0.22f * rnd.nextFloat(), col)
+        }
+    }
+
+    /** Một lưỡi lửa: chân rộng ở (x, base), chóp nhọn ở trên, lắc lư. */
+    private fun flame(canvas: Canvas, x: Float, base: Float, w: Float, h: Float, sway: Float, color: Int, alpha: Int) {
+        fPath.reset()
+        fPath.moveTo(x - w, base)
+        fPath.cubicTo(x - w, base - h * 0.45f, x + sway - w * 0.3f, base - h * 0.7f, x + sway, base - h)
+        fPath.cubicTo(x + sway + w * 0.3f, base - h * 0.7f, x + w, base - h * 0.45f, x + w, base)
+        fPath.close()
+        firePaint.color = color; firePaint.alpha = alpha
+        canvas.drawPath(fPath, firePaint)
+    }
+
+    /**
+     * Hoả Cầu (~1.9 giây): 0–0.5 lửa bén từ đáy món lên đỉnh, phần đã cháy hoá tro; tàn lửa, vảy tro, khói
+     * bốc lên từ chỗ vừa cháy; 0.6–1 tất cả tro khói bị hít xoáy vào miệng.
+     */
+    private fun drawFire(canvas: Canvas, from: RectF, p: Float) {
+        val T = flyMsCur / 1000f
+        val burn = (p / 0.5f).coerceIn(0f, 1f)
+        val lineY = from.bottom - (from.height() + 14 * d) * burn
+        val t = p * T
+        val inten = when { p < 0.5f -> 1f; else -> (1f - (p - 0.5f) / 0.14f).coerceIn(0f, 1f) }
+
+        // Phần chưa cháy (phía trên vạch lửa) vẫn còn; phần dưới đã thành tro: phủ màu nền.
+        canvas.save()
+        canvas.clipRect(from)
+        if (fireBg != 0) { firePaint.color = fireBg; firePaint.alpha = 255; canvas.drawRect(from.left, lineY, from.right, from.bottom, firePaint) }
+        // Vệt cháy xém ám khói trên nền vừa cháy.
+        val soot = ((1f - p) * 0x50).toInt().coerceAtLeast(0)
+        firePaint.shader = android.graphics.LinearGradient(0f, lineY, 0f, lineY + 18 * d, (soot shl 24) or 0x301A10, 0x00301A10, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRect(from.left, lineY, from.right, minOf(from.bottom, lineY + 18 * d), firePaint); firePaint.shader = null
+        canvas.save(); canvas.clipRect(from.left, from.top, from.right, lineY)
+        drawItem(canvas, from)
+        // Mép giấy cháy sém: nâu đen sát vạch lửa.
+        firePaint.shader = android.graphics.LinearGradient(0f, lineY - 22 * d, 0f, lineY, 0x00000000, 0xEE2A1206.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRect(from.left, lineY - 22 * d, from.right, lineY, firePaint); firePaint.shader = null
+        canvas.restore()
+        canvas.restore()
+
+        // Viền than hồng + lưỡi lửa dọc vạch cháy.
+        if (inten > 0f && burn > 0f) {
+            val ly = maxOf(lineY, from.top)
+            firePaint.shader = android.graphics.LinearGradient(0f, ly - 30 * d, 0f, ly + 8 * d,
+                intArrayOf(0x00FF7A00, 0x99FF7A00.toInt(), 0xFFFFD27A.toInt()), floatArrayOf(0f, 0.7f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            firePaint.alpha = (255 * inten).toInt()
+            canvas.drawRect(from.left, ly - 30 * d, from.right, ly + 4 * d, firePaint); firePaint.shader = null
+            val step = 15 * d
+            var x = from.left + step / 2; var k = 0
+            while (x < from.right) {
+                val fl = 0.65f + 0.35f * sin(t * 17f + k * 1.7f) * sin(t * 7f + k)
+                val h = (26 + 22 * ((k * 37 % 11) / 10f)) * d * fl * inten
+                val sway = 6 * d * sin(t * 9f + k * 0.9f)
+                flame(canvas, x, ly + 4 * d, step * 0.75f, h * 1.25f, sway, 0xFFE8381A.toInt(), (220 * inten).toInt())
+                flame(canvas, x, ly + 4 * d, step * 0.55f, h * 0.95f, sway * 0.8f, 0xFFFF8A1E.toInt(), (235 * inten).toInt())
+                flame(canvas, x, ly + 4 * d, step * 0.32f, h * 0.55f, sway * 0.6f, 0xFFFFE27A.toInt(), (240 * inten).toInt())
+                x += step; k++
+            }
+        }
+
+        // Tàn lửa, vảy tro, khói bốc lên rồi bị hít vào miệng.
+        for ((i, a) in ash.withIndex()) {
+            if (p < a.ts) continue
+            val age = (p - a.ts) * T
+            var px = a.x + a.vx * age + 9 * d * sin(age * 3.2f + i)
+            var py = a.y - a.rise * age - (if (a.kind == 2) 25 * d * age else 0f)
+            val q = ((p - 0.6f - a.delay) / 0.3f).coerceIn(0f, 1f)
+            if (q >= 1f) continue
+            val e = q * q
+            // Bị hút xoáy: vừa lại gần miệng vừa xoay quanh.
+            if (q > 0f) {
+                val ang = e * 5f + i
+                val sw = (1 - e) * 30 * d * q
+                px = px + (flyToX - px) * e + sw * kotlin.math.cos(ang)
+                py = py + (flyToY - py) * e + sw * sin(ang)
+            }
+            val shrink = 1f - 0.85f * e
+            when (a.kind) {
+                0 -> {
+                    val flick = 0.6f + 0.4f * sin(t * 25f + i * 2.3f)
+                    val life = (1f - age / (T * 0.9f)).coerceIn(0.35f, 1f)
+                    firePaint.shader = android.graphics.RadialGradient(px, py, a.size * 2.6f * shrink,
+                        intArrayOf(0xFFFFF1B0.toInt(), 0xCCFF8A1E.toInt(), 0x00FF5A00), floatArrayOf(0f, 0.4f, 1f), android.graphics.Shader.TileMode.CLAMP)
+                    firePaint.alpha = (255 * flick * life).toInt()
+                    canvas.drawCircle(px, py, a.size * 2.6f * shrink, firePaint); firePaint.shader = null
+                }
+                1 -> {
+                    canvas.save(); canvas.rotate(a.spin * age, px, py)
+                    firePaint.color = a.color; firePaint.alpha = 235
+                    val s = a.size * shrink
+                    canvas.drawRect(px - s, py - s * 0.6f, px + s, py + s * 0.6f, firePaint)
+                    // Mép tro còn hồng lửa lúc mới bay lên.
+                    if (age < 0.35f) { firePaint.color = 0xFFFF6A1A.toInt(); firePaint.alpha = (200 * (1 - age / 0.35f)).toInt(); canvas.drawRect(px - s, py + s * 0.3f, px + s, py + s * 0.6f, firePaint) }
+                    canvas.restore()
+                }
+                else -> {
+                    val r = a.size * (1f + age * 0.9f) * shrink
+                    val al = (70 * (1f - (age / (T * 1.1f))).coerceIn(0.2f, 1f) * (1f - 0.5f * e)).toInt()
+                    firePaint.shader = android.graphics.RadialGradient(px, py, r, (al shl 24) or 0x6B6460, 0x006B6460, android.graphics.Shader.TileMode.CLAMP)
+                    canvas.drawCircle(px, py, r, firePaint); firePaint.shader = null
+                }
+            }
+        }
+        firePaint.alpha = 255
+    }
+
     // ---- Lốc xoáy nước của Thuỷ Cầu ----
     private val waterPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val streamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
@@ -804,6 +945,7 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.HUG -> drawHug(canvas, from, p)
             Hero.Style.NET -> drawNetHaul(canvas, from, p)
             Hero.Style.WATER -> drawWater(canvas, from, p)
+            Hero.Style.FIRE -> drawFire(canvas, from, p)
             else -> drawFlying(canvas, from, p, spin = if (flyStyle == Hero.Style.SWAT) 540f else 25f)
         }
         if (p < 1f) postInvalidateOnAnimation() else {

@@ -38,6 +38,14 @@ object Costume {
                 cv.drawCircle(cx, cy, r * 1.25f, fill); fill.shader = null
                 orb(cv, cx, cy, r, t, d, behind = true, fast = busy)
             }
+            Hero.Style.FIRE -> {
+                // Quầng nóng cam đỏ phập phồng sau lưng.
+                val pulse = if (busy) 0.85f + 0.15f * abs(sin(t * 13f)) else 0.55f + 0.12f * sin(t * 4f)
+                val a = (0x99 * pulse).toInt()
+                fill.shader = RadialGradient(cx, cy, r * 1.32f, intArrayOf((a shl 24) or 0xFF7A1E, ((a / 3) shl 24) or 0xFF3A1E, 0x00000000),
+                    floatArrayOf(0.55f, 0.82f, 1f), Shader.TileMode.CLAMP)
+                cv.drawCircle(cx, cy, r * 1.32f, fill); fill.shader = null
+            }
             Hero.Style.ZAP -> {
                 // Quầng điện xanh sau lưng, chớp mạnh hơn khi đang giật.
                 val pulse = if (busy) 0.75f + 0.25f * abs(sin(t * 23f)) else 0.55f + 0.15f * sin(t * 3f)
@@ -121,6 +129,7 @@ object Costume {
             Hero.Style.GRAVITY -> orb(cv, cx, cy, r, t, d, behind = false, fast = mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             Hero.Style.ZAP -> sparks(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             Hero.Style.WATER -> bubbles(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
+            Hero.Style.FIRE -> embers(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             else -> {}
         }
         when (look.hat) {
@@ -178,6 +187,24 @@ object Costume {
                 fill.color = c("#FFF4B8")
                 for (k in floatArrayOf(-1f, 0f, 1f)) cv.drawCircle(cx + k * w * (if (k == 0f) 0f else 1f), by - h * (if (k == 0f) 1.15f else 0.85f), r * 0.06f, fill)
                 cv.restore()
+            }
+            "flame" -> {
+                // Tóc lửa: 3 lưỡi lửa cháy phừng phừng trên đỉnh đầu (đỏ → cam → vàng).
+                val base = cy - r * 0.7f
+                for ((k, off) in floatArrayOf(-0.42f, 0f, 0.42f).withIndex()) {
+                    val fl = 0.8f + 0.2f * sin(t * (11f + k * 2f) + k)
+                    val h = r * (if (k == 1) 0.95f else 0.68f) * fl
+                    val x = cx + off * r; val sw = r * 0.1f * sin(t * 7f + k * 1.3f) - side * r * 0.06f
+                    for ((col, sc) in listOf(c("#E8381A") to 1f, c("#FF8A1E") to 0.72f, c("#FFE27A") to 0.42f)) {
+                        val w = r * 0.24f * sc; val hh = h * (0.45f + 0.55f * sc)
+                        path.reset()
+                        path.moveTo(x - w, base)
+                        path.cubicTo(x - w, base - hh * 0.45f, x + sw - w * 0.3f, base - hh * 0.7f, x + sw, base - hh)
+                        path.cubicTo(x + sw + w * 0.3f, base - hh * 0.7f, x + w, base - hh * 0.45f, x + w, base)
+                        path.close()
+                        fill.color = col; cv.drawPath(path, fill)
+                    }
+                }
             }
             "droplet" -> {
                 // Giọt nước to trên đỉnh đầu, đung đưa nhẹ, có vệt sáng.
@@ -260,6 +287,22 @@ object Costume {
             line.color = if ((frame + k) % 2 == 0) c("#FFFFFF") else c("#FFE14D"); line.strokeWidth = r * 0.04f; line.alpha = 255; cv.drawPath(path, line)
         }
         line.alpha = 255
+    }
+
+    /** Hoả Cầu: đốm lửa nhỏ bay lên quanh thân. */
+    private fun embers(cv: Canvas, cx: Float, cy: Float, r: Float, t: Float, busy: Boolean) {
+        val n = if (busy) 8 else 5
+        for (k in 0 until n) {
+            val sp = if (busy) 1.8f else 0.8f
+            val ph = (t * sp * (0.6f + 0.11f * k) + k * 0.29f) % 1f
+            val side = if (k % 2 == 0) -1f else 1f
+            val bx = cx + side * r * (0.7f + 0.3f * ((k * 7) % 5) / 4f) + r * 0.12f * sin(ph * 9f + k)
+            val by = cy + r * 0.5f - ph * r * 2.1f
+            val br = r * (0.035f + 0.02f * (k % 3)) * (1f - 0.6f * ph)
+            fill.color = if (k % 3 == 0) c("#FFE27A") else c("#FF7A1E"); fill.alpha = (255 * (1f - ph)).toInt()
+            cv.drawCircle(bx, by, br, fill)
+        }
+        fill.alpha = 255
     }
 
     /** Thuỷ Cầu: bong bóng nước nổi lên quanh thân (nhiều và nhanh hơn khi đang cuốn). */
