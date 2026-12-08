@@ -33,6 +33,9 @@ int    maxSteps    = input.int(0, "Giới hạn số lần thua liên tiếp (0 
 string stakeMode   = input.string("Giá trị lệnh (USD)", "Vốn lệnh tính theo", options = ["Giá trị lệnh (USD)", "Rủi ro tới SL (USD)"], group = G_MG,
      tooltip = "Giá trị lệnh: 5$ = tổng giá trị vị thế 5$ (qty = 5 / giá entry).\nRủi ro tới SL: 5$ = số tiền mất nếu chạm SL (qty = 5 / khoảng cách entry-SL).")
 
+float  leverage    = input.float(1.0, "Đòn bẩy (x) – cho kiểu Giá trị lệnh", minval = 1, step = 1, group = G_MG,
+     tooltip = "Vốn lệnh 5$ x đòn bẩy 20 = vị thế 100$. Chỉ áp dụng khi tính theo Giá trị lệnh (USD).")
+
 string G_VIS = "Hiển thị"
 color  highColor   = input.color(color.green, "ORB High", group = G_VIS, inline = "c")
 color  lowColor    = input.color(color.red, "ORB Low", group = G_VIS, inline = "c")
@@ -129,7 +132,7 @@ placeTrade(bool isLong) =>
     string id    = isLong ? "Buy" : "Sell"
     // Nến breakout đã đóng vượt quá TP -> bỏ qua lệnh (áp dụng cho cả Limit và Market)
     bool skip = isLong ? close >= tp : close <= tp
-    float qty = stakeMode == "Rủi ro tới SL (USD)" ? curStake / math.abs(entry - sl) : curStake / entry
+    float qty = stakeMode == "Rủi ro tới SL (USD)" ? curStake / math.abs(entry - sl) : curStake * leverage / entry
     if not skip
         if useLimit
             strategy.entry(id, isLong ? strategy.long : strategy.short, qty = qty, limit = entry)
