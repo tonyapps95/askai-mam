@@ -15,7 +15,7 @@ import kotlin.math.sin
  * Mỗi âm được tạo một lần rồi giữ lại để phát tức thì.
  */
 object Sfx {
-    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP }
+    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP, WATER }
 
     private const val RATE = 22050
     private val cache = HashMap<Kind, ShortArray>()
@@ -124,6 +124,21 @@ object Sfx {
                     b.a[i] += 0.55f * exp(-3f * p) * sin(ph).toFloat()
                 }
                 sweep(b, 0.42f, 0.16f, 160f, 120f, 0.6f, decay(5f))              // "ụm"
+            }
+            Kind.WATER -> {
+                b = Buf(1.55f)
+                // 1. Nước dâng: tiếng sóng "ào" (ồn lọc trầm dần sáng lên), vỗ nhẹ.
+                noise(b, 0f, 0.75f, 0.03f, 0.22f, 0.9f, bell)
+                noise(b, 0.05f, 0.6f, 0.25f, 0.5f, 0.25f, bell)
+                // 2. Bong bóng "bloop" lốp bốp.
+                for (k in 0..6) {
+                    val at = 0.12f + k * 0.11f + 0.03f * rnd.nextFloat()
+                    sweep(b, at, 0.06f, 350f + 120f * rnd.nextFloat(), 900f + 400f * rnd.nextFloat(), 0.32f, decay(5f))
+                }
+                // 3. Cuốn về: nước xoáy "ục ục" rồi "tõm".
+                for (k in 0..2) sweep(b, 0.8f + k * 0.13f, 0.12f, 300f - k * 40f, 140f, 0.45f, decay(4f))
+                noise(b, 0.8f, 0.5f, 0.2f, 0.05f, 0.45f, decay(3f))
+                sweep(b, 1.25f, 0.25f, 900f, 220f, 0.7f, decay(6f))
             }
             Kind.ZAP -> {
                 b = Buf(1.25f)

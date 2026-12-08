@@ -231,7 +231,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                 if (!dragActive) return
                 val t = target
                 val b = dwellBounds
-                if (heroStyle != Hero.Style.GRAVITY && t != null && b != null && t.bounds == b && eatenBounds.none { it == b } && pendingEats == 0) {
+                if (heroStyle != Hero.Style.GRAVITY && heroStyle != Hero.Style.WATER && t != null && b != null && t.bounds == b && eatenBounds.none { it == b } && pendingEats == 0) {
                     val el = SystemClock.uptimeMillis() - dwellStart
                     highlight?.progress = ((el - dwellGrace).toFloat() / (dwellMs - dwellGrace)).coerceIn(0f, 1f)
                     if (el >= dwellMs) {
@@ -307,6 +307,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                             val prev = target
                             target = when (heroStyle) {
                                 Hero.Style.GRAVITY -> Target(screen(), null, true, "🌀 Hút cả màn hình", fixed = true)
+                                Hero.Style.WATER -> waterTarget(cy)
                                 Hero.Style.HUG -> host.findWide(cx, cy)
                                 else -> host.find(cx, cy)
                             }
@@ -337,7 +338,8 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                     val s = screen()
                     val nearEdge = e.rawX < 56 * d || e.rawX > s.width() - 56 * d
                     // Hắc Tinh: thả ở mép = huỷ (không hút).
-                    val t = if (heroStyle == Hero.Style.GRAVITY && nearEdge) null
+                    val t = if (heroStyle == Hero.Style.WATER) waterTarget(cy)
+                            else if (heroStyle == Hero.Style.GRAVITY && nearEdge) null
                             else target ?: if (heroStyle == Hero.Style.HUG) host.findWide(cx, cy) else host.find(cx, cy)
                     val already = t != null && eatenBounds.any { it == t.bounds }
                     when {
@@ -486,6 +488,13 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
 
     private fun hero() = Store.currentHero(ctx)
 
+    /** Thuỷ Cầu: vùng từ chỗ thả xuống tới đáy màn hình (ít nhất 90dp). */
+    private fun waterTarget(y: Int): Target {
+        val s = screen()
+        val top = y.coerceIn(s.top, s.bottom - (90 * d).toInt())
+        return Target(Rect(s.left, top, s.right, s.bottom), null, true, "🌊 Cuốn từ đây xuống", fixed = true)
+    }
+
     // ------------------------------------------------------------------ Lôi Cầu: sét giật dây chuyền
 
     /** Từ món đầu, dò các món kề ngay trên và dưới (bong bóng chat, bài viết, hình), tối đa 5 món. */
@@ -560,6 +569,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         Hero.Style.HUG -> Sfx.Kind.HUG
         Hero.Style.GRAVITY -> Sfx.Kind.GRAVITY
         Hero.Style.ZAP -> Sfx.Kind.ZAP
+        Hero.Style.WATER -> Sfx.Kind.WATER
     })
 
     /** Ẩn Măm và bảng (để không lọt vào ảnh chụp màn hình). */

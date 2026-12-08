@@ -195,6 +195,7 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.HUG -> 760f
             Hero.Style.GRAVITY -> 1500f
             Hero.Style.ZAP -> 500f
+            Hero.Style.WATER -> 1700f * animScale
             Hero.Style.CHOMP -> flyMs
         }
         if (style == Hero.Style.GRAVITY) makeShards()
@@ -215,13 +216,16 @@ class HighlightView(context: Context) : View(context) {
     private var zapPull = 480f         // ms kéo các món về miệng
     private val zapMs get() = zapHop * zapItems.size + 380f * zapHop / 140f + zapPull
     private val boltGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#2F8CFF")
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#FFB300")
     }
     private val boltMid = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#7FE3FF")
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#FFD60A")
     }
     private val boltCore = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#FFF7C2")
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.WHITE
+    }
+    private val boltEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#C77700")
     }
     private val zapFill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val zapPath = android.graphics.Path()
@@ -258,10 +262,16 @@ class HighlightView(context: Context) : View(context) {
             }
         }
         zapPath.lineTo(x1, y1)
-        boltGlow.alpha = (alpha * 0.45f).toInt(); boltGlow.strokeWidth = w * 4.5f
+        // Sét vàng xen trắng sáng: mỗi lần nhá đổi qua lại giữa lõi vàng và lõi trắng loá.
+        val white = (seed / 3) % 2 == 0L
+        boltGlow.alpha = (alpha * (if (white) 0.55f else 0.4f)).toInt(); boltGlow.strokeWidth = w * (if (white) 5.5f else 4.5f)
         canvas.drawPath(zapPath, boltGlow)
+        boltEdge.alpha = (alpha * 0.8f).toInt(); boltEdge.strokeWidth = w * 2.6f
+        canvas.drawPath(zapPath, boltEdge)
+        boltMid.color = if (white) Color.WHITE else Color.parseColor("#FFD60A")
         boltMid.alpha = alpha; boltMid.strokeWidth = w * 2f
         canvas.drawPath(zapPath, boltMid)
+        boltCore.color = if (white) Color.parseColor("#FFF6B0") else Color.WHITE
         boltCore.alpha = alpha; boltCore.strokeWidth = w * 0.9f
         canvas.drawPath(zapPath, boltCore)
     }
@@ -297,7 +307,7 @@ class HighlightView(context: Context) : View(context) {
             r.offset(jit, 0f)
             it.bmp?.let { b -> zapFill.alpha = (255 * (1f - 0.6f * ease)).toInt(); canvas.drawBitmap(b, null, r, zapFill.apply { isFilterBitmap = true }) }
             val flash = (1f - since / (220f * zapHop / 140f)).coerceIn(0f, 1f)
-            zapFill.color = Color.parseColor("#5FD8FF"); zapFill.alpha = ((30 + 110 * flash) * (1f - ease)).toInt()
+            zapFill.color = Color.parseColor("#FFE066"); zapFill.alpha = ((30 + 110 * flash) * (1f - ease)).toInt()
             canvas.drawRoundRect(r, 10 * d, 10 * d, zapFill)
             boltGlow.alpha = (220 * (1f - ease)).toInt(); boltGlow.strokeWidth = 6 * d
             canvas.drawRoundRect(r, 10 * d, 10 * d, boltGlow)
@@ -334,7 +344,7 @@ class HighlightView(context: Context) : View(context) {
         }
         // Lóe sáng ở miệng lúc nuốt.
         if (ease > 0f) {
-            zapFill.color = Color.parseColor("#BFF4FF"); zapFill.alpha = (200 * sin(Math.PI * ease).toFloat()).toInt().coerceAtLeast(0)
+            zapFill.color = Color.parseColor("#FFF3B0"); zapFill.alpha = (200 * sin(Math.PI * ease).toFloat()).toInt().coerceAtLeast(0)
             canvas.drawCircle(zapX, zapY, (18 + 30 * ease) * d, zapFill)
         }
         if (el < zapMs) { postInvalidateOnAnimation(); return true }
@@ -512,6 +522,108 @@ class HighlightView(context: Context) : View(context) {
         }
     }
 
+    // ---- Nước dâng của Thuỷ Cầu ----
+    private val waterPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val foamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.WHITE
+    }
+    private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE }
+    private val streamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val wPath = android.graphics.Path()
+
+    /** Mặt nước gợn sóng ở độ cao [level] trong khung [r], kín xuống đáy khung. */
+    private fun waterBody(r: RectF, level: Float, t: Float, amp: Float): android.graphics.Path {
+        wPath.reset()
+        wPath.moveTo(r.left, r.bottom)
+        var x = r.left
+        val step = 8 * d
+        while (x <= r.right + step) {
+            val xx = minOf(x, r.right)
+            val y = level + amp * sin(xx / (38 * d) + t * 7f) + amp * 0.5f * sin(xx / (17 * d) - t * 11f)
+            wPath.lineTo(xx, y)
+            x += step
+        }
+        wPath.lineTo(r.right, r.bottom); wPath.close()
+        return wPath
+    }
+
+    /**
+     * Thuỷ Cầu: (1) nước xanh dâng từ đáy lên phủ kín vùng, bong bóng nổi lên;
+     * (2) cả khối nước (cùng nội dung bên trong) xoáy lại thành giọt, chảy thành dòng vào miệng.
+     */
+    private fun drawWater(canvas: Canvas, from: RectF, p: Float) {
+        val t = p * flyMsCur / 1000f
+        val rise = (p / 0.42f).coerceIn(0f, 1f)
+        val pull = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
+        val eRise = 1f - (1f - rise) * (1f - rise)
+        val e = interp.getInterpolation(pull)
+        // Khung đang bị cuốn đi: co dần, bay về miệng, hơi xoay.
+        val s = 1f - 0.93f * e
+        val cx = from.centerX() + (flyToX - from.centerX()) * e
+        val cy = from.centerY() + (flyToY - from.centerY()) * e
+        val r = RectF(cx - from.width() * s / 2, cy - from.height() * s / 2, cx + from.width() * s / 2, cy + from.height() * s / 2)
+        val round = (8 + 120 * e) * d * minOf(1f, s * 2)
+
+        // Dòng nước nối khối nước với miệng khi đang cuốn.
+        if (pull > 0f && pull < 0.95f) {
+            streamPaint.color = Color.parseColor("#3FC8E8"); streamPaint.alpha = (200 * (1f - pull)).toInt()
+            streamPaint.strokeWidth = (18 * (1f - pull) + 4) * d
+            val sp = android.graphics.Path()
+            sp.moveTo(r.centerX(), r.top + r.height() * 0.2f)
+            sp.quadTo((r.centerX() + flyToX) / 2 + 40 * d * sin(t * 6f), minOf(r.top, flyToY) - 50 * d, flyToX, flyToY)
+            canvas.drawPath(sp, streamPaint)
+        }
+
+        canvas.save()
+        canvas.rotate(-25f * e, cx, cy)
+        val clip = android.graphics.Path().apply { addRoundRect(r, round, round, android.graphics.Path.Direction.CW) }
+        canvas.clipPath(clip)
+        if (pull > 0f) drawItem(canvas, r)
+        // Mặt nước: dâng lên rồi giữ kín khung.
+        val level = r.bottom - (r.height() + 14 * d) * eRise
+        val amp = (5 + 3 * (1f - eRise)) * d * (1f - e)
+        val body = waterBody(r, level, t, amp)
+        waterPaint.shader = android.graphics.LinearGradient(0f, r.top, 0f, r.bottom,
+            intArrayOf(0x8846D2F0.toInt(), 0xAA1597C9.toInt(), 0xCC0B5E9C.toInt()), floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawPath(body, waterPaint); waterPaint.shader = null
+        // Vệt bọt trắng ở mặt nước.
+        if (e < 0.6f) {
+            foamPaint.alpha = (230 * (1f - e / 0.6f)).toInt(); foamPaint.strokeWidth = 3 * d
+            val fp = android.graphics.Path()
+            var x = r.left; var first = true
+            while (x <= r.right) {
+                val y = level + amp * sin(x / (38 * d) + t * 7f) + amp * 0.5f * sin(x / (17 * d) - t * 11f)
+                if (first) { fp.moveTo(x, y); first = false } else fp.lineTo(x, y)
+                x += 8 * d
+            }
+            canvas.drawPath(fp, foamPaint)
+        }
+        // Bong bóng nổi lên trong nước.
+        val rnd = java.util.Random(42)
+        for (k in 0 until 26) {
+            val bx = r.left + r.width() * rnd.nextFloat()
+            val speed = (0.35f + 0.5f * rnd.nextFloat()) * r.height()
+            val ph = rnd.nextFloat()
+            val by = r.bottom - ((ph * r.height() + speed * t) % r.height())
+            if (by < level + 4 * d) continue
+            val br = (2.5f + 5f * rnd.nextFloat()) * d * s.coerceAtLeast(0.3f)
+            bubblePaint.strokeWidth = 1.4f * d; bubblePaint.alpha = 200
+            canvas.drawCircle(bx + 4 * d * sin(t * 5f + k), by, br, bubblePaint)
+        }
+        canvas.restore()
+
+        // Tõm! Bọt nước bắn ra ở miệng lúc nuốt.
+        if (pull > 0.8f) {
+            val k = (pull - 0.8f) / 0.2f
+            waterPaint.color = Color.parseColor("#6FDCF2"); waterPaint.alpha = (230 * (1f - k)).toInt()
+            for (i in 0 until 8) {
+                val a = i * 0.785f - 1.57f
+                val dist = (10 + 34 * k) * d
+                canvas.drawCircle(flyToX + dist * kotlin.math.cos(a), flyToY + dist * kotlin.math.sin(a) - 10 * d * k, (5 - 3 * k) * d, waterPaint)
+            }
+        }
+    }
+
     private val armPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#F2678F"); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
@@ -641,6 +753,7 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.GRAVITY -> { canvas.save(); drawGravity(canvas, p); canvas.restore() }
             Hero.Style.HUG -> drawHug(canvas, from, p)
             Hero.Style.NET -> drawNetHaul(canvas, from, p)
+            Hero.Style.WATER -> drawWater(canvas, from, p)
             else -> drawFlying(canvas, from, p, spin = if (flyStyle == Hero.Style.SWAT) 540f else 25f)
         }
         if (p < 1f) postInvalidateOnAnimation() else {

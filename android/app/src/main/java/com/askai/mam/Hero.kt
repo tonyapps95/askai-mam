@@ -39,7 +39,7 @@ data class Hero(
     ) {
         val isPlain get() = tool == null && hat == "" && face == "" && body == "coral" && eyes == ""
         /** Có vật cao trên đầu: thu nhỏ thân để chừa chỗ. */
-        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud"
+        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud" || hat == "droplet"
     }
 
     class Body(val id: String, val label: String, val light: String, val dark: String)
@@ -57,6 +57,8 @@ data class Hero(
         GRAVITY,
         /** Lôi Cầu: thả lên một món, sét giật lan dây chuyền sang các món kề bên rồi kéo hết về. */
         ZAP,
+        /** Thuỷ Cầu: thả xuống là nước dâng từ đáy màn hình lên tới chỗ thả, cuốn sạch mọi thứ bên dưới. */
+        WATER,
     }
 
     companion object {
@@ -66,6 +68,7 @@ data class Hero(
         const val CHUBBY = "chubby"
         const val GRAVITY = "gravity"
         const val ZAP = "zap"
+        const val WATER = "water"
         /** Nhân vật tự tạo trong Xưởng. */
         const val CUSTOM = "custom"
 
@@ -79,6 +82,7 @@ data class Hero(
             Body("lemon", "Chanh", "#FFE58F", "#E0A214"),
             Body("night", "Đêm", "#7C8194", "#22242E"),
             Body("storm", "Bão điện", "#8FE9FF", "#1F5FD0"),
+            Body("ocean", "Biển", "#8AF2E8", "#0B87A8"),
         )
         fun body(id: String) = BODIES.firstOrNull { it.id == id } ?: BODIES.first()
 
@@ -106,6 +110,10 @@ data class Hero(
                 "Thả lên một tin nhắn hay một tấm hình: sét đánh xuống rồi giật lan sang các món kề trên dưới, kéo cả chuỗi (tối đa 5 món) về một lượt.",
                 Style.ZAP, listOf("Rẹt rẹt!", "Sét đánh!", "Giật tê tê!"),
                 Look(tool = Style.ZAP, hat = "cloud", body = "storm")),
+            Hero(WATER, "🌊", "Thuỷ Cầu", "Nước dâng cuốn trôi",
+                "Thả xuống chỗ nào: nước dâng từ đáy màn hình lên tới đó rồi cuốn trôi mọi thứ bên dưới. Rất hợp để lấy loạt tin nhắn mới nhất trong một đoạn chat.",
+                Style.WATER, listOf("Ào ào!", "Cuốn trôi!", "Sóng tới rồi!"),
+                Look(tool = Style.WATER, hat = "droplet", body = "ocean")),
         )
 
         fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL.first()

@@ -38,6 +38,7 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 | 1.1 | **Nhân vật & cách gom** (bước 1 của kế hoạch kiếm tiền): Bà Tư cầm vợt (vợt nhanh), Ông Ba quăng lưới (vẽ vòng), Bé Mũm (ôm cả cụm), Hắc Tinh (hố đen hút cả màn hình, nhân vật gốc – không dùng nhân vật có bản quyền như Pain/Naruto), âm thanh tự tổng hợp |
 | 1.5.2–1.5.3 | **Giá mới, gọn**: mọi nhân vật miễn phí trừ Hắc Tinh (`hero_gravity` 19.000 ₫); Xưởng trọn gói kể cả câu thoại (`studio` 49.000 ₫); bỏ nút "Mua cả bộ" (`hero_all` cũ vẫn mở Hắc Tinh). `Store.isPaid`. **Sửa lỗi Xưởng**: ảnh của nhân vật tự tạo lưu ngăn riêng (`StudioPhoto`, `PhotoSlot` trong `Avatar.kt`, `EXTRA_STUDIO` cho `AvatarActivity`), không còn đổi theo "Hình của Măm" và các nhân vật khác |
 | 1.6 | **⚡ Lôi Cầu** (`Hero.ZAP`, `Style.ZAP`, `hero_zap` 19.000 ₫): nhân vật điện tự sáng tạo (không dùng Pikachu – có bản quyền), thân màu "storm", mũ mây giông `cloud`, tia điện lách tách (`Costume.sparks`). Kỹ năng **sét giật dây chuyền**: thả lên 1 món → `MamCore.zapChain` dò thêm món kề trên/dưới (tối đa 5) → `HighlightView.zap` (sét gấp khúc nhảy từ món gần nhất, điện quanh mép, kéo cả chuỗi về miệng; theo tỉ lệ hoạt ảnh của máy) + `Sfx.Kind.ZAP`. `eatenBounds` chuyển ra ngoài DragHandler. Xưởng có thêm cách gom ⚡ Sét và mũ ⛈️ Mây giông |
+| 1.7 | **Sét vàng xen trắng loá** (boltEdge cam đậm + glow vàng + lõi đổi vàng/trắng theo nhịp). **🌊 Thuỷ Cầu** (`Hero.WATER`, `Style.WATER`, `hero_water` 19.000 ₫, thân `ocean`, mũ giọt nước `droplet`, bong bóng `Costume.bubbles`): thả ở đâu thì nước dâng từ đáy màn hình lên tới đó (`MamCore.waterTarget`), cuốn trôi cả vùng bên dưới (hợp lấy loạt tin nhắn mới nhất) → `HighlightView.drawWater` (mặt nước gợn sóng, bọt trắng, bong bóng, khối nước xoáy thành dòng chảy vào miệng, bọt bắn) + `Sfx.Kind.WATER`. **Kế hoạch nguyên tố (anh chốt)**: đủ 5 nguyên tố cơ bản + Ánh sáng + Bóng tối, đặt tên bộ "… Cầu": Lôi (sét, xong), Thuỷ (nước, xong), còn Hoả, Phong, Thổ, Quang (ánh sáng), Ám (bóng tối; Hắc Tinh là hố đen) |
 | 1.0.1 | Sửa: bài Facebook (chữ trên nền trơn) chỉ ăn được từng chữ → giờ ăn **cả bài**, nhãn "Cả bài", không lan qua dải phân cách giữa 2 bài |
 
 ## Kiến trúc (app/src/main/java/com/askai/mam/)
@@ -58,13 +59,13 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 - Kotlin, giao diện viết bằng code (không XML layout). minSdk 30, target 35, AGP 8.13.2, Kotlin 2.2.21.
 - Build APK tự cài: `gradle assembleFullRelease` → `app/build/outputs/apk/full/release/app-full-release.apk` → copy thành `AskAI-Mam.apk`.
 - Build cho Google Play: `gradle bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab` → copy thành `AskAI-Mam-play.aab`. Ký bằng `askai-mam-upload.jks` + `keystore.properties` (BÍ MẬT, không đưa vào zip mã nguồn / GitHub; anh giữ bản riêng).
-- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 25 / 1.6).
+- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 26 / 1.7).
 - Thử `RegionFinder` nhanh không cần điện thoại: bọc lớp `Bitmap`/`Rect` giả trên JVM rồi chạy với ảnh chụp màn hình anh gửi.
 
 ## Kế hoạch kiếm tiền (đã chốt với anh)
 
 1. Nhân vật + cách gom riêng (xong ở 1.1).
-2. Google Play Billing (từ 1.5.2): bán nhân vật hiệu ứng: Hắc Tinh `hero_gravity` 19k, Lôi Cầu `hero_zap` 19k (từ 1.6); các nhân vật khác miễn phí (anh cần tạo app + sản phẩm trên Play Console).
+2. Google Play Billing (từ 1.5.2): bán nhân vật hiệu ứng: Hắc Tinh `hero_gravity` 19k, Lôi Cầu `hero_zap` 19k (từ 1.6), Thuỷ Cầu `hero_water` 19k (từ 1.7); các nhân vật khác miễn phí (anh cần tạo app + sản phẩm trên Play Console).
 2b. Xưởng tự tạo nhân vật trọn gói kể cả câu thoại: `studio` 49k.
 3. Măm Pro (39k/tháng, 299k/năm): AI trả lời sẵn qua máy chủ riêng (không cần key), tất cả nhân vật, xưởng tự tạo nhân vật.
 - Chỉ dùng nhân vật tự sáng tạo; không làm lại nhân vật/thương hiệu có bản quyền.

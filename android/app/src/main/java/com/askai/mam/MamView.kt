@@ -316,7 +316,7 @@ class MamView(context: Context) : View(context) {
 
     private fun scheduleNext() {
         // Trạng thái nghỉ chỉ cần ~15 khung/giây để tiết kiệm pin.
-        if (mood == Mood.IDLE || mood == Mood.HAPPY || mood == Mood.SAD || mood == Mood.SUSPICIOUS) postInvalidateDelayed(if (currentHero().look.tool == Hero.Style.GRAVITY || currentHero().look.tool == Hero.Style.ZAP) 40 else 66)
+        if (mood == Mood.IDLE || mood == Mood.HAPPY || mood == Mood.SAD || mood == Mood.SUSPICIOUS) postInvalidateDelayed(if (currentHero().look.tool == Hero.Style.GRAVITY || currentHero().look.tool == Hero.Style.ZAP || currentHero().look.tool == Hero.Style.WATER) 40 else 66)
         else postInvalidateOnAnimation()
     }
 

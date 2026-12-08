@@ -28,6 +28,7 @@ Play Console → **Kiếm tiền → Sản phẩm → Sản phẩm trong ứng d
 |---|---|---|
 | `hero_gravity` | Hắc Tinh + hiệu ứng hố đen hút cả màn hình | 19.000 ₫ |
 | `hero_zap` | Lôi Cầu + hiệu ứng sét giật dây chuyền | 19.000 ₫ |
+| `hero_water` | Thuỷ Cầu + hiệu ứng nước dâng cuốn trôi | 19.000 ₫ |
 | `studio` | Xưởng tự tạo nhân vật trọn gói (ảnh riêng, trang phục, câu thoại, mọi cách gom) | 49.000 ₫ |
 
 Từ bản 1.5.2: Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Không cần tạo `hero_granny`, `hero_grandpa`, `hero_chubby`, `hero_all` nữa

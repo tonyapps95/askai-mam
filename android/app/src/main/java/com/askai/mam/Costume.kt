@@ -42,7 +42,7 @@ object Costume {
                 // Quầng điện xanh sau lưng, chớp mạnh hơn khi đang giật.
                 val pulse = if (busy) 0.75f + 0.25f * abs(sin(t * 23f)) else 0.55f + 0.15f * sin(t * 3f)
                 val a = (0x88 * pulse).toInt()
-                fill.shader = RadialGradient(cx, cy, r * 1.3f, intArrayOf((a shl 24) or 0x5FD8FF, ((a / 3) shl 24) or 0x5FD8FF, 0x00000000),
+                fill.shader = RadialGradient(cx, cy, r * 1.3f, intArrayOf((a shl 24) or 0xFFD84D, ((a / 3) shl 24) or 0xFFD84D, 0x00000000),
                     floatArrayOf(0.55f, 0.82f, 1f), Shader.TileMode.CLAMP)
                 cv.drawCircle(cx, cy, r * 1.3f, fill); fill.shader = null
             }
@@ -120,6 +120,7 @@ object Costume {
             }
             Hero.Style.GRAVITY -> orb(cv, cx, cy, r, t, d, behind = false, fast = mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             Hero.Style.ZAP -> sparks(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
+            Hero.Style.WATER -> bubbles(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             else -> {}
         }
         when (look.hat) {
@@ -176,6 +177,24 @@ object Costume {
                 fill.color = c("#3B82F6"); cv.drawCircle(cx - w * 0.6f, by - h * 0.25f, r * 0.06f, fill); cv.drawCircle(cx + w * 0.6f, by - h * 0.25f, r * 0.06f, fill)
                 fill.color = c("#FFF4B8")
                 for (k in floatArrayOf(-1f, 0f, 1f)) cv.drawCircle(cx + k * w * (if (k == 0f) 0f else 1f), by - h * (if (k == 0f) 1.15f else 0.85f), r * 0.06f, fill)
+                cv.restore()
+            }
+            "droplet" -> {
+                // Giọt nước to trên đỉnh đầu, đung đưa nhẹ, có vệt sáng.
+                cv.save(); cv.rotate(-side * 6f + 5f * sin(t * 2.4f), cx, cy - r * 0.8f)
+                val top = cy - r * 1.55f; val bot = cy - r * 0.62f; val w = r * 0.42f
+                path.reset()
+                path.moveTo(cx, top)
+                path.cubicTo(cx + w * 0.35f, top + (bot - top) * 0.35f, cx + w, bot - w * 0.9f, cx + w, bot - w * 0.55f)
+                path.arcTo(RectF(cx - w, bot - w * 1.1f, cx + w, bot + w * 0.15f), 0f, 180f)
+                path.cubicTo(cx - w, bot - w * 0.9f, cx - w * 0.35f, top + (bot - top) * 0.35f, cx, top)
+                path.close()
+                fill.shader = LinearGradient(0f, top, 0f, bot, c("#9BF0FF"), c("#1A9BD0"), Shader.TileMode.CLAMP)
+                cv.drawPath(path, fill); fill.shader = null
+                line.color = c("#0E6E99"); line.strokeWidth = r * 0.035f; cv.drawPath(path, line)
+                fill.color = Color.WHITE; fill.alpha = 210
+                oval.set(cx - w * 0.55f, bot - w * 0.95f, cx - w * 0.2f, bot - w * 0.35f); cv.drawOval(oval, fill)
+                fill.alpha = 255
                 cv.restore()
             }
             "cloud" -> {
@@ -237,10 +256,28 @@ object Costume {
                 val aa = a + (rnd.nextFloat() - 0.5f) * 0.35f
                 path.lineTo(cx + rr * cos(aa), cy + rr * sin(aa))
             }
-            line.color = c("#2FA8FF"); line.strokeWidth = r * 0.08f; line.alpha = 150; cv.drawPath(path, line)
-            line.color = c("#FFE14D"); line.strokeWidth = r * 0.035f; line.alpha = 255; cv.drawPath(path, line)
+            line.color = c("#FFB300"); line.strokeWidth = r * 0.09f; line.alpha = 170; cv.drawPath(path, line)
+            line.color = if ((frame + k) % 2 == 0) c("#FFFFFF") else c("#FFE14D"); line.strokeWidth = r * 0.04f; line.alpha = 255; cv.drawPath(path, line)
         }
         line.alpha = 255
+    }
+
+    /** Thuỷ Cầu: bong bóng nước nổi lên quanh thân (nhiều và nhanh hơn khi đang cuốn). */
+    private fun bubbles(cv: Canvas, cx: Float, cy: Float, r: Float, t: Float, busy: Boolean) {
+        val n = if (busy) 7 else 4
+        for (k in 0 until n) {
+            val sp = if (busy) 1.6f else 0.6f
+            val ph = (t * sp * (0.7f + 0.13f * k) + k * 0.37f) % 1f
+            val side = if (k % 2 == 0) -1f else 1f
+            val bx = cx + side * r * (0.95f + 0.12f * sin(t * 3f + k)) + r * 0.08f * sin(ph * 12f)
+            val by = cy + r * 0.8f - ph * r * 1.9f
+            val br = r * (0.05f + 0.035f * (k % 3)) * (0.6f + 0.6f * ph)
+            line.color = c("#3FB6E0"); line.alpha = (230 * (1f - ph)).toInt(); line.strokeWidth = r * 0.025f
+            cv.drawCircle(bx, by, br, line)
+            fill.color = Color.WHITE; fill.alpha = (200 * (1f - ph)).toInt()
+            cv.drawCircle(bx - br * 0.35f, by - br * 0.35f, br * 0.28f, fill)
+        }
+        line.alpha = 255; fill.alpha = 255
     }
 
     /** Màu tay (tay ôm) theo màu thân, đặt trước khi gọi front(). */

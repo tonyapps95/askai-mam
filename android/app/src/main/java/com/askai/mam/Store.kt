@@ -22,6 +22,7 @@ import com.android.billingclient.api.QueryPurchasesParams
  * Sản phẩm cần tạo trong Play Console → Kiếm tiền → Sản phẩm trong ứng dụng, đúng các mã:
  *   hero_gravity  (19.000 ₫) – Hắc Tinh và hiệu ứng hố đen hút cả màn hình
  *   hero_zap      (19.000 ₫) – Lôi Cầu và hiệu ứng sét giật dây chuyền
+ *   hero_water    (19.000 ₫) – Thuỷ Cầu và hiệu ứng nước dâng cuốn trôi
  *   studio        (49.000 ₫) – Xưởng: tự tạo nhân vật đầy đủ (ảnh riêng, trang phục, câu thoại, mọi cách gom kể cả hố đen)
  * Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí (từ 1.5.2). Mã cũ hero_all / hero_granny… không bán nữa,
  * nhưng ai đã mua hero_all vẫn giữ Hắc Tinh.
@@ -35,12 +36,13 @@ object Store {
 
     const val GRAVITY = "hero_gravity"
     const val ZAP = "hero_zap"
+    const val WATER = "hero_water"
 
-    /** Nhân vật phải mua: Hắc Tinh, Lôi Cầu (và Xưởng). */
-    fun isPaid(heroId: String) = heroId == Hero.GRAVITY || heroId == Hero.ZAP || heroId == Hero.CUSTOM
+    /** Nhân vật phải mua: các nhân vật hiệu ứng (Hắc Tinh, Lôi Cầu, Thuỷ Cầu…) và Xưởng. */
+    fun isPaid(heroId: String) = heroId == Hero.GRAVITY || heroId == Hero.ZAP || heroId == Hero.WATER || heroId == Hero.CUSTOM
 
     fun productOf(heroId: String) = if (heroId == Hero.CUSTOM) STUDIO else "hero_$heroId"
-    val PRODUCTS: List<String> get() = listOf(GRAVITY, ZAP, STUDIO)
+    val PRODUCTS: List<String> get() = listOf(GRAVITY, ZAP, WATER, STUDIO)
 
     /** Giá gợi ý khi chưa lấy được giá thật từ Google Play. */
     fun fallbackPrice(product: String) = when (product) { STUDIO -> "49.000 ₫"; else -> "19.000 ₫" }
