@@ -575,7 +575,7 @@ class MainActivity : Activity() {
             charCard.addView(pill("🔓 Mở khoá ${cur.name} · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
                 st?.buy(this, one) ?: toast("Đang kết nối Google Play…")
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(12) })
-            charCard.addView(text("Mua một lần, dùng mãi: " + (when (cur.style) { Hero.Style.ZAP -> "sét giật dây chuyền gom nhiều món một lượt"; Hero.Style.WATER -> "nước dâng cuốn trôi mọi thứ từ chỗ thả xuống"; else -> "hố đen hút sạch cả màn hình" }) + ", có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
+            charCard.addView(text("Mua một lần, dùng mãi: " + (when (cur.style) { Hero.Style.ZAP -> "sét giật dây chuyền gom nhiều món một lượt"; Hero.Style.WATER -> "lốc xoáy nước cuốn hết mọi thứ từ chỗ thả xuống"; else -> "hố đen hút sạch cả màn hình" }) + ", có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
         }
 
         // Lưới 3 cột: 5 nhân vật + Xưởng tự tạo.
@@ -637,7 +637,7 @@ class MainActivity : Activity() {
             Hero.Style.NET -> "Kéo ông đi một vòng quanh thứ muốn lấy rồi về gần chỗ bắt đầu: lưới tự quăng xuống quây cả vùng."
             Hero.Style.HUG -> "Thả bé lên bài viết hoặc chuỗi tin nhắn: bé ôm trọn cả cụm."
             Hero.Style.GRAVITY -> "Thả Hắc Tinh ở giữa màn hình: hút sạch cả màn hình. Thả sát mép để huỷ."
-            Hero.Style.WATER -> "Thả Thuỷ Cầu ở chỗ muốn lấy: nước dâng từ đáy màn hình lên tới đó, cuốn trôi mọi thứ bên dưới (vd loạt tin nhắn mới nhất)."
+            Hero.Style.WATER -> "Thả Thuỷ Cầu ở chỗ muốn lấy: lốc xoáy nước cuốn hết chữ và hình từ chỗ đó xuống đáy màn hình (vd loạt tin nhắn mới nhất)."
             Hero.Style.ZAP -> "Thả Lôi Cầu lên một tin nhắn hay tấm hình: sét giật lan sang các món ngay trên và dưới (tối đa 5 món)."
         }
         charCard.addView(text("Cách dùng: $how", 13f, color = t.muted), lp(top = 12))

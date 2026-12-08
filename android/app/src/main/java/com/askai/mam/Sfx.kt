@@ -127,9 +127,18 @@ object Sfx {
             }
             Kind.WATER -> {
                 b = Buf(1.55f)
-                // 1. Nước dâng: tiếng sóng "ào" (ồn lọc trầm dần sáng lên), vỗ nhẹ.
-                noise(b, 0f, 0.75f, 0.03f, 0.22f, 0.9f, bell)
-                noise(b, 0.05f, 0.6f, 0.25f, 0.5f, 0.25f, bell)
+                // 1. Lốc xoáy: tiếng nước "ào" cuộn vòng (ồn lọc, âm lượng dập dềnh theo vòng xoáy, nhanh dần).
+                run {
+                    var y = 0f; var ph = 0.0
+                    val i0 = 0; val i1 = b.idx(1.15f)
+                    for (i in i0 until i1) {
+                        val p = (i - i0).toFloat() / (i1 - i0)
+                        ph += 2 * PI * (3 + 9 * p) / RATE
+                        val c = 0.05f + 0.25f * p + 0.08f * sin(ph).toFloat()
+                        y += c * ((rnd.nextFloat() * 2 - 1) - y)
+                        b.a[i] += 0.95f * sin(PI * p).toFloat() * (0.65f + 0.35f * sin(ph).toFloat()) * y
+                    }
+                }
                 // 2. Bong bóng "bloop" lốp bốp.
                 for (k in 0..6) {
                     val at = 0.12f + k * 0.11f + 0.03f * rnd.nextFloat()

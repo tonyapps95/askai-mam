@@ -42,7 +42,7 @@ object Studio {
         Hero.Style.HUG -> "Ôm trọn cả bài"
         Hero.Style.GRAVITY -> "Hố đen hút cả màn hình"
         Hero.Style.ZAP -> "Sét giật dây chuyền"
-        Hero.Style.WATER -> "Nước dâng cuốn trôi"
+        Hero.Style.WATER -> "Lốc xoáy nước cuốn trôi"
     }
 
     /** Thiết kế đã lưu (hoặc mẫu gợi ý nếu chưa thiết kế lần nào). */

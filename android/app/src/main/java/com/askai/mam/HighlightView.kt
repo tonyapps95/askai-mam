@@ -199,6 +199,7 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.CHOMP -> flyMs
         }
         if (style == Hero.Style.GRAVITY) makeShards()
+        if (style == Hero.Style.WATER) makeShards(from.exactCenterX(), from.exactCenterY())
         invalidate()
     }
 
@@ -403,7 +404,7 @@ class HighlightView(context: Context) : View(context) {
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    private fun makeShards() {
+    private fun makeShards(ox: Float = flyToX, oy: Float = flyToY) {
         shards.clear()
         val bmp = flyBitmap ?: return
         val from = flyFrom ?: return
@@ -417,7 +418,7 @@ class HighlightView(context: Context) : View(context) {
             val src = Rect((c * tw).toInt(), (r * th).toInt(), ((c + 1) * tw).toInt(), ((r + 1) * th).toInt())
             val cx = from.left + (src.exactCenterX()) * sx; val cy = from.top + src.exactCenterY() * sy
             // Mảnh càng xa tâm hố đen càng bị hút muộn.
-            val dist = kotlin.math.hypot(cx - flyToX, cy - flyToY) / kotlin.math.hypot(from.width(), from.height())
+            val dist = kotlin.math.hypot(cx - ox, cy - oy) / kotlin.math.hypot(from.width(), from.height())
             shards += Shard(src, cx, cy, (dist * 0.45f + rnd.nextFloat() * 0.12f).coerceAtMost(0.55f), (rnd.nextFloat() - 0.5f) * 720f)
         }
     }
@@ -522,105 +523,154 @@ class HighlightView(context: Context) : View(context) {
         }
     }
 
-    // ---- Nước dâng của Thuỷ Cầu ----
+    // ---- Lốc xoáy nước của Thuỷ Cầu ----
     private val waterPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val foamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.WHITE
-    }
-    private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE }
     private val streamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private val wPath = android.graphics.Path()
 
-    /** Mặt nước gợn sóng ở độ cao [level] trong khung [r], kín xuống đáy khung. */
-    private fun waterBody(r: RectF, level: Float, t: Float, amp: Float): android.graphics.Path {
-        wPath.reset()
-        wPath.moveTo(r.left, r.bottom)
-        var x = r.left
-        val step = 8 * d
-        while (x <= r.right + step) {
-            val xx = minOf(x, r.right)
-            val y = level + amp * sin(xx / (38 * d) + t * 7f) + amp * 0.5f * sin(xx / (17 * d) - t * 11f)
-            wPath.lineTo(xx, y)
-            x += step
-        }
-        wPath.lineTo(r.right, r.bottom); wPath.close()
-        return wPath
+    private val tintPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = android.graphics.LightingColorFilter(0xFFB8E4F0.toInt(), 0x00002A3A)
     }
 
     /**
-     * Thuỷ Cầu: (1) nước xanh dâng từ đáy lên phủ kín vùng, bong bóng nổi lên;
-     * (2) cả khối nước (cùng nội dung bên trong) xoáy lại thành giọt, chảy thành dòng vào miệng.
+     * Thuỷ Cầu – lốc xoáy nước (~1.7 giây):
+     * 0–0.2 nước loang ra và lốc xoáy thành hình giữa vùng; 0.12–0.8 chữ/hình vỡ thành mảnh, bị cuốn vòng vòng
+     * vào tâm lốc; 0.78–1 cả cột lốc chạy về miệng, nhỏ dần rồi bắn bọt "tõm".
      */
     private fun drawWater(canvas: Canvas, from: RectF, p: Float) {
         val t = p * flyMsCur / 1000f
-        val rise = (p / 0.42f).coerceIn(0f, 1f)
-        val pull = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
-        val eRise = 1f - (1f - rise) * (1f - rise)
-        val e = interp.getInterpolation(pull)
-        // Khung đang bị cuốn đi: co dần, bay về miệng, hơi xoay.
-        val s = 1f - 0.93f * e
-        val cx = from.centerX() + (flyToX - from.centerX()) * e
-        val cy = from.centerY() + (flyToY - from.centerY()) * e
-        val r = RectF(cx - from.width() * s / 2, cy - from.height() * s / 2, cx + from.width() * s / 2, cy + from.height() * s / 2)
-        val round = (8 + 120 * e) * d * minOf(1f, s * 2)
+        val bmp = flyBitmap
+        val form = (p / 0.2f).coerceIn(0f, 1f)
+        val suck = ((p - 0.12f) / 0.68f).coerceIn(0f, 1f)
+        val go = interp.getInterpolation(((p - 0.78f) / 0.22f).coerceIn(0f, 1f))
+        val vx0 = from.centerX(); val vy0 = from.centerY()
+        val ox = vx0 + (flyToX - vx0) * go; val oy = vy0 + (flyToY - vy0) * go
+        val baseR = minOf(from.width(), from.height()) * 0.42f
+        val R = baseR * (0.25f + 0.75f * form) * (1f - 0.85f * go)
 
-        // Dòng nước nối khối nước với miệng khi đang cuốn.
-        if (pull > 0f && pull < 0.95f) {
-            streamPaint.color = Color.parseColor("#3FC8E8"); streamPaint.alpha = (200 * (1f - pull)).toInt()
-            streamPaint.strokeWidth = (18 * (1f - pull) + 4) * d
-            val sp = android.graphics.Path()
-            sp.moveTo(r.centerX(), r.top + r.height() * 0.2f)
-            sp.quadTo((r.centerX() + flyToX) / 2 + 40 * d * sin(t * 6f), minOf(r.top, flyToY) - 50 * d, flyToX, flyToY)
-            canvas.drawPath(sp, streamPaint)
-        }
-
-        canvas.save()
-        canvas.rotate(-25f * e, cx, cy)
-        val clip = android.graphics.Path().apply { addRoundRect(r, round, round, android.graphics.Path.Direction.CW) }
-        canvas.clipPath(clip)
-        if (pull > 0f) drawItem(canvas, r)
-        // Mặt nước: dâng lên rồi giữ kín khung.
-        val level = r.bottom - (r.height() + 14 * d) * eRise
-        val amp = (5 + 3 * (1f - eRise)) * d * (1f - e)
-        val body = waterBody(r, level, t, amp)
-        waterPaint.shader = android.graphics.LinearGradient(0f, r.top, 0f, r.bottom,
-            intArrayOf(0x8846D2F0.toInt(), 0xAA1597C9.toInt(), 0xCC0B5E9C.toInt()), floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP)
-        canvas.drawPath(body, waterPaint); waterPaint.shader = null
-        // Vệt bọt trắng ở mặt nước.
-        if (e < 0.6f) {
-            foamPaint.alpha = (230 * (1f - e / 0.6f)).toInt(); foamPaint.strokeWidth = 3 * d
-            val fp = android.graphics.Path()
-            var x = r.left; var first = true
-            while (x <= r.right) {
-                val y = level + amp * sin(x / (38 * d) + t * 7f) + amp * 0.5f * sin(x / (17 * d) - t * 11f)
-                if (first) { fp.moveTo(x, y); first = false } else fp.lineTo(x, y)
-                x += 8 * d
+        // Nền nước loang ra phủ vùng bị cuốn (đậm ở tâm lốc), nhạt dần khi lốc rời đi.
+        val cover = (form * 1.3f).coerceAtMost(1f) * (1f - go)
+        if (cover > 0f) {
+            canvas.save()
+            canvas.clipPath(android.graphics.Path().apply { addRoundRect(from, 10 * d, 10 * d, android.graphics.Path.Direction.CW) })
+            if (bmp != null && suck == 0f) canvas.drawBitmap(bmp, null, from, null)
+            val reach = kotlin.math.hypot(from.width(), from.height()) * (0.15f + 0.85f * form)
+            waterPaint.shader = android.graphics.RadialGradient(vx0, vy0, reach,
+                intArrayOf(Color.argb((235 * cover).toInt(), 8, 84, 140), Color.argb((225 * cover).toInt(), 26, 150, 200), Color.argb((205 * cover).toInt(), 110, 214, 238)),
+                floatArrayOf(0f, 0.45f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawRect(from, waterPaint); waterPaint.shader = null
+            // Gợn sóng tròn lan ra trên mặt nước.
+            for (k in 0..2) {
+                val q = ((t * 0.9f + k / 3f) % 1f)
+                ringPaint.strokeWidth = 2 * d; ringPaint.color = Color.argb((120 * (1 - q) * cover).toInt(), 255, 255, 255)
+                canvas.drawCircle(vx0, vy0, baseR * (0.6f + 1.6f * q), ringPaint)
             }
-            canvas.drawPath(fp, foamPaint)
+            canvas.restore()
         }
-        // Bong bóng nổi lên trong nước.
-        val rnd = java.util.Random(42)
-        for (k in 0 until 26) {
-            val bx = r.left + r.width() * rnd.nextFloat()
-            val speed = (0.35f + 0.5f * rnd.nextFloat()) * r.height()
-            val ph = rnd.nextFloat()
-            val by = r.bottom - ((ph * r.height() + speed * t) % r.height())
-            if (by < level + 4 * d) continue
-            val br = (2.5f + 5f * rnd.nextFloat()) * d * s.coerceAtLeast(0.3f)
-            bubblePaint.strokeWidth = 1.4f * d; bubblePaint.alpha = 200
-            canvas.drawCircle(bx + 4 * d * sin(t * 5f + k), by, br, bubblePaint)
+
+        // Chữ và hình vỡ thành mảnh, bị cuốn xoắn ốc vào tâm lốc.
+        if (bmp != null && suck > 0f) {
+            val sx = from.width() / bmp.width; val sy = from.height() / bmp.height
+            for (sh in shards) {
+                val q = ((suck - sh.delay) / (1f - sh.delay)).coerceIn(0f, 1f)
+                val e = q * q * (3 - 2 * q)
+                val dx = sh.cx - vx0; val dy = sh.cy - vy0
+                val r0 = kotlin.math.hypot(dx, dy)
+                val a0 = kotlin.math.atan2(dy, dx)
+                val a = a0 + e * 7.5f + q * 2f            // xoáy nhiều vòng
+                val rr = r0 * (1 - e)
+                val cxs = vx0 + (ox - vx0) * e; val cys = vy0 + (oy - vy0) * e
+                val px = cxs + rr * kotlin.math.cos(a); val py = cys + rr * (1f - 0.45f * e) * kotlin.math.sin(a) - e * (1 - e) * 60 * d
+                val sc = 1f - 0.92f * e
+                if (sc < 0.08f || q >= 1f) continue
+                val w = sh.src.width() * sx * sc; val h = sh.src.height() * sy * sc
+                canvas.save(); canvas.rotate(a * 57.3f * 0.6f * e + sh.spin * 0.2f * e, px, py)
+                shardDst.set(px - w / 2, py - h / 2, px + w / 2, py + h / 2)
+                tintPaint.alpha = (255 * (1f - 0.35f * e)).toInt()
+                canvas.drawBitmap(bmp, sh.src, shardDst, if (q > 0.05f) tintPaint else bmpPaint.apply { alpha = 255 })
+                canvas.restore()
+            }
         }
-        canvas.restore()
+
+        // Lốc xoáy nước: các vòng elip chồng lên nhau xoay tít (phễu), tay xoắn bọt trắng, mắt lốc sâu.
+        if (R > 2 * d) {
+            val spin = t * 900f
+            val funnelH = R * 1.35f
+            val topY = oy - funnelH * 0.5f; val botY = oy + funnelH * 0.5f
+            val sway = R * 0.18f * sin(t * 5f)
+            // Thân phễu nước: rộng trên, nhọn dưới, đuôi lắc lư.
+            val funnel = android.graphics.Path().apply {
+                moveTo(ox - R, topY)
+                cubicTo(ox - R * 0.75f, topY + funnelH * 0.45f, ox - R * 0.25f + sway, botY - funnelH * 0.25f, ox + sway * 1.4f, botY)
+                cubicTo(ox + R * 0.25f + sway, botY - funnelH * 0.25f, ox + R * 0.75f, topY + funnelH * 0.45f, ox + R, topY)
+                close()
+            }
+            waterPaint.shader = android.graphics.LinearGradient(ox - R, 0f, ox + R, 0f,
+                intArrayOf(0xCC2BA6D9.toInt(), 0xEE7FDDF5.toInt(), 0xCC0E6FA8.toInt()), floatArrayOf(0f, 0.4f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawPath(funnel, waterPaint); waterPaint.shader = null
+            // Vệt nước xoáy chạy vòng quanh thân phễu.
+            canvas.save(); canvas.clipPath(funnel)
+            for (k in 0 until 9) {
+                val f = k / 8f
+                val yy = topY + funnelH * f
+                val rx = R * (1.05f - 0.9f * f); val ry = maxOf(rx * 0.28f, 2 * d)
+                val xx = ox + sway * 1.4f * f * f
+                ringPaint.strokeWidth = (4f - 2f * f) * d
+                ringPaint.color = Color.argb(235, 255, 255, 255)
+                canvas.save(); canvas.rotate(0f, xx, yy)
+                val ov = RectF(xx - rx, yy - ry, xx + rx, yy + ry)
+                canvas.drawArc(ov, (spin * (1 + f)) % 360f, 110f, false, ringPaint)
+                ringPaint.color = Color.argb(160, 200, 245, 255); ringPaint.strokeWidth = 1.6f * d
+                canvas.drawArc(ov, (spin * (1 + f) + 180f) % 360f, 80f, false, ringPaint)
+                canvas.restore()
+            }
+            canvas.restore()
+            // Miệng phễu trên cùng: vành nước trắng xoáy.
+            ringPaint.strokeWidth = 3.5f * d; ringPaint.color = Color.argb(240, 255, 255, 255)
+            val lip = RectF(ox - R, topY - R * 0.3f, ox + R, topY + R * 0.3f)
+            canvas.drawArc(lip, (spin * 1.3f) % 360f, 220f, false, ringPaint)
+            ringPaint.strokeWidth = 2.5f * d; ringPaint.color = Color.argb(220, 63, 182, 224)
+            canvas.drawArc(lip, (spin * 1.3f + 220f) % 360f, 140f, false, ringPaint)
+            // Tay xoắn ốc bọt nước toả ra trên mặt.
+            streamPaint.color = Color.argb(200, 225, 250, 255)
+            for (arm in 0 until 3) {
+                val sp = android.graphics.Path()
+                for (i in 0..24) {
+                    val u = i / 24f
+                    val ang = arm * 2.094f + u * 5.5f - t * 14f
+                    val rr = R * 1.25f * (1f - u)
+                    val x = ox + rr * kotlin.math.cos(ang); val y = topY + rr * 0.3f * kotlin.math.sin(ang)
+                    if (i == 0) sp.moveTo(x, y) else sp.lineTo(x, y)
+                }
+                streamPaint.strokeWidth = 2.4f * d
+                canvas.drawPath(sp, streamPaint)
+            }
+            // Mắt lốc.
+            waterPaint.shader = android.graphics.RadialGradient(ox, topY, R * 0.35f,
+                intArrayOf(0xEE04304F.toInt(), 0x8804304F.toInt(), 0x0004304F), floatArrayOf(0f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawOval(RectF(ox - R * 0.4f, topY - R * 0.12f, ox + R * 0.4f, topY + R * 0.12f), waterPaint)
+            waterPaint.shader = null
+            // Giọt nước văng ra quanh lốc.
+            val rnd = java.util.Random(7)
+            waterPaint.color = Color.parseColor("#8FE6F7")
+            for (k in 0 until 14) {
+                val ang = rnd.nextFloat() * 6.28f + t * (3f + rnd.nextFloat() * 3f)
+                val dist = R * (1.1f + 0.5f * ((t * 1.3f + rnd.nextFloat()) % 1f))
+                waterPaint.alpha = (220 * (1f - go)).toInt()
+                canvas.drawCircle(ox + dist * kotlin.math.cos(ang), oy + dist * 0.45f * kotlin.math.sin(ang), (2 + 2.5f * rnd.nextFloat()) * d, waterPaint)
+            }
+            waterPaint.alpha = 255
+        }
 
         // Tõm! Bọt nước bắn ra ở miệng lúc nuốt.
-        if (pull > 0.8f) {
-            val k = (pull - 0.8f) / 0.2f
+        if (p > 0.9f) {
+            val k = (p - 0.9f) / 0.1f
             waterPaint.color = Color.parseColor("#6FDCF2"); waterPaint.alpha = (230 * (1f - k)).toInt()
             for (i in 0 until 8) {
                 val a = i * 0.785f - 1.57f
                 val dist = (10 + 34 * k) * d
                 canvas.drawCircle(flyToX + dist * kotlin.math.cos(a), flyToY + dist * kotlin.math.sin(a) - 10 * d * k, (5 - 3 * k) * d, waterPaint)
             }
+            waterPaint.alpha = 255
         }
     }
 

@@ -226,7 +226,7 @@ class StudioActivity : Activity() {
         Hero.Style.HUG -> "Thả lên bài viết hay chuỗi tin nhắn: ôm trọn cả cụm."
         Hero.Style.GRAVITY -> "Thả xuống là hố đen hút sạch cả màn hình, có rung và âm thanh."
         Hero.Style.ZAP -> "Thả lên một món: sét giật lan sang các món kề trên dưới, kéo cả chuỗi về một lượt."
-        Hero.Style.WATER -> "Thả xuống chỗ nào: nước dâng từ đáy lên tới đó, cuốn trôi mọi thứ bên dưới."
+        Hero.Style.WATER -> "Thả xuống chỗ nào: lốc xoáy nước cuốn hết chữ và hình từ đó xuống đáy màn hình."
     }
 
     private fun chips(items: List<Pair<String, String>>, selected: String, big: Boolean = false, onPick: (String) -> Unit): View {

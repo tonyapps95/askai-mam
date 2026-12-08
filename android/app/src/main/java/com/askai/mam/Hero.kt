@@ -57,7 +57,7 @@ data class Hero(
         GRAVITY,
         /** Lôi Cầu: thả lên một món, sét giật lan dây chuyền sang các món kề bên rồi kéo hết về. */
         ZAP,
-        /** Thuỷ Cầu: thả xuống là nước dâng từ đáy màn hình lên tới chỗ thả, cuốn sạch mọi thứ bên dưới. */
+        /** Thuỷ Cầu: thả xuống là lốc xoáy nước cuốn sạch mọi thứ từ chỗ thả xuống đáy màn hình. */
         WATER,
     }
 
@@ -110,8 +110,8 @@ data class Hero(
                 "Thả lên một tin nhắn hay một tấm hình: sét đánh xuống rồi giật lan sang các món kề trên dưới, kéo cả chuỗi (tối đa 5 món) về một lượt.",
                 Style.ZAP, listOf("Rẹt rẹt!", "Sét đánh!", "Giật tê tê!"),
                 Look(tool = Style.ZAP, hat = "cloud", body = "storm")),
-            Hero(WATER, "🌊", "Thuỷ Cầu", "Nước dâng cuốn trôi",
-                "Thả xuống chỗ nào: nước dâng từ đáy màn hình lên tới đó rồi cuốn trôi mọi thứ bên dưới. Rất hợp để lấy loạt tin nhắn mới nhất trong một đoạn chat.",
+            Hero(WATER, "🌊", "Thuỷ Cầu", "Lốc xoáy nước",
+                "Thả xuống chỗ nào: một cột lốc xoáy nước nổi lên, cuốn tung mọi chữ và hình từ chỗ đó xuống đáy màn hình vào tâm lốc. Rất hợp để lấy loạt tin nhắn mới nhất trong một đoạn chat.",
                 Style.WATER, listOf("Ào ào!", "Cuốn trôi!", "Sóng tới rồi!"),
                 Look(tool = Style.WATER, hat = "droplet", body = "ocean")),
         )
