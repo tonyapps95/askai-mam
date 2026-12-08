@@ -28,7 +28,10 @@ string entryMode   = input.string("Market khi nến đóng", "Kiểu entry", opt
 string G_MG = "Martingale"
 bool   useMG       = input.bool(true, "Bật Martingale", group = G_MG)
 float  baseStake   = input.float(5.0, "Vốn lệnh đầu (USD)", minval = 0.01, step = 1, group = G_MG)
+string mgMode      = input.string("Cộng thêm (+)", "Kiểu tăng vốn khi thua", options = ["Cộng thêm (+)", "Nhân (x)"], group = G_MG,
+     tooltip = "Cộng thêm: 5 → 10 → 15 → 20...\nNhân x2: 5 → 10 → 20 → 40 → 80...")
 float  stepStake   = input.float(5.0, "Mỗi lần thua cộng thêm (USD)", minval = 0, step = 1, group = G_MG)
+float  multStake   = input.float(2.0, "Mỗi lần thua nhân với (x)", minval = 1, step = 0.1, group = G_MG)
 int    maxSteps    = input.int(0, "Giới hạn số lần thua liên tiếp (0 = không giới hạn)", minval = 0, group = G_MG,
      tooltip = "Vượt giới hạn thì reset về vốn lệnh đầu, tránh khối lượng tăng mãi.")
 string stakeMode   = input.string("Rủi ro tới SL (USD)", "Vốn lệnh tính theo", options = ["Rủi ro tới SL (USD)", "Giá trị lệnh (USD)"], group = G_MG,
@@ -122,7 +125,8 @@ if strategy.closedtrades > seenClosed
 if maxSteps > 0 and lossStreak > maxSteps
     lossStreak := 0
 
-float curStake = useMG ? baseStake + stepStake * lossStreak : baseStake
+float curStake = not useMG ? baseStake :
+     mgMode == "Nhân (x)" ? baseStake * math.pow(multStake, lossStreak) : baseStake + stepStake * lossStreak
 
 placeTrade(bool isLong) =>
     float range_ = orbH - orbL
