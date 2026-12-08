@@ -2,7 +2,7 @@
 // NY Session ORB Breakout – vào lệnh khi nến (15m) đóng thân ngoài vùng ORB
 // SL = cạnh đối diện của ORB, TP = Risk:Reward (mặc định 1:1)
 strategy("NY ORB Breakout RR", overlay = true,
-     initial_capital = 10000, default_qty_type = strategy.percent_of_equity, default_qty_value = 10,
+     initial_capital = 1000, default_qty_type = strategy.cash, default_qty_value = 5,
      process_orders_on_close = true, calc_on_every_tick = false,
      max_lines_count = 500, max_labels_count = 500, max_boxes_count = 500)
 
@@ -23,6 +23,15 @@ bool   allowShort  = input.bool(true, "Cho phép Sell", group = G_TRADE, inline 
 bool   closeAtEnd  = input.bool(true, "Đóng lệnh khi hết session NY", group = G_TRADE)
 string entryMode   = input.string("Market khi nến đóng", "Kiểu entry", options = ["Market khi nến đóng", "Limit tại thanh H/L"], group = G_TRADE,
      tooltip = "TP/SL luôn tính theo ORB: Buy: Entry = H, SL = L, TP = H + (H - L) x RR. Sell: Entry = L, SL = H, TP = L - (H - L) x RR.\n\nLimit tại thanh H/L: sau khi nến đóng ngoài vùng, đặt lệnh limit tại H (Buy) / L (Sell), chờ giá retest về. Nếu giá chạy tới TP trước khi khớp thì huỷ lệnh.\n\nNến breakout đóng vượt quá TP thì bỏ qua lệnh (cả 2 kiểu).\nMarket khi nến đóng: vào ngay tại giá đóng nến breakout, TP/SL vẫn giữ theo mức ORB ở trên (RR thực tế sẽ thấp hơn).")
+
+string G_MG = "Martingale"
+bool   useMG       = input.bool(true, "Bật Martingale", group = G_MG)
+float  baseStake   = input.float(5.0, "Vốn lệnh đầu (USD)", minval = 0.01, step = 1, group = G_MG)
+float  stepStake   = input.float(5.0, "Mỗi lần thua cộng thêm (USD)", minval = 0, step = 1, group = G_MG)
+int    maxSteps    = input.int(0, "Giới hạn số lần thua liên tiếp (0 = không giới hạn)", minval = 0, group = G_MG,
+     tooltip = "Vượt giới hạn thì reset về vốn lệnh đầu, tránh khối lượng tăng mãi.")
+string stakeMode   = input.string("Giá trị lệnh (USD)", "Vốn lệnh tính theo", options = ["Giá trị lệnh (USD)", "Rủi ro tới SL (USD)"], group = G_MG,
+     tooltip = "Giá trị lệnh: 5$ = tổng giá trị vị thế 5$ (qty = 5 / giá entry).\nRủi ro tới SL: 5$ = số tiền mất nếu chạm SL (qty = 5 / khoảng cách entry-SL).")
 
 string G_VIS = "Hiển thị"
 color  highColor   = input.color(color.green, "ORB High", group = G_VIS, inline = "c")
@@ -96,6 +105,21 @@ var bool  pendLong  = false
 var bool  pendShort = false
 var float pendTP    = na
 
+// ---- Martingale: đếm chuỗi thua liên tiếp từ các lệnh đã đóng ----
+var int lossStreak = 0
+var int seenClosed = 0
+if strategy.closedtrades > seenClosed
+    for i = seenClosed to strategy.closedtrades - 1
+        if strategy.closedtrades.profit(i) < 0
+            lossStreak += 1
+        else
+            lossStreak := 0   // thắng (hoặc hoà) -> reset về vốn đầu
+    seenClosed := strategy.closedtrades
+if maxSteps > 0 and lossStreak > maxSteps
+    lossStreak := 0
+
+float curStake = useMG ? baseStake + stepStake * lossStreak : baseStake
+
 placeTrade(bool isLong) =>
     float range_ = orbH - orbL
     // Market: entry = giá đóng của nến breakout; Limit: entry = thanh H/L
@@ -105,15 +129,16 @@ placeTrade(bool isLong) =>
     string id    = isLong ? "Buy" : "Sell"
     // Nến breakout đã đóng vượt quá TP -> bỏ qua lệnh (áp dụng cho cả Limit và Market)
     bool skip = isLong ? close >= tp : close <= tp
+    float qty = stakeMode == "Rủi ro tới SL (USD)" ? curStake / math.abs(entry - sl) : curStake / entry
     if not skip
         if useLimit
-            strategy.entry(id, isLong ? strategy.long : strategy.short, limit = entry)
+            strategy.entry(id, isLong ? strategy.long : strategy.short, qty = qty, limit = entry)
         else
-            strategy.entry(id, isLong ? strategy.long : strategy.short)
+            strategy.entry(id, isLong ? strategy.long : strategy.short, qty = qty)
         strategy.exit(id + " X", id, stop = sl, limit = tp)
         drawTrade(isLong, entry, sl, tp)
         alert("NY ORB " + (isLong ? "BUY" : "SELL") + (useLimit ? " LIMIT" : "") + " | Entry " + str.tostring(entry, format.mintick)
-             + " | SL " + str.tostring(sl, format.mintick) + " | TP " + str.tostring(tp, format.mintick), alert.freq_once_per_bar_close)
+             + " | SL " + str.tostring(sl, format.mintick) + " | TP " + str.tostring(tp, format.mintick) + " | Vốn " + str.tostring(curStake, "#.##") + "$", alert.freq_once_per_bar_close)
     [not skip, tp]
 
 // Theo dõi lệnh limit: khớp rồi thì thôi chờ; giá chạy tới TP trước khi khớp thì huỷ
@@ -150,7 +175,7 @@ if sessEnd and closeAtEnd and strategy.position_size != 0
 // Bảng thống kê
 //---------------------------------------------------------------------------------------------------------------------
 if showStats and barstate.islast
-    var table t = table.new(position.top_right, 2, 6, bgcolor = #161616, frame_color = #2E2E2E, frame_width = 1, border_width = 1, border_color = #2E2E2E)
+    var table t = table.new(position.top_right, 2, 8, bgcolor = #161616, frame_color = #2E2E2E, frame_width = 1, border_width = 1, border_color = #2E2E2E)
     int total = strategy.closedtrades
     int wins  = strategy.wintrades
     int loss  = strategy.losstrades
@@ -160,3 +185,5 @@ if showStats and barstate.islast
     t.cell(0, 3, "Losses", text_color = color.gray),   t.cell(1, 3, str.tostring(loss), text_color = color.red)
     t.cell(0, 4, "Winrate", text_color = color.gray),  t.cell(1, 4, total > 0 ? str.tostring(100.0 * wins / total, "#.##") + "%" : "-", text_color = color.white)
     t.cell(0, 5, "Net P/L", text_color = color.gray),  t.cell(1, 5, str.tostring(strategy.netprofit, "#.##"), text_color = strategy.netprofit >= 0 ? color.green : color.red)
+    t.cell(0, 6, "Thua liên tiếp", text_color = color.gray), t.cell(1, 6, str.tostring(lossStreak), text_color = color.white)
+    t.cell(0, 7, "Vốn lệnh kế", text_color = color.gray),   t.cell(1, 7, str.tostring(curStake, "#.##") + "$", text_color = color.yellow)
