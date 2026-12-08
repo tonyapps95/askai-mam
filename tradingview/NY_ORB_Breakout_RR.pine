@@ -29,8 +29,10 @@ string entryMode   = input.string("Body nến breakout", "Entry tại", options 
 string G_MG = "Martingale"
 bool   useMG       = input.bool(true, "Bật Martingale", group = G_MG)
 float  baseStake   = input.float(5.0, "Vốn lệnh đầu (USD)", minval = 0.01, step = 1, group = G_MG)
-string mgMode      = input.string("Cộng thêm (+)", "Kiểu tăng vốn khi thua", options = ["Cộng thêm (+)", "Nhân (x)"], group = G_MG,
-     tooltip = "Cộng thêm: 5 → 10 → 15 → 20...\nNhân x2: 5 → 10 → 20 → 40 → 80...")
+string mgMode      = input.string("Cộng thêm (+)", "Kiểu tăng vốn khi thua", options = ["Cộng thêm (+)", "Nhân (x)", "Gỡ lỗ (cộng dồn lỗ)"], group = G_MG,
+     tooltip = "Cộng thêm: 5 → 10 → 15 → 20...\nNhân x2: 5 → 10 → 20 → 40 → 80...\nGỡ lỗ: rủi ro lệnh kế = tổng số tiền đã lỗ (thật, gồm phí) trong chuỗi thua hiện tại, tối thiểu = vốn lệnh đầu. Thắng thì reset.")
+bool   coverByTP   = input.bool(true, "Gỡ lỗ: tính khối lượng theo TP", group = G_MG,
+     tooltip = "Bật: khối lượng sao cho chạm TP thì lời đúng bằng tổng lỗ -> chắc chắn gỡ hoà kể cả khi RR < 1 (vào ở body). Rủi ro tới SL khi đó sẽ lớn hơn tổng lỗ.\nTắt: rủi ro tới SL = tổng lỗ (chỉ gỡ đủ khi RR >= 1).")
 float  stepStake   = input.float(5.0, "Mỗi lần thua cộng thêm (USD)", minval = 0, step = 1, group = G_MG)
 float  multStake   = input.float(2.0, "Mỗi lần thua nhân với (x)", minval = 1, step = 0.1, group = G_MG)
 int    maxSteps    = input.int(0, "Giới hạn số lần thua liên tiếp (0 = không giới hạn)", minval = 0, group = G_MG,
@@ -115,20 +117,26 @@ var bool  pendShort = false
 var float pendTP    = na
 
 // ---- Martingale: đếm chuỗi thua liên tiếp từ các lệnh đã đóng ----
-var int lossStreak = 0
+var int   lossStreak = 0
+var float cumLoss    = 0.0
 var int seenClosed = 0
 if strategy.closedtrades > seenClosed
     for i = seenClosed to strategy.closedtrades - 1
         if strategy.closedtrades.profit(i) < 0
             lossStreak += 1
+            cumLoss    -= strategy.closedtrades.profit(i)
         else
             lossStreak := 0   // thắng (hoặc hoà) -> reset về vốn đầu
+            cumLoss    := 0.0
     seenClosed := strategy.closedtrades
 if maxSteps > 0 and lossStreak > maxSteps
     lossStreak := 0
+    cumLoss    := 0.0
 
 float curStake = not useMG ? baseStake :
-     mgMode == "Nhân (x)" ? baseStake * math.pow(multStake, lossStreak) : baseStake + stepStake * lossStreak
+     mgMode == "Nhân (x)" ? baseStake * math.pow(multStake, lossStreak) :
+     mgMode == "Gỡ lỗ (cộng dồn lỗ)" ? math.max(baseStake, cumLoss) : baseStake + stepStake * lossStreak
+bool isCover = useMG and mgMode == "Gỡ lỗ (cộng dồn lỗ)" and lossStreak > 0
 
 placeTrade(bool isLong) =>
     float range_ = orbH - orbL
@@ -139,7 +147,8 @@ placeTrade(bool isLong) =>
     string id    = isLong ? "Buy" : "Sell"
     // Nến breakout đã đóng vượt quá TP -> bỏ qua lệnh (áp dụng cho cả Limit và Market)
     bool skip = isLong ? close >= tp : close <= tp
-    float qty = stakeMode == "Rủi ro tới SL (USD)" ? curStake / math.abs(entry - sl) : curStake * leverage / entry
+    float qty = isCover ? curStake / math.abs(coverByTP ? tp - entry : entry - sl) :
+         stakeMode == "Rủi ro tới SL (USD)" ? curStake / math.abs(entry - sl) : curStake * leverage / entry
     if not skip
         if useLimit
             strategy.entry(id, isLong ? strategy.long : strategy.short, qty = qty, limit = entry)
