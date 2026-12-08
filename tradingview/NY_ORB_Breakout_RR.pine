@@ -12,7 +12,7 @@ strategy("NY ORB Breakout RR", overlay = true,
 string G_SESS = "Session (giống LuxAlgo: New York 1300-2200 UTC+0)"
 string sessInput   = input.session("1300-2200", "Giờ session NY", group = G_SESS)
 string tzInput     = input.string("UTC+0", "Timezone", group = G_SESS, tooltip = "Giống setting UTC (+/-) của LuxAlgo Sessions")
-int    orbMinutes  = input.int(15, "ORB dài (phút)", minval = 1, group = G_SESS, tooltip = "15 = cây nến 15m đầu tiên của session NY")
+int    orbCandles  = input.int(2, "Số nến ORB", minval = 1, group = G_SESS, tooltip = "Số cây nến đầu tiên của session NY dùng để tính ORB (tính cả râu nến).\n2 = 2 cây nến 15m đầu tiên trên chart 15m.")
 
 string G_TRADE = "Lệnh"
 string bodyMode    = input.string("Close ngoài vùng", "Điều kiện breakout", options = ["Close ngoài vùng", "Cả thân nến ngoài vùng"], group = G_TRADE,
@@ -36,7 +36,7 @@ bool sessEnd   = not inSess and inSess[1]
 
 var float orbH        = na
 var float orbL        = na
-var int   orbEndTime  = na
+var int   orbCount    = 0
 var bool  orbReady    = false
 var bool  tradedToday = false
 var line  hLine       = na
@@ -45,18 +45,19 @@ var line  lLine       = na
 if sessStart
     orbH        := high
     orbL        := low
-    orbEndTime  := time + orbMinutes * 60 * 1000
+    orbCount    := 1
     orbReady    := false
     tradedToday := false
     hLine       := line.new(bar_index, high, bar_index, high, color = highColor, width = 2)
     lLine       := line.new(bar_index, low, bar_index, low, color = lowColor, width = 2)
-else if inSess and not orbReady and time < orbEndTime
-    // Các nến còn nằm trong khoảng ORB (khi chart < 15m)
-    orbH := math.max(orbH, high)
-    orbL := math.min(orbL, low)
+else if inSess and not orbReady
+    // Nến tiếp theo của ORB: lấy HIGH/LOW (tính cả râu nến), không dùng body
+    orbCount += 1
+    orbH     := math.max(orbH, high)
+    orbL     := math.min(orbL, low)
 
-// ORB hoàn tất khi nến hiện tại đóng tại / sau mốc kết thúc ORB
-bool orbJustDone = inSess and not orbReady and time_close >= orbEndTime
+// ORB hoàn tất khi đã đủ số nến
+bool orbJustDone = inSess and not orbReady and orbCount >= orbCandles
 if orbJustDone
     orbReady := true
 
