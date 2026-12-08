@@ -30,7 +30,7 @@ float  baseStake   = input.float(5.0, "Vốn lệnh đầu (USD)", minval = 0.01
 float  stepStake   = input.float(5.0, "Mỗi lần thua cộng thêm (USD)", minval = 0, step = 1, group = G_MG)
 int    maxSteps    = input.int(0, "Giới hạn số lần thua liên tiếp (0 = không giới hạn)", minval = 0, group = G_MG,
      tooltip = "Vượt giới hạn thì reset về vốn lệnh đầu, tránh khối lượng tăng mãi.")
-string stakeMode   = input.string("Giá trị lệnh (USD)", "Vốn lệnh tính theo", options = ["Giá trị lệnh (USD)", "Rủi ro tới SL (USD)"], group = G_MG,
+string stakeMode   = input.string("Rủi ro tới SL (USD)", "Vốn lệnh tính theo", options = ["Rủi ro tới SL (USD)", "Giá trị lệnh (USD)"], group = G_MG,
      tooltip = "Giá trị lệnh: 5$ = tổng giá trị vị thế 5$ (qty = 5 / giá entry).\nRủi ro tới SL: 5$ = số tiền mất nếu chạm SL (qty = 5 / khoảng cách entry-SL).")
 
 float  leverage    = input.float(1.0, "Đòn bẩy (x) – cho kiểu Giá trị lệnh", minval = 1, step = 1, group = G_MG,
