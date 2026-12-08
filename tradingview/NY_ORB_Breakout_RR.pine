@@ -4,6 +4,7 @@
 strategy("NY ORB Breakout RR", overlay = true,
      initial_capital = 1000, default_qty_type = strategy.cash, default_qty_value = 5,
      commission_type = strategy.commission.percent, commission_value = 0.05,
+     margin_long = 5, margin_short = 5, // ký quỹ 5% = đòn bẩy 20x, tránh bị từ chối lệnh vì thiếu vốn
      process_orders_on_close = true, calc_on_every_tick = false,
      max_lines_count = 500, max_labels_count = 500, max_boxes_count = 500)
 
@@ -44,6 +45,7 @@ string G_VIS = "Hiển thị"
 color  highColor   = input.color(color.green, "ORB High", group = G_VIS, inline = "c")
 color  lowColor    = input.color(color.red, "ORB Low", group = G_VIS, inline = "c")
 bool   showStats   = input.bool(true, "Bảng thống kê", group = G_VIS)
+bool   showReason  = input.bool(true, "Hiện lý do không vào lệnh", group = G_VIS)
 
 //---------------------------------------------------------------------------------------------------------------------
 // Session state
@@ -147,6 +149,9 @@ placeTrade(bool isLong) =>
         drawTrade(isLong, entry, sl, tp)
         alert("NY ORB " + (isLong ? "BUY" : "SELL") + (useLimit ? " LIMIT" : "") + " | Entry " + str.tostring(entry, format.mintick)
              + " | SL " + str.tostring(sl, format.mintick) + " | TP " + str.tostring(tp, format.mintick) + " | Vốn " + str.tostring(curStake, "#.##") + "$", alert.freq_once_per_bar_close)
+    if skip and showReason
+        label.new(bar_index, close, "Bỏ qua: đóng vượt TP", color = color.new(color.gray, 20), textcolor = color.white, size = size.small,
+             style = isLong ? label.style_label_down : label.style_label_up, yloc = isLong ? yloc.abovebar : yloc.belowbar)
     [not skip, tp]
 
 // Theo dõi lệnh limit: khớp rồi thì thôi chờ; giá chạy tới TP trước khi khớp thì huỷ
@@ -156,6 +161,8 @@ if pendLong or pendShort
         pendShort := false
     else if pendLong and high >= pendTP or pendShort and low <= pendTP or sessEnd
         strategy.cancel(pendLong ? "Buy" : "Sell")
+        if showReason
+            label.new(bar_index, close, "Huỷ limit: " + (sessEnd ? "hết session" : "chạm TP trước"), color = color.new(color.gray, 20), textcolor = color.white, size = size.small)
         pendLong  := false
         pendShort := false
 
@@ -174,6 +181,10 @@ if bearBreak and allowShort
 // Cạnh nào bị break trước thì lấy cạnh đó – sau đó khóa, không vào thêm trong session
 if bullBreak or bearBreak
     tradedToday := true
+
+// Hết session mà không có nến nào đóng ngoài vùng ORB
+if sessEnd and not tradedToday and showReason
+    label.new(bar_index - 1, high[1], "Không có breakout", color = color.new(color.gray, 20), textcolor = color.white, size = size.small, style = label.style_label_down)
 
 // Hết session NY mà lệnh vẫn còn mở
 if sessEnd and closeAtEnd and strategy.position_size != 0
