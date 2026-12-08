@@ -11,6 +11,8 @@ import android.graphics.RectF
 import android.os.SystemClock
 import android.view.View
 import android.view.animation.AccelerateInterpolator
+import kotlin.math.hypot
+import kotlin.math.sin
 
 /**
  * Lớp phủ toàn màn hình, không nhận chạm: tô viền thứ Măm sắp ăn,
@@ -192,10 +194,154 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.NET -> 700f
             Hero.Style.HUG -> 760f
             Hero.Style.GRAVITY -> 1500f
+            Hero.Style.ZAP -> 500f
             Hero.Style.CHOMP -> flyMs
         }
         if (style == Hero.Style.GRAVITY) makeShards()
         invalidate()
+    }
+
+    // ---- Sét giật dây chuyền của Lôi Cầu ----
+    private class ZapItem(val r: RectF, val bmp: Bitmap?)
+    private var zapItems: List<ZapItem> = emptyList()
+    private var zapStart = 0L
+    private var zapX = 0f; private var zapY = 0f
+    private var zapDone: (() -> Unit)? = null
+    /** Theo "Tỉ lệ thời lượng hoạt ảnh" của máy (tắt hoạt ảnh thì chạy nhanh hơn). */
+    private val animScale get() = runCatching {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }.getOrDefault(1f).coerceIn(0.3f, 10f)
+    private var zapHop = 140f          // ms giữa hai lần giật lan
+    private var zapPull = 480f         // ms kéo các món về miệng
+    private val zapMs get() = zapHop * zapItems.size + 380f * zapHop / 140f + zapPull
+    private val boltGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#2F8CFF")
+    }
+    private val boltMid = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#7FE3FF")
+    }
+    private val boltCore = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#FFF7C2")
+    }
+    private val zapFill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val zapPath = android.graphics.Path()
+
+    /** Sét đánh từ miệng (toX, toY) xuống món đầu, giật lan lần lượt sang các món sau rồi kéo hết về miệng. */
+    fun zap(items: List<Pair<Rect, Bitmap?>>, toX: Float, toY: Float, onDone: () -> Unit) {
+        target = null; label = null; netTrail = null
+        zapItems = items.map { ZapItem(RectF(it.first), it.second) }
+        zapX = toX; zapY = toY; zapDone = onDone
+        animScale.let { k -> zapHop = 140f * k; zapPull = 480f * k }
+        zapStart = SystemClock.uptimeMillis()
+        invalidate()
+    }
+
+    /** Một tia sét gấp khúc từ (x0,y0) tới (x1,y1); seed đổi theo khung hình để sét "nhảy". */
+    private fun bolt(canvas: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, seed: Long, w: Float, alpha: Int) {
+        val rnd = java.util.Random(seed)
+        val len = hypot(x1 - x0, y1 - y0)
+        val n = (len / (13 * d)).toInt().coerceIn(4, 24)
+        val nx = -(y1 - y0) / len.coerceAtLeast(1f); val ny = (x1 - x0) / len.coerceAtLeast(1f)
+        zapPath.reset(); zapPath.moveTo(x0, y0)
+        for (i in 1 until n) {
+            val f = i.toFloat() / n
+            val off = (rnd.nextFloat() - 0.5f) * 2f * minOf(16 * d, len * 0.14f)
+            val px = x0 + (x1 - x0) * f + nx * off; val py = y0 + (y1 - y0) * f + ny * off
+            zapPath.lineTo(px, py)
+            // Nhánh rẽ nhỏ.
+            if (rnd.nextFloat() < 0.22f) {
+                val bx = px + nx * (rnd.nextFloat() - 0.5f) * 50 * d + (x1 - x0) * 0.06f
+                val by = py + ny * (rnd.nextFloat() - 0.5f) * 50 * d + (y1 - y0) * 0.06f
+                boltCore.alpha = alpha / 2; boltCore.strokeWidth = w * 0.35f
+                canvas.drawLine(px, py, bx, by, boltCore)
+                zapPath.moveTo(px, py)
+            }
+        }
+        zapPath.lineTo(x1, y1)
+        boltGlow.alpha = (alpha * 0.45f).toInt(); boltGlow.strokeWidth = w * 4.5f
+        canvas.drawPath(zapPath, boltGlow)
+        boltMid.alpha = alpha; boltMid.strokeWidth = w * 2f
+        canvas.drawPath(zapPath, boltMid)
+        boltCore.alpha = alpha; boltCore.strokeWidth = w * 0.9f
+        canvas.drawPath(zapPath, boltCore)
+    }
+
+    private fun drawZap(canvas: Canvas): Boolean {
+        if (zapItems.isEmpty()) return false
+        val el = (SystemClock.uptimeMillis() - zapStart).toFloat()
+        val frame = (el / (45f * zapHop / 140f)).toLong()
+        val pullStart = zapMs - zapPull
+        val pull = ((el - pullStart) / zapPull).coerceIn(0f, 1f)
+        val ease = pull * pull * (3 - 2 * pull)
+
+        // Chớp sáng cả màn hình lúc sét đánh xuống.
+        if (el < 160f) {
+            zapFill.color = Color.WHITE; zapFill.alpha = (90 * (1f - el / 160f)).toInt()
+            canvas.drawRect(loc[0].toFloat(), loc[1].toFloat(), loc[0] + width.toFloat(), loc[1] + height.toFloat(), zapFill)
+        }
+        val centers = ArrayList<FloatArray>()
+        zapItems.forEachIndexed { i, it ->
+            val hitAt = i * zapHop
+            if (el < hitAt) return@forEachIndexed
+            val since = el - hitAt
+            // Món bị kéo dần về miệng.
+            val r = RectF(it.r)
+            if (ease > 0f) {
+                val k = 1f - 0.9f * ease
+                val cx = it.r.centerX() + (zapX - it.r.centerX()) * ease
+                val cy = it.r.centerY() + (zapY - it.r.centerY()) * ease
+                r.set(cx - it.r.width() / 2 * k, cy - it.r.height() / 2 * k, cx + it.r.width() / 2 * k, cy + it.r.height() / 2 * k)
+            }
+            // Khung điện xanh quanh món, rung nhẹ.
+            val jit = if (ease == 0f) (((frame + i) % 3) - 1) * 1.5f * d else 0f
+            r.offset(jit, 0f)
+            it.bmp?.let { b -> zapFill.alpha = (255 * (1f - 0.6f * ease)).toInt(); canvas.drawBitmap(b, null, r, zapFill.apply { isFilterBitmap = true }) }
+            val flash = (1f - since / (220f * zapHop / 140f)).coerceIn(0f, 1f)
+            zapFill.color = Color.parseColor("#5FD8FF"); zapFill.alpha = ((30 + 110 * flash) * (1f - ease)).toInt()
+            canvas.drawRoundRect(r, 10 * d, 10 * d, zapFill)
+            boltGlow.alpha = (220 * (1f - ease)).toInt(); boltGlow.strokeWidth = 6 * d
+            canvas.drawRoundRect(r, 10 * d, 10 * d, boltGlow)
+            boltCore.alpha = (255 * (1f - ease)).toInt(); boltCore.strokeWidth = 1.6f * d
+            canvas.drawRoundRect(r, 10 * d, 10 * d, boltCore)
+            // Điện lách tách quanh mép món đang bị giật.
+            if (ease == 0f) {
+                val rr = java.util.Random(frame * 131 + i)
+                repeat(3) {
+                    val side = rr.nextInt(4)
+                    val f = rr.nextFloat()
+                    val (ex, ey) = when (side) {
+                        0 -> r.left + r.width() * f to r.top
+                        1 -> r.right to r.top + r.height() * f
+                        2 -> r.left + r.width() * f to r.bottom
+                        else -> r.left to r.top + r.height() * f
+                    }
+                    val ang = rr.nextFloat() * 6.283f
+                    val l = (14 + 16 * rr.nextFloat()) * d
+                    bolt(canvas, ex, ey, ex + l * kotlin.math.cos(ang), ey + l * kotlin.math.sin(ang), rr.nextLong(), 1.4f * d, 230)
+                }
+            }
+            // Tia sét từ món gần nhất đã bị giật (món đầu: từ miệng) tới món này: tia mới đánh thì dày, sau mảnh dần.
+            val tx = r.centerX(); val ty = r.centerY()
+            val src = centers.minByOrNull { c -> hypot(c[0] - tx, c[1] - ty) }
+            val px = src?.get(0) ?: zapX; val py = src?.get(1) ?: zapY
+            val a = when {
+                ease > 0f -> (230 * (1f - ease)).toInt()
+                since < 120f * zapHop / 140f -> 255
+                else -> if ((frame + i) % 4 == 0L) 120 else 210
+            }
+            if (a > 8) bolt(canvas, px, py, tx, ty, frame * 7919 + i, (if (since < 120f * zapHop / 140f) 3.6f else 2.4f) * d, a)
+            centers += floatArrayOf(tx, ty)
+        }
+        // Lóe sáng ở miệng lúc nuốt.
+        if (ease > 0f) {
+            zapFill.color = Color.parseColor("#BFF4FF"); zapFill.alpha = (200 * sin(Math.PI * ease).toFloat()).toInt().coerceAtLeast(0)
+            canvas.drawCircle(zapX, zapY, (18 + 30 * ease) * d, zapFill)
+        }
+        if (el < zapMs) { postInvalidateOnAnimation(); return true }
+        zapItems = emptyList()
+        val cb = zapDone; zapDone = null
+        invalidate(); cb?.invoke()
+        return true
     }
 
     // ---- Vệt lưới của Ông Ba khi đang kéo vẽ vòng ----
@@ -488,6 +634,7 @@ class HighlightView(context: Context) : View(context) {
         drawDismiss(canvas)
 
         drawNetTrail(canvas)
+        drawZap(canvas)
         val from = flyFrom ?: return
         val p = ((SystemClock.uptimeMillis() - flyStart) / flyMsCur).coerceIn(0f, 1f)
         when (flyStyle) {

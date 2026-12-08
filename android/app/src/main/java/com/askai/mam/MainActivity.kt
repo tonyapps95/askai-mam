@@ -575,7 +575,7 @@ class MainActivity : Activity() {
             charCard.addView(pill("🔓 Mở khoá ${cur.name} · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
                 st?.buy(this, one) ?: toast("Đang kết nối Google Play…")
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(12) })
-            charCard.addView(text("Mua một lần, dùng mãi: hố đen hút sạch cả màn hình, có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
+            charCard.addView(text("Mua một lần, dùng mãi: " + (if (cur.style == Hero.Style.ZAP) "sét giật dây chuyền gom nhiều món một lượt" else "hố đen hút sạch cả màn hình") + ", có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
         }
 
         // Lưới 3 cột: 5 nhân vật + Xưởng tự tạo.
@@ -637,6 +637,7 @@ class MainActivity : Activity() {
             Hero.Style.NET -> "Kéo ông đi một vòng quanh thứ muốn lấy rồi về gần chỗ bắt đầu: lưới tự quăng xuống quây cả vùng."
             Hero.Style.HUG -> "Thả bé lên bài viết hoặc chuỗi tin nhắn: bé ôm trọn cả cụm."
             Hero.Style.GRAVITY -> "Thả Hắc Tinh ở giữa màn hình: hút sạch cả màn hình. Thả sát mép để huỷ."
+            Hero.Style.ZAP -> "Thả Lôi Cầu lên một tin nhắn hay tấm hình: sét giật lan sang các món ngay trên và dưới (tối đa 5 món)."
         }
         charCard.addView(text("Cách dùng: $how", 13f, color = t.muted), lp(top = 12))
         if (Avatar.get(this) != null && !cur.isCustom) charCard.addView(text("Bạn đang dùng hình riêng nên trang phục bị ẩn, nhưng cách gom vẫn theo nhân vật đã chọn.", 12.5f, color = t.muted), lp(top = 6))
@@ -648,7 +649,7 @@ class MainActivity : Activity() {
 
         val foot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         foot.addView(text(when (st?.state) {
-            Store.State.READY -> "Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Hắc Tinh mua một lần, dùng mãi."
+            Store.State.READY -> "Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Nhân vật hiệu ứng mua một lần, dùng mãi."
             Store.State.UNAVAILABLE -> "Mua nhân vật cần cài Măm từ Google Play."
             else -> "Đang kết nối Google Play…"
         }, 12f, color = t.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

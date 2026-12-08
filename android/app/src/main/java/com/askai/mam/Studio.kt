@@ -26,9 +26,10 @@ object Studio {
         Hero.Style.NET to "🎣 Lưới",
         Hero.Style.HUG to "🤗 Ôm",
         Hero.Style.GRAVITY to "🌀 Hố đen",
+        Hero.Style.ZAP to "⚡ Sét",
     )
     val HATS = listOf("" to "Không", "crown" to "👑 Vương miện", "nonla" to "🎋 Nón lá", "wizard" to "🧙 Mũ phù thuỷ",
-        "bun" to "👵 Tóc búi", "pigtails" to "🎀 Bím tóc")
+        "bun" to "👵 Tóc búi", "pigtails" to "🎀 Bím tóc", "cloud" to "⛈️ Mây giông")
     val FACES = listOf("" to "Không", "glasses" to "👓 Kính tròn", "sunglasses" to "🕶️ Kính râm", "beard" to "🧔 Râu bạc", "glow" to "✨ Mắt phát sáng")
     val EYES = listOf("" to "● Tròn xoe", "smile" to "^^ Cười tít", "star" to "⭐ Long lanh", "heart" to "💗 Mắt tim")
     val EMOJIS = listOf("🎨", "🐱", "🐶", "👩", "👨", "👧", "👦", "👵", "👴", "🦸", "🐼", "🐰", "🤖", "👻", "🐉")
@@ -39,6 +40,7 @@ object Studio {
         Hero.Style.NET -> "Vẽ vòng quây lưới"
         Hero.Style.HUG -> "Ôm trọn cả bài"
         Hero.Style.GRAVITY -> "Hố đen hút cả màn hình"
+        Hero.Style.ZAP -> "Sét giật dây chuyền"
     }
 
     /** Thiết kế đã lưu (hoặc mẫu gợi ý nếu chưa thiết kế lần nào). */

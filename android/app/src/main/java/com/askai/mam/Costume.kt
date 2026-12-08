@@ -38,6 +38,14 @@ object Costume {
                 cv.drawCircle(cx, cy, r * 1.25f, fill); fill.shader = null
                 orb(cv, cx, cy, r, t, d, behind = true, fast = busy)
             }
+            Hero.Style.ZAP -> {
+                // Quầng điện xanh sau lưng, chớp mạnh hơn khi đang giật.
+                val pulse = if (busy) 0.75f + 0.25f * abs(sin(t * 23f)) else 0.55f + 0.15f * sin(t * 3f)
+                val a = (0x88 * pulse).toInt()
+                fill.shader = RadialGradient(cx, cy, r * 1.3f, intArrayOf((a shl 24) or 0x5FD8FF, ((a / 3) shl 24) or 0x5FD8FF, 0x00000000),
+                    floatArrayOf(0.55f, 0.82f, 1f), Shader.TileMode.CLAMP)
+                cv.drawCircle(cx, cy, r * 1.3f, fill); fill.shader = null
+            }
             else -> {}
         }
         if (look.hat == "pigtails") {
@@ -111,6 +119,7 @@ object Costume {
                 }
             }
             Hero.Style.GRAVITY -> orb(cv, cx, cy, r, t, d, behind = false, fast = mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
+            Hero.Style.ZAP -> sparks(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             else -> {}
         }
         when (look.hat) {
@@ -169,6 +178,28 @@ object Costume {
                 for (k in floatArrayOf(-1f, 0f, 1f)) cv.drawCircle(cx + k * w * (if (k == 0f) 0f else 1f), by - h * (if (k == 0f) 1.15f else 0.85f), r * 0.06f, fill)
                 cv.restore()
             }
+            "cloud" -> {
+                // Đám mây giông nhỏ lơ lửng trên đầu, thỉnh thoảng nhá một tia sét.
+                val bob = r * 0.05f * sin(t * 2.2f)
+                val cyc = cy - r * 1.12f + bob
+                fill.color = c("#5B6B86")
+                for ((dx, dy, rr) in listOf(Triple(-0.42f, 0.06f, 0.26f), Triple(0f, -0.08f, 0.36f), Triple(0.42f, 0.05f, 0.27f), Triple(-0.2f, 0.12f, 0.24f), Triple(0.2f, 0.12f, 0.24f)))
+                    cv.drawCircle(cx + dx * r, cyc + dy * r, rr * r, fill)
+                fill.color = c("#8494B0")
+                cv.drawCircle(cx - r * 0.1f, cyc - r * 0.16f, r * 0.2f, fill)
+                cv.drawCircle(cx + r * 0.28f, cyc - r * 0.02f, r * 0.14f, fill)
+                // Tia sét nhá lên mỗi ~1.6 giây (và liên tục khi đang giật).
+                val flash = (t % 1.6f) < 0.18f || mood == MamView.Mood.HUNGRY
+                if (flash) {
+                    fill.color = c("#FFE14D")
+                    path.reset()
+                    val bx = cx + r * 0.1f; val by = cyc + r * 0.3f
+                    path.moveTo(bx, by); path.lineTo(bx - r * 0.14f, by + r * 0.2f); path.lineTo(bx - r * 0.02f, by + r * 0.2f)
+                    path.lineTo(bx - r * 0.12f, by + r * 0.42f); path.lineTo(bx + r * 0.12f, by + r * 0.14f); path.lineTo(bx, by + r * 0.14f)
+                    path.lineTo(bx + r * 0.08f, by); path.close()
+                    cv.drawPath(path, fill)
+                }
+            }
             "wizard" -> {
                 // Mũ phù thuỷ tím, chóp gập, sao vàng.
                 val brimY = cy - r * 0.62f
@@ -188,6 +219,28 @@ object Costume {
                 fill.color = c("#FFD84D"); star(cv, cx + r * 0.05f, cy - r * 0.98f, r * 0.13f, t)
             }
         }
+    }
+
+    /** Lôi Cầu: vài tia điện nhỏ lách tách quanh thân (nhiều và nhanh hơn khi đang giật). */
+    private fun sparks(cv: Canvas, cx: Float, cy: Float, r: Float, t: Float, busy: Boolean) {
+        val n = if (busy) 5 else 3
+        val frame = (t * (if (busy) 18f else 7f)).toInt()
+        for (k in 0 until n) {
+            val rnd = java.util.Random((frame * 31 + k * 977).toLong())
+            if (!busy && rnd.nextFloat() < 0.45f) continue
+            val a = rnd.nextFloat() * 2 * Math.PI.toFloat()
+            val r0 = r * 0.98f; val r1 = r * (1.22f + 0.15f * rnd.nextFloat())
+            path.reset()
+            path.moveTo(cx + r0 * cos(a), cy + r0 * sin(a))
+            for (s in 1..3) {
+                val rr = r0 + (r1 - r0) * s / 3f
+                val aa = a + (rnd.nextFloat() - 0.5f) * 0.35f
+                path.lineTo(cx + rr * cos(aa), cy + rr * sin(aa))
+            }
+            line.color = c("#2FA8FF"); line.strokeWidth = r * 0.08f; line.alpha = 150; cv.drawPath(path, line)
+            line.color = c("#FFE14D"); line.strokeWidth = r * 0.035f; line.alpha = 255; cv.drawPath(path, line)
+        }
+        line.alpha = 255
     }
 
     /** Màu tay (tay ôm) theo màu thân, đặt trước khi gọi front(). */

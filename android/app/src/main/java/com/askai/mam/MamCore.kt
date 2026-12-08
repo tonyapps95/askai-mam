@@ -199,6 +199,9 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         return Pair(loc[0] + mam.width / 2, loc[1] + mam.height / 2)
     }
 
+    /** Các món đã ăn trong lần kéo hiện tại (để không ăn lại; sét của Lôi Cầu cũng ghi vào đây). */
+    private val eatenBounds = mutableListOf<Rect>()
+
     private inner class DragHandler : android.view.View.OnTouchListener {
         private val slop = ViewConfiguration.get(ctx).scaledTouchSlop
         private var downX = 0f; private var downY = 0f
@@ -209,7 +212,6 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         private var panelWasOpen = false
         /** Số món ăn được trong lần kéo này (giữ Măm trên món ~1 giây là ăn, không cần thả tay). */
         private var ateThisDrag = 0
-        private val eatenBounds = mutableListOf<Rect>()
         private var dwellBounds: Rect? = null
         private var dwellStart = 0L
         /** Chỗ ngón tay lúc bắt đầu giữ: lướt qua (dù chậm) thì không tính là giữ. */
@@ -466,6 +468,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         mam.mood = MamView.Mood.HUNGRY
 
         val style = hero().style
+        if (style == Hero.Style.ZAP) { pendingEats--; eatZap(t, mouthX, my.toFloat()); return }
         val (toX, toY) = if (style == Hero.Style.GRAVITY) mx.toFloat() to my.toFloat() else mouthX to my.toFloat()
         if (!t.isImage && !t.text.isNullOrBlank()) {
             lastTextBounds = Rect(t.bounds)
@@ -483,12 +486,80 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
 
     private fun hero() = Store.currentHero(ctx)
 
+    // ------------------------------------------------------------------ Lôi Cầu: sét giật dây chuyền
+
+    /** Từ món đầu, dò các món kề ngay trên và dưới (bong bóng chat, bài viết, hình), tối đa 5 món. */
+    private fun zapChain(first: Target): List<Target> {
+        val s = screen()
+        val list = mutableListOf(first)
+        val maxArea = 0.35f * s.width() * s.height()
+        fun overlaps(a: Rect, b: Rect): Boolean {
+            val i = Rect(); if (!i.setIntersect(a, b)) return false
+            val small = minOf(a.width() * a.height(), b.width() * b.height()).coerceAtLeast(1)
+            return i.width() * i.height() > 0.3f * small
+        }
+        fun usable(t: Target?) = t != null && t.bounds.width() * t.bounds.height() < maxArea &&
+            list.none { overlaps(it.bounds, t.bounds) } && eatenBounds.none { overlaps(it, t.bounds) }
+        val xs = { r: Rect -> listOf(r.centerX(), s.width() / 4, s.width() / 2, s.width() * 3 / 4) }
+        val cur = arrayOf(first.bounds, first.bounds)            // [lên, xuống]
+        val open = booleanArrayOf(true, true)
+        var turn = 0
+        while (list.size < 5 && (open[0] || open[1])) {
+            val dir = turn % 2; turn++
+            if (!open[dir]) continue
+            val from = cur[dir]
+            var found: Target? = null
+            var gap = 6 * d
+            while (found == null && gap <= 90 * d) {
+                val y = (if (dir == 0) from.top - gap else from.bottom + gap).toInt()
+                if (y < s.top + 28 * d || y > s.bottom - 56 * d) break
+                for (x in xs(from)) { val t = host.find(x, y); if (usable(t)) { found = t; break } }
+                gap += 14 * d
+            }
+            if (found == null) open[dir] = false else { list += found; cur[dir] = found.bounds }
+        }
+        return list
+    }
+
+    private fun eatZap(first: Target, toX: Float, toY: Float) {
+        val chain = zapChain(first)
+        chain.forEach { b -> if (eatenBounds.none { it == b.bounds }) eatenBounds += Rect(b.bounds) }
+        pendingEats += chain.size
+        highlight?.target = null
+        mam.mood = MamView.Mood.HUNGRY
+        val (mx, my) = mamCenter()
+        val got = ArrayList<Triple<Rect, Bitmap?, Eaten>>()
+        var lastErr: String? = null
+        fun next(i: Int) {
+            if (i < chain.size) {
+                val t = chain[i]
+                if (!t.isImage && !t.text.isNullOrBlank()) {
+                    lastTextBounds = Rect(t.bounds)
+                    got += Triple(Rect(t.bounds), null, Eaten.Text(t.text)); next(i + 1); return
+                }
+                host.capture(t, mx, my) { crop, bounds, err ->
+                    if (crop != null) got += Triple(bounds, crop, Eaten.Image(crop)) else lastErr = err
+                    next(i + 1)
+                }
+                return
+            }
+            val missed = chain.size - got.size
+            if (got.isEmpty()) { pendingEats -= chain.size - 1; failEat(lastErr ?: "Không cắt được ảnh 😕"); return }
+            pendingEats -= missed
+            playEatSound(Hero.Style.ZAP)
+            haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
+            highlight?.zap(got.map { it.first to it.second }, toX, toY) { got.forEach { swallow(it.third) } }
+        }
+        next(0)
+    }
+
     private fun playEatSound(style: Hero.Style) = Sfx.play(ctx, when (style) {
         Hero.Style.CHOMP -> Sfx.Kind.CHOMP
         Hero.Style.SWAT -> Sfx.Kind.SWAT
         Hero.Style.NET -> Sfx.Kind.NET_CATCH
         Hero.Style.HUG -> Sfx.Kind.HUG
         Hero.Style.GRAVITY -> Sfx.Kind.GRAVITY
+        Hero.Style.ZAP -> Sfx.Kind.ZAP
     })
 
     /** Ẩn Măm và bảng (để không lọt vào ảnh chụp màn hình). */

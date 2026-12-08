@@ -37,6 +37,7 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 | 1.3 | **Xưởng tự tạo nhân vật** (`StudioActivity`, `Studio.kt`): tự đặt tên, biểu tượng, cách gom (đớp/vợt/lưới/ôm/hố đen), thân vẽ 8 màu hoặc ảnh riêng (người thân, thú cưng – dùng chung trình tách nền của Hình Măm), mũ/tóc (vương miện, nón lá, mũ phù thuỷ, tóc búi, bím tóc), phụ kiện mặt (kính, kính râm, râu, mắt sáng), mắt (tròn, cười, sao, tim), 3 câu thoại; nút Ngẫu nhiên; xem thử miễn phí, dùng cần mua gói `studio` (49.000 ₫). Trang phục tách thành từng món (`Hero.Look`), nhân vật có sẵn cũng ghép từ các món này |
 | 1.1 | **Nhân vật & cách gom** (bước 1 của kế hoạch kiếm tiền): Bà Tư cầm vợt (vợt nhanh), Ông Ba quăng lưới (vẽ vòng), Bé Mũm (ôm cả cụm), Hắc Tinh (hố đen hút cả màn hình, nhân vật gốc – không dùng nhân vật có bản quyền như Pain/Naruto), âm thanh tự tổng hợp |
 | 1.5.2–1.5.3 | **Giá mới, gọn**: mọi nhân vật miễn phí trừ Hắc Tinh (`hero_gravity` 19.000 ₫); Xưởng trọn gói kể cả câu thoại (`studio` 49.000 ₫); bỏ nút "Mua cả bộ" (`hero_all` cũ vẫn mở Hắc Tinh). `Store.isPaid`. **Sửa lỗi Xưởng**: ảnh của nhân vật tự tạo lưu ngăn riêng (`StudioPhoto`, `PhotoSlot` trong `Avatar.kt`, `EXTRA_STUDIO` cho `AvatarActivity`), không còn đổi theo "Hình của Măm" và các nhân vật khác |
+| 1.6 | **⚡ Lôi Cầu** (`Hero.ZAP`, `Style.ZAP`, `hero_zap` 19.000 ₫): nhân vật điện tự sáng tạo (không dùng Pikachu – có bản quyền), thân màu "storm", mũ mây giông `cloud`, tia điện lách tách (`Costume.sparks`). Kỹ năng **sét giật dây chuyền**: thả lên 1 món → `MamCore.zapChain` dò thêm món kề trên/dưới (tối đa 5) → `HighlightView.zap` (sét gấp khúc nhảy từ món gần nhất, điện quanh mép, kéo cả chuỗi về miệng; theo tỉ lệ hoạt ảnh của máy) + `Sfx.Kind.ZAP`. `eatenBounds` chuyển ra ngoài DragHandler. Xưởng có thêm cách gom ⚡ Sét và mũ ⛈️ Mây giông |
 | 1.0.1 | Sửa: bài Facebook (chữ trên nền trơn) chỉ ăn được từng chữ → giờ ăn **cả bài**, nhãn "Cả bài", không lan qua dải phân cách giữa 2 bài |
 
 ## Kiến trúc (app/src/main/java/com/askai/mam/)
@@ -57,13 +58,13 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 - Kotlin, giao diện viết bằng code (không XML layout). minSdk 30, target 35, AGP 8.13.2, Kotlin 2.2.21.
 - Build APK tự cài: `gradle assembleFullRelease` → `app/build/outputs/apk/full/release/app-full-release.apk` → copy thành `AskAI-Mam.apk`.
 - Build cho Google Play: `gradle bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab` → copy thành `AskAI-Mam-play.aab`. Ký bằng `askai-mam-upload.jks` + `keystore.properties` (BÍ MẬT, không đưa vào zip mã nguồn / GitHub; anh giữ bản riêng).
-- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 24 / 1.5.3).
+- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 25 / 1.6).
 - Thử `RegionFinder` nhanh không cần điện thoại: bọc lớp `Bitmap`/`Rect` giả trên JVM rồi chạy với ảnh chụp màn hình anh gửi.
 
 ## Kế hoạch kiếm tiền (đã chốt với anh)
 
 1. Nhân vật + cách gom riêng (xong ở 1.1).
-2. Google Play Billing (từ 1.5.2): chỉ bán Hắc Tinh `hero_gravity` 19k; các nhân vật khác miễn phí (anh cần tạo app + sản phẩm trên Play Console).
+2. Google Play Billing (từ 1.5.2): bán nhân vật hiệu ứng: Hắc Tinh `hero_gravity` 19k, Lôi Cầu `hero_zap` 19k (từ 1.6); các nhân vật khác miễn phí (anh cần tạo app + sản phẩm trên Play Console).
 2b. Xưởng tự tạo nhân vật trọn gói kể cả câu thoại: `studio` 49k.
 3. Măm Pro (39k/tháng, 299k/năm): AI trả lời sẵn qua máy chủ riêng (không cần key), tất cả nhân vật, xưởng tự tạo nhân vật.
 - Chỉ dùng nhân vật tự sáng tạo; không làm lại nhân vật/thương hiệu có bản quyền.

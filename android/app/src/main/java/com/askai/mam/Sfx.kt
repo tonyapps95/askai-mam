@@ -15,7 +15,7 @@ import kotlin.math.sin
  * Mỗi âm được tạo một lần rồi giữ lại để phát tức thì.
  */
 object Sfx {
-    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY }
+    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP }
 
     private const val RATE = 22050
     private val cache = HashMap<Kind, ShortArray>()
@@ -124,6 +124,29 @@ object Sfx {
                     b.a[i] += 0.55f * exp(-3f * p) * sin(ph).toFloat()
                 }
                 sweep(b, 0.42f, 0.16f, 160f, 120f, 0.6f, decay(5f))              // "ụm"
+            }
+            Kind.ZAP -> {
+                b = Buf(1.25f)
+                // 1. Sét đánh xuống: tiếng "XẸT" chói + nổ giòn.
+                noise(b, 0f, 0.12f, 0.95f, 0.7f, 1.0f, decay(9f))
+                sweep(b, 0f, 0.18f, 1800f, 300f, 0.5f, decay(8f))
+                // 2. Giật lan dây chuyền: từng tiếng "rẹt" ngắn, ù điện 100 Hz rè rè ở dưới.
+                for (k in 0..3) {
+                    val at = 0.16f + k * 0.13f
+                    noise(b, at, 0.08f, 0.9f, 0.6f, 0.75f, decay(10f))
+                    sweep(b, at, 0.07f, 2400f - k * 250f, 900f, 0.28f, decay(9f))
+                }
+                val h0 = b.idx(0.1f); val h1 = b.idx(0.95f)
+                for (i in h0 until h1) {
+                    val p = (i - h0).toFloat() / (h1 - h0)
+                    val ph = 2 * PI * 100 * b.sec(i)
+                    val sq = if (sin(ph) >= 0) 1f else -1f        // sóng vuông: tiếng điện rè
+                    val flick = if (rnd.nextFloat() < 0.85f) 1f else 0.3f
+                    b.a[i] += 0.16f * sin(PI * p).toFloat() * flick * (sq * 0.6f + 0.4f * sin(3 * ph).toFloat())
+                }
+                // 3. Kéo hết về: "vút" lên cao rồi "tách".
+                sweep(b, 0.9f, 0.22f, 500f, 2600f, 0.35f, bell)
+                noise(b, 1.1f, 0.08f, 0.9f, 0.5f, 0.6f, decay(10f))
             }
             Kind.GRAVITY -> {
                 b = Buf(1.75f)

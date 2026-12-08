@@ -31,8 +31,24 @@ object Demo {
         preview.mood = MamView.Mood.HUNGRY
         Sfx.play(activity, when (h.style) {
             Hero.Style.CHOMP -> Sfx.Kind.CHOMP; Hero.Style.SWAT -> Sfx.Kind.SWAT; Hero.Style.NET -> Sfx.Kind.NET_CATCH
-            Hero.Style.HUG -> Sfx.Kind.HUG; Hero.Style.GRAVITY -> Sfx.Kind.GRAVITY
+            Hero.Style.HUG -> Sfx.Kind.HUG; Hero.Style.GRAVITY -> Sfx.Kind.GRAVITY; Hero.Style.ZAP -> Sfx.Kind.ZAP
         })
+        val finish = {
+            preview.mood = MamView.Mood.CHOMP
+            hv.burst(toX, toY, h.shout)
+            hv.postDelayed({ decor.removeView(hv); preview.mood = before; running = false }, 1200)
+        }
+        if (h.style == Hero.Style.ZAP) {
+            // Lôi Cầu: chia vùng xem thử thành 3 món chồng nhau để thấy sét giật lan.
+            val parts = (0 until 3).map { k ->
+                val hh = from.height() / 3
+                Rect(from.left, from.top + k * hh + (4 * activity.resources.displayMetrics.density).toInt(), from.right, from.top + (k + 1) * hh)
+            }.filter { it.height() > 4 }
+            val items = parts.map { r -> r to Bitmap.createBitmap(shot, r.left, r.top, r.width(), r.height()) }
+            val ordered = if (items.size > 1) listOf(items[1]) + items.filterIndexed { i, _ -> i != 1 } else items
+            hv.post { hv.zap(ordered, toX, toY) { finish() } }
+            return
+        }
         hv.post {
             hv.fly(from, crop, toX, toY, h.style) {
                 preview.mood = MamView.Mood.CHOMP

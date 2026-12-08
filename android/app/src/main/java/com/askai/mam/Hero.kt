@@ -22,7 +22,7 @@ data class Hero(
     /**
      * Bộ trang phục ghép từ từng món (Xưởng nhân vật dùng lại đúng các món của nhân vật có sẵn).
      * @param tool dụng cụ gom hiện trên người (vợt, lưới, tay ôm, hố đen); null = không cầm gì.
-     * @param hat mũ/tóc: "", bun, nonla, pigtails, crown, wizard.
+     * @param hat mũ/tóc: "", bun, nonla, pigtails, crown, wizard, cloud (mây giông).
      * @param face mặt: "", glasses, beard, sunglasses, glow.
      * @param body bảng màu thân (xem [BODIES]).
      * @param eyes kiểu mắt: "" (tròn), smile, star, heart.
@@ -39,7 +39,7 @@ data class Hero(
     ) {
         val isPlain get() = tool == null && hat == "" && face == "" && body == "coral" && eyes == ""
         /** Có vật cao trên đầu: thu nhỏ thân để chừa chỗ. */
-        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown"
+        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud"
     }
 
     class Body(val id: String, val label: String, val light: String, val dark: String)
@@ -55,6 +55,8 @@ data class Hero(
         HUG,
         /** Hắc Tinh: thả xuống là hố đen hút sạch cả màn hình. */
         GRAVITY,
+        /** Lôi Cầu: thả lên một món, sét giật lan dây chuyền sang các món kề bên rồi kéo hết về. */
+        ZAP,
     }
 
     companion object {
@@ -63,6 +65,7 @@ data class Hero(
         const val GRANDPA = "grandpa"
         const val CHUBBY = "chubby"
         const val GRAVITY = "gravity"
+        const val ZAP = "zap"
         /** Nhân vật tự tạo trong Xưởng. */
         const val CUSTOM = "custom"
 
@@ -75,6 +78,7 @@ data class Hero(
             Body("sky", "Trời", "#A9D8FF", "#2F78D6"),
             Body("lemon", "Chanh", "#FFE58F", "#E0A214"),
             Body("night", "Đêm", "#7C8194", "#22242E"),
+            Body("storm", "Bão điện", "#8FE9FF", "#1F5FD0"),
         )
         fun body(id: String) = BODIES.firstOrNull { it.id == id } ?: BODIES.first()
 
@@ -98,6 +102,10 @@ data class Hero(
                 "Thả xuống chỗ nào cũng được: Hắc Tinh mở hố đen, đẩy rung cả màn hình rồi hút sạch mọi thứ đang hiện vào bụng.",
                 Style.GRAVITY, listOf("Vạn vật quy về!", "Hút!", "Không gì thoát được!"),
                 Look(tool = Style.GRAVITY, face = "glow", body = "purple")),
+            Hero(ZAP, "⚡", "Lôi Cầu", "Sét giật dây chuyền",
+                "Thả lên một tin nhắn hay một tấm hình: sét đánh xuống rồi giật lan sang các món kề trên dưới, kéo cả chuỗi (tối đa 5 món) về một lượt.",
+                Style.ZAP, listOf("Rẹt rẹt!", "Sét đánh!", "Giật tê tê!"),
+                Look(tool = Style.ZAP, hat = "cloud", body = "storm")),
         )
 
         fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL.first()
