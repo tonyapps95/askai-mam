@@ -50,6 +50,8 @@ class MainActivity : Activity() {
         prefs = Prefs(this)
         t = MamTheme(this)
         CrashLog.install(this)
+        // Lần đầu mở app: hướng dẫn 3 bước trước.
+        if (OnboardingActivity.needed(prefs)) { OnboardingActivity.start(this); finish(); return }
         store = Store.Session(this, storeListener).also { it.start() }
         window.statusBarColor = t.bg
         window.navigationBarColor = t.bg
@@ -138,6 +140,15 @@ class MainActivity : Activity() {
             c.addView(text(s, 12.5f, bold = true, color = deep), lp(top = 4))
             tipRow.addView(c, LinearLayout.LayoutParams(dp(132), dp(108)).apply { rightMargin = dp(10) })
         }
+        tipRow.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = t.pressable(t.gradient(22, t.coral, t.pink))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            addView(text("🎓", 20f))
+            addView(text("Xem lại hướng dẫn kéo thử Măm ›", 12.5f, bold = true, color = t.onCoral), lp(top = 4))
+            setOnClickListener { OnboardingActivity.start(this@MainActivity) }
+            MamTheme.squishy(this)
+        }, LinearLayout.LayoutParams(dp(132), dp(108)))
         col.addView(android.widget.HorizontalScrollView(this).apply {
             addView(tipRow); isHorizontalScrollBarEnabled = false; clipToPadding = false
         }, lp(top = 4))
