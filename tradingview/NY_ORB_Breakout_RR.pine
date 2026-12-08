@@ -21,7 +21,7 @@ float  rrInput     = input.float(1.0, "Risk : Reward (1 : x)", minval = 0.1, ste
 bool   allowLong   = input.bool(true, "Cho phép Buy", group = G_TRADE, inline = "dir")
 bool   allowShort  = input.bool(true, "Cho phép Sell", group = G_TRADE, inline = "dir")
 bool   closeAtEnd  = input.bool(true, "Đóng lệnh khi hết session NY", group = G_TRADE)
-string entryMode   = input.string("Limit tại thanh H/L", "Kiểu entry", options = ["Limit tại thanh H/L", "Market khi nến đóng"], group = G_TRADE,
+string entryMode   = input.string("Market khi nến đóng", "Kiểu entry", options = ["Market khi nến đóng", "Limit tại thanh H/L"], group = G_TRADE,
      tooltip = "TP/SL luôn tính theo ORB: Buy: Entry = H, SL = L, TP = H + (H - L) x RR. Sell: Entry = L, SL = H, TP = L - (H - L) x RR.\n\nLimit tại thanh H/L: sau khi nến đóng ngoài vùng, đặt lệnh limit tại H (Buy) / L (Sell), chờ giá retest về. Nếu giá chạy tới TP trước khi khớp thì huỷ lệnh.\n\nNến breakout đóng vượt quá TP thì bỏ qua lệnh (cả 2 kiểu).\nMarket khi nến đóng: vào ngay tại giá đóng nến breakout, TP/SL vẫn giữ theo mức ORB ở trên (RR thực tế sẽ thấp hơn).")
 
 string G_VIS = "Hiển thị"
@@ -98,7 +98,8 @@ var float pendTP    = na
 
 placeTrade(bool isLong) =>
     float range_ = orbH - orbL
-    float entry  = isLong ? orbH : orbL
+    // Market: entry = giá đóng của nến breakout; Limit: entry = thanh H/L
+    float entry  = useLimit ? (isLong ? orbH : orbL) : close
     float sl     = isLong ? orbL : orbH
     float tp     = isLong ? orbH + range_ * rrInput : orbL - range_ * rrInput
     string id    = isLong ? "Buy" : "Sell"
