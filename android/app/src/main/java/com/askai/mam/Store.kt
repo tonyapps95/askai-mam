@@ -20,8 +20,8 @@ import com.android.billingclient.api.QueryPurchasesParams
  * Cửa hàng nhân vật (Google Play Billing, mua một lần, dùng mãi).
  *
  * Sản phẩm cần tạo trong Play Console → Kiếm tiền → Sản phẩm trong ứng dụng, đúng các mã:
- *   hero_gravity  (9.000 ₫)  – Hắc Tinh và hiệu ứng hố đen hút cả màn hình
- *   studio        (99.000 ₫) – Xưởng: tự tạo nhân vật đầy đủ (ảnh riêng, trang phục, câu thoại, mọi cách gom kể cả hố đen)
+ *   hero_gravity  (19.000 ₫) – Hắc Tinh và hiệu ứng hố đen hút cả màn hình
+ *   studio        (49.000 ₫) – Xưởng: tự tạo nhân vật đầy đủ (ảnh riêng, trang phục, câu thoại, mọi cách gom kể cả hố đen)
  * Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí (từ 1.5.2). Mã cũ hero_all / hero_granny… không bán nữa,
  * nhưng ai đã mua hero_all vẫn giữ Hắc Tinh.
  *
@@ -41,7 +41,7 @@ object Store {
     val PRODUCTS: List<String> get() = listOf(GRAVITY, STUDIO)
 
     /** Giá gợi ý khi chưa lấy được giá thật từ Google Play. */
-    fun fallbackPrice(product: String) = when (product) { STUDIO -> "99.000 ₫"; else -> "9.000 ₫" }
+    fun fallbackPrice(product: String) = when (product) { STUDIO -> "49.000 ₫"; else -> "19.000 ₫" }
 
     private const val KEY = "owned_products"
     @Volatile private var cache: Set<String>? = null

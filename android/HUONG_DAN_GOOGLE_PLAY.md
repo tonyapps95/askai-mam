@@ -26,8 +26,8 @@ Play Console → **Kiếm tiền → Sản phẩm → Sản phẩm trong ứng d
 
 | Mã sản phẩm (Product ID) | Tên hiển thị | Giá gợi ý |
 |---|---|---|
-| `hero_gravity` | Hắc Tinh + hiệu ứng hố đen hút cả màn hình | 9.000 ₫ |
-| `studio` | Xưởng tự tạo nhân vật trọn gói (ảnh riêng, trang phục, câu thoại, mọi cách gom) | 99.000 ₫ |
+| `hero_gravity` | Hắc Tinh + hiệu ứng hố đen hút cả màn hình | 19.000 ₫ |
+| `studio` | Xưởng tự tạo nhân vật trọn gói (ảnh riêng, trang phục, câu thoại, mọi cách gom) | 49.000 ₫ |
 
 Từ bản 1.5.2: Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Không cần tạo `hero_granny`, `hero_grandpa`, `hero_chubby`, `hero_all` nữa
 (nếu đã tạo thì đặt "Không hoạt động"; ai lỡ mua `hero_all` vẫn giữ Hắc Tinh).
