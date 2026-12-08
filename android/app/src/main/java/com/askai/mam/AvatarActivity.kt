@@ -51,6 +51,8 @@ class AvatarActivity : Activity() {
     private lateinit var busy: LinearLayout
     private lateinit var busyText: TextView
     private lateinit var cutChip: TextView
+    /** Ngăn ảnh để lưu: "Hình của Măm" hay ảnh của nhân vật tự tạo. */
+    private val slot: PhotoSlot get() = if (intent.getBooleanExtra(EXTRA_STUDIO, false)) StudioPhoto else Avatar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -163,7 +165,7 @@ class AvatarActivity : Activity() {
     }
 
     private fun saveCircle(crop: Bitmap) {
-        Avatar.save(this, crop)
+        slot.save(this, crop)
         if (prefs.avatarStyle == Prefs.STYLE_JAW) prefs.avatarStyle = Prefs.STYLE_WHOLE
         Toast.makeText(this, "Măm đã đổi hình ✓", Toast.LENGTH_SHORT).show()
         setResult(RESULT_OK); finish()
@@ -206,7 +208,7 @@ class AvatarActivity : Activity() {
         bar.addView(button("Quay lại", filled = false, dark = false) { showCropStep(); hint.text = "Kéo/chụm 2 ngón để chỉnh lại khung" },
             LinearLayout.LayoutParams(0, t.dp(50), 1f).apply { rightMargin = t.dp(12) })
         bar.addView(button("Xong", filled = true) {
-            Avatar.saveRig(this, sticker, editor.mx, editor.my, editor.mw)
+            slot.saveRig(this, sticker, editor.mx, editor.my, editor.mw)
             prefs.avatarStyle = Prefs.STYLE_JAW
             Toast.makeText(this, "Măm đã đổi hình ✓", Toast.LENGTH_SHORT).show()
             setResult(RESULT_OK); finish()
@@ -418,3 +420,5 @@ class AvatarActivity : Activity() {
         }
     }
 }
+
+const val EXTRA_STUDIO = "studio"

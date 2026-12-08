@@ -569,20 +569,13 @@ class MainActivity : Activity() {
         top.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         charCard.addView(top)
 
-        // Chưa mua: nút mua lẻ + mua cả bộ.
+        // Chưa mua (chỉ Hắc Tinh phải mua): nút mở khoá.
         if (!curOwned && !cur.isCustom) {
-            val buyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             val one = Store.productOf(cur.id)
-            buyRow.addView(pill("Mua nhân vật này · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
+            charCard.addView(pill("🔓 Mở khoá ${cur.name} · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
                 st?.buy(this, one) ?: toast("Đang kết nối Google Play…")
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
-            charCard.addView(buyRow, lp(top = 12))
-        }
-        if (Hero.ALL.any { !Store.owns(this, it.id) }) {
-            val all = Store.ALL
-            charCard.addView(pill("🎁 Mua cả bộ 4 nhân vật · ${st?.price(all) ?: Store.fallbackPrice(all)}", filled = curOwned) {
-                st?.buy(this, all) ?: toast("Đang kết nối Google Play…")
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(8) })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(12) })
+            charCard.addView(text("Mua một lần, dùng mãi: hố đen hút sạch cả màn hình, có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
         }
 
         // Lưới 3 cột: 5 nhân vật + Xưởng tự tạo.
@@ -614,7 +607,7 @@ class MainActivity : Activity() {
                         on -> "✓ Đang dùng"
                         studio -> if (owned) "Sửa ›" else "🎨 Thiết kế ›"
                         !owned -> "🔒 " + (st?.price(Store.productOf(id)) ?: Store.fallbackPrice(Store.productOf(id)))
-                        id == Hero.MAM -> "Miễn phí"
+                        !Store.isPaid(id) -> "Miễn phí"
                         else -> "Đã mua"
                     }
                     addView(text(status, 11.5f, bold = !owned || on || studio, color = when { on -> 0xE6FFFFFF.toInt(); !owned || studio -> t.coral; else -> t.muted }).apply {
@@ -655,7 +648,7 @@ class MainActivity : Activity() {
 
         val foot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         foot.addView(text(when (st?.state) {
-            Store.State.READY -> "Mua một lần, dùng mãi. Thanh toán qua Google Play."
+            Store.State.READY -> "Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Hắc Tinh mua một lần, dùng mãi."
             Store.State.UNAVAILABLE -> "Mua nhân vật cần cài Măm từ Google Play."
             else -> "Đang kết nối Google Play…"
         }, 12f, color = t.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

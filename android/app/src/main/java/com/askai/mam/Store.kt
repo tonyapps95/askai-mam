@@ -20,10 +20,10 @@ import com.android.billingclient.api.QueryPurchasesParams
  * Cửa hàng nhân vật (Google Play Billing, mua một lần, dùng mãi).
  *
  * Sản phẩm cần tạo trong Play Console → Kiếm tiền → Sản phẩm trong ứng dụng, đúng các mã:
- *   hero_granny, hero_grandpa, hero_chubby, hero_gravity  (từng nhân vật)
- *   hero_all                                               (cả bộ)
- *   studio                                                 (Xưởng tự tạo nhân vật)
- * Măm gốc luôn miễn phí.
+ *   hero_gravity  (9.000 ₫)  – Hắc Tinh và hiệu ứng hố đen hút cả màn hình
+ *   studio        (99.000 ₫) – Xưởng: tự tạo nhân vật đầy đủ (ảnh riêng, trang phục, câu thoại, mọi cách gom kể cả hố đen)
+ * Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí (từ 1.5.2). Mã cũ hero_all / hero_granny… không bán nữa,
+ * nhưng ai đã mua hero_all vẫn giữ Hắc Tinh.
  *
  * Quyền sở hữu được lưu tạm trong máy (để dùng khi không có mạng) và đối chiếu lại với Google Play
  * mỗi lần mở app: hoàn tiền thì tự khoá lại.
@@ -32,11 +32,16 @@ object Store {
     const val ALL = "hero_all"
     const val STUDIO = "studio"
 
+    const val GRAVITY = "hero_gravity"
+
+    /** Nhân vật phải mua: chỉ Hắc Tinh. */
+    fun isPaid(heroId: String) = heroId == Hero.GRAVITY || heroId == Hero.CUSTOM
+
     fun productOf(heroId: String) = if (heroId == Hero.CUSTOM) STUDIO else "hero_$heroId"
-    val PRODUCTS: List<String> get() = Hero.ALL.filter { it.id != Hero.MAM }.map { productOf(it.id) } + ALL + STUDIO
+    val PRODUCTS: List<String> get() = listOf(GRAVITY, STUDIO)
 
     /** Giá gợi ý khi chưa lấy được giá thật từ Google Play. */
-    fun fallbackPrice(product: String) = when (product) { ALL -> "59.000 ₫"; STUDIO -> "49.000 ₫"; else -> "29.000 ₫" }
+    fun fallbackPrice(product: String) = when (product) { STUDIO -> "99.000 ₫"; else -> "9.000 ₫" }
 
     private const val KEY = "owned_products"
     @Volatile private var cache: Set<String>? = null
@@ -50,7 +55,7 @@ object Store {
     }
 
     fun owns(ctx: Context, heroId: String): Boolean {
-        if (heroId == Hero.MAM) return true
+        if (!isPaid(heroId)) return true
         val o = owned(ctx)
         if (heroId == Hero.CUSTOM) return STUDIO in o
         return ALL in o || productOf(heroId) in o

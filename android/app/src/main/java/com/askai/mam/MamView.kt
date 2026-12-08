@@ -101,9 +101,11 @@ class MamView(context: Context) : View(context) {
         var r = min(width, height) / 2f - 6 * d
         val hero = currentHero()
         val look = hero.look
-        val avatar = Avatar.get(context)
-        // Ảnh riêng: nhân vật có sẵn bỏ trang phục; nhân vật tự tạo thì tuỳ chọn "dùng ảnh" và vẫn đội mũ, cầm dụng cụ.
-        val usePhoto = avatar != null && (!hero.isCustom || look.photo)
+        // Ảnh riêng: nhân vật có sẵn dùng "Hình của Măm" và bỏ trang phục; nhân vật tự tạo dùng ảnh riêng của Xưởng
+        // (tuỳ chọn "dùng ảnh"), vẫn đội mũ, cầm dụng cụ.
+        val slot: PhotoSlot = if (hero.isCustom) StudioPhoto else Avatar
+        val avatar = if (hero.isCustom && !look.photo) null else slot.get(context)
+        val usePhoto = avatar != null
         val costume = !look.isPlain && (!usePhoto || hero.isCustom)
         if (costume) {
             // Chừa chỗ cho nón, búi tóc, vợt…
@@ -139,7 +141,7 @@ class MamView(context: Context) : View(context) {
 
         if (usePhoto) {
             if (costume) Costume.behind(canvas, look, cx, cy, r, facingLeft, mood, t, d)
-            val rig = Avatar.rig(context)
+            val rig = slot.rig(context)
             if (rig != null) drawRig(canvas, rig, cx, cy, r / scale, half, t)
             else drawPhoto(canvas, avatar!!, cx, cy, r / scale, half, t)
             if (costume) {

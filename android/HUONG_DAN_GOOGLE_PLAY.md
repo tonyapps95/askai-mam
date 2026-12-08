@@ -26,12 +26,11 @@ Play Console → **Kiếm tiền → Sản phẩm → Sản phẩm trong ứng d
 
 | Mã sản phẩm (Product ID) | Tên hiển thị | Giá gợi ý |
 |---|---|---|
-| `hero_granny` | Bà Tư cầm vợt | 29.000 ₫ |
-| `hero_grandpa` | Ông Ba quăng lưới | 29.000 ₫ |
-| `hero_chubby` | Bé Mũm ôm chữ | 29.000 ₫ |
-| `hero_gravity` | Hắc Tinh | 29.000 ₫ (có thể để 39.000 ₫ vì là nhân vật "hot") |
-| `hero_all` | Cả bộ 4 nhân vật | 59.000 ₫ |
-| `studio` | Xưởng tự tạo nhân vật | 49.000 ₫ |
+| `hero_gravity` | Hắc Tinh + hiệu ứng hố đen hút cả màn hình | 9.000 ₫ |
+| `studio` | Xưởng tự tạo nhân vật trọn gói (ảnh riêng, trang phục, câu thoại, mọi cách gom) | 99.000 ₫ |
+
+Từ bản 1.5.2: Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Không cần tạo `hero_granny`, `hero_grandpa`, `hero_chubby`, `hero_all` nữa
+(nếu đã tạo thì đặt "Không hoạt động"; ai lỡ mua `hero_all` vẫn giữ Hắc Tinh).
 
 Mỗi sản phẩm bấm **Kích hoạt**. Giá hiện trong app tự lấy từ đây (đúng tiền tệ từng nước).
 

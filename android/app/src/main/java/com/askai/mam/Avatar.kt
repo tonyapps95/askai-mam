@@ -12,11 +12,31 @@ import java.io.FileOutputStream
  * - đầu đã tách nền (sticker) + vị trí miệng: Măm há miệng thật như con vật đang ăn.
  * Măm, màn hình cài đặt và bong bóng chạy chung một tiến trình nên dùng chung bộ nhớ đệm này:
  * đổi hình ở cài đặt là Măm trên màn hình đổi theo ngay.
+ *
+ * Có hai ngăn riêng: [Avatar] là "Hình của Măm" (dùng cho Măm và các nhân vật có sẵn),
+ * [StudioPhoto] là ảnh của nhân vật tự tạo trong Xưởng, đổi ảnh bên này không ảnh hưởng bên kia.
  */
-object Avatar {
+object Avatar : PhotoSlot("avatar.png", "avatar_rig.txt") {
     const val SIZE = 512
-    private const val FILE = "avatar.png"
-    private const val RIG = "avatar_rig.txt"
+}
+
+/** Ảnh riêng của nhân vật tự tạo (Xưởng). */
+object StudioPhoto : PhotoSlot("studio_photo.png", "studio_photo_rig.txt") {
+    /** Bản cũ (≤ 1.5.1) Xưởng dùng chung ảnh với "Hình của Măm": chép sang ngăn riêng một lần. */
+    fun migrateFrom(context: Context, src: PhotoSlot) {
+        if (exists(context)) return
+        val a = File(context.filesDir, src.fileName); if (!a.exists()) return
+        runCatching {
+            a.copyTo(File(context.filesDir, fileName), overwrite = true)
+            File(context.filesDir, src.rigName).takeIf { it.exists() }?.copyTo(File(context.filesDir, rigName), overwrite = true)
+        }
+        reset()
+    }
+}
+
+open class PhotoSlot(val fileName: String, val rigName: String) {
+    private val FILE get() = fileName
+    private val RIG get() = rigName
 
     @Volatile private var loaded = false
     @Volatile private var cached: Bitmap? = null
@@ -66,6 +86,10 @@ object Avatar {
         val r = PetRig(sticker, mx, my, mw)
         synchronized(this) { cached = sticker; rig = r; loaded = true }
     }
+
+    fun exists(context: Context) = file(context, FILE).exists()
+
+    protected fun reset() = synchronized(this) { loaded = false }
 
     fun clear(context: Context) {
         file(context, FILE).delete(); file(context, RIG).delete()

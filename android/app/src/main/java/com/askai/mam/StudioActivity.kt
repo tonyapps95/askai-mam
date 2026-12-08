@@ -144,7 +144,7 @@ class StudioActivity : Activity() {
     private fun draft(): Hero = Studio.build(
         nameField.text.toString(), emoji, style,
         Hero.Look(tool = if (tool && style != Hero.Style.CHOMP) style else null, hat = hat, face = face, body = body, eyes = eyes,
-            photo = photo && Avatar.get(this) != null),
+            photo = photo && StudioPhoto.get(this) != null),
         shoutFields.map { it.text.toString() }.filter { it.isNotBlank() }.ifEmpty { Studio.DEFAULT.shout },
     )
 
@@ -182,7 +182,7 @@ class StudioActivity : Activity() {
 
     private fun buildOptions() {
         options.removeAllViews()
-        val hasPhoto = Avatar.get(this) != null
+        val hasPhoto = StudioPhoto.get(this) != null
 
         options.addView(label("⚡ Cách gom"))
         options.addView(chips(Studio.STYLES.map { it.first.name to it.second }, style.name) { style = Hero.Style.valueOf(it); changed() }, lp(top = 6))
@@ -281,7 +281,7 @@ class StudioActivity : Activity() {
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
         } else {
             actions.addView(text("🔓 Mở khoá Xưởng nhân vật", 16f, bold = true))
-            actions.addView(text("Thiết kế và xem thử miễn phí. Mở khoá một lần ($price) để nhân vật của bạn ra trực màn hình, sửa lại bao nhiêu lần cũng được.",
+            actions.addView(text("Thiết kế và xem thử miễn phí. Mở khoá trọn gói một lần ($price): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom (kể cả hố đen). Sửa lại bao nhiêu lần cũng được.",
                 13.5f, color = t.muted), lp(top = 4))
             actions.addView(pill("Mở khoá & dùng · $price", filled = true) {
                 Studio.save(this, draft()); useAfterBuy = true
@@ -334,7 +334,7 @@ class StudioActivity : Activity() {
         if (requestCode == REQ_PICK && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             photo = true
-            startActivity(Intent(this, AvatarActivity::class.java).setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            startActivity(Intent(this, AvatarActivity::class.java).setData(uri).putExtra(EXTRA_STUDIO, true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }
     }
 

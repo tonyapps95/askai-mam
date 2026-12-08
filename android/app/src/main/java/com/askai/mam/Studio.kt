@@ -48,7 +48,9 @@ object Studio {
 
     private fun load(ctx: Context): Hero {
         val raw = Prefs(ctx).sp.getString(KEY, null) ?: return DEFAULT
-        return runCatching { fromJson(JSONObject(raw)) }.getOrDefault(DEFAULT)
+        val h = runCatching { fromJson(JSONObject(raw)) }.getOrDefault(DEFAULT)
+        if (h.look.photo) StudioPhoto.migrateFrom(ctx, Avatar)
+        return h
     }
 
     fun save(ctx: Context, h: Hero) {
