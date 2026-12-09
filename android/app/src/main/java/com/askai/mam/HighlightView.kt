@@ -197,11 +197,13 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.ZAP -> 500f
             Hero.Style.WATER -> 1700f * animScale
             Hero.Style.FIRE -> 1900f * animScale
+            Hero.Style.WIND -> 2300f * animScale
             Hero.Style.CHOMP -> flyMs
         }
         if (style == Hero.Style.GRAVITY) makeShards()
         if (style == Hero.Style.WATER) makeShards(from.exactCenterX(), from.exactCenterY())
         if (style == Hero.Style.FIRE) makeAsh(RectF(from), bitmap)
+        if (style == Hero.Style.WIND) { makeShards(from.exactCenterX(), from.exactCenterY()); makeLeaves(RectF(from)) }
         invalidate()
     }
 
@@ -522,6 +524,185 @@ class HighlightView(context: Context) : View(context) {
             canvas.drawRoundRect(r, 8 * d, 8 * d, textCard)
             val lh = r.height() / 6
             for (i in 1..4) canvas.drawRect(r.left + lh, r.top + i * lh, r.right - lh * (if (i == 4) 3 else 1), r.top + i * lh + lh * 0.45f, textLine)
+        }
+    }
+
+    // ---- Gió lốc của Phong Cầu ----
+    private class Leaf(val y: Float, val delay: Float, val speed: Float, val size: Float, val spin: Float, val color: Int, val wob: Float)
+    private val leaves = ArrayList<Leaf>()
+    private val windPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val gustPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val leafPath = android.graphics.Path()
+
+    private fun makeLeaves(from: RectF) {
+        leaves.clear()
+        val rnd = java.util.Random()
+        val cols = intArrayOf(0xFF5DBB63.toInt(), 0xFF8BCF5A.toInt(), 0xFF3E9C5A.toInt(), 0xFFF2C14E.toInt(), 0xFFE8873A.toInt())
+        for (k in 0 until 22) leaves += Leaf(from.top + from.height() * rnd.nextFloat(), 0.3f * rnd.nextFloat(), 0.8f + 0.7f * rnd.nextFloat(),
+            (7 + 6 * rnd.nextFloat()) * d, (rnd.nextFloat() - 0.5f) * 1400f, cols[rnd.nextInt(cols.size)], rnd.nextFloat() * 6.28f)
+    }
+
+    /** Chiếc lá hình thoi bo tròn có gân giữa, tâm (x, y), nghiêng [rot] độ. */
+    private fun leaf(canvas: Canvas, x: Float, y: Float, s: Float, rot: Float, color: Int, alpha: Int) {
+        canvas.save(); canvas.rotate(rot, x, y)
+        leafPath.reset()
+        leafPath.moveTo(x - s, y)
+        leafPath.quadTo(x - s * 0.2f, y - s * 0.75f, x + s, y)
+        leafPath.quadTo(x - s * 0.2f, y + s * 0.75f, x - s, y)
+        leafPath.close()
+        windPaint.color = color; windPaint.alpha = alpha
+        canvas.drawPath(leafPath, windPaint)
+        gustPaint.color = 0xFF2E6B3A.toInt(); gustPaint.alpha = alpha / 2; gustPaint.strokeWidth = 1.1f * d
+        canvas.drawLine(x - s * 0.9f, y, x + s * 0.8f, y, gustPaint)
+        canvas.restore()
+    }
+
+    /**
+     * Phong Cầu (~2.3 giây): 0–0.4 cơn gió quét ngang (vệt gió trắng, lá bay, chữ rung rinh);
+     * 0.25–0.55 lốc xoáy thành hình giữa vùng; 0.42 đôi mắt sáng rực mở ra trong lốc;
+     * 0.5–0.88 chữ/hình vỡ mảnh và lá bị hút xoắn vào lốc; 0.85–1 lốc chạy về miệng.
+     */
+    private fun drawWind(canvas: Canvas, from: RectF, p: Float) {
+        val T = flyMsCur / 1000f
+        val t = p * T
+        val bmp = flyBitmap
+        val vx0 = from.centerX(); val vy0 = from.centerY()
+        val go = interp.getInterpolation(((p - 0.85f) / 0.15f).coerceIn(0f, 1f))
+        val ox = vx0 + (flyToX - vx0) * go; val oy = vy0 + (flyToY - vy0) * go
+        val form = ((p - 0.25f) / 0.3f).coerceIn(0f, 1f)
+        val suck = ((p - 0.5f) / 0.38f).coerceIn(0f, 1f)
+        val baseR = minOf(from.width() * 0.32f, from.height() * 0.4f).coerceAtLeast(40 * d)
+        val R = baseR * (0.2f + 0.8f * (1f - (1f - form) * (1f - form))) * (1f - 0.88f * go)
+
+        // Nội dung: rung rinh trong gió, rồi màn sương gió phủ dần chỗ cũ.
+        canvas.save(); canvas.clipRect(from)
+        if (suck == 0f && bmp != null) {
+            val shake = 4 * d * sin(t * 30f) * (p / 0.4f).coerceAtMost(1f)
+            canvas.drawBitmap(bmp, null, RectF(from.left + shake, from.top, from.right + shake, from.bottom), null)
+        } else if (suck == 0f) drawItem(canvas, from)
+        val mist = ((p - 0.2f) / 0.35f).coerceIn(0f, 1f) * (1f - go)
+        if (mist > 0f) {
+            windPaint.shader = android.graphics.RadialGradient(vx0, vy0, kotlin.math.hypot(from.width(), from.height()) * 0.6f,
+                intArrayOf(Color.argb((235 * mist).toInt(), 214, 232, 226), Color.argb((215 * mist).toInt(), 236, 246, 242)), null, android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawRect(from, windPaint); windPaint.shader = null
+        }
+        canvas.restore()
+
+        // Vệt gió quét ngang: các đường cong trắng lướt từ trái sang phải.
+        val gust = (p / 0.55f).coerceIn(0f, 1f)
+        if (gust < 1f) {
+            for (k in 0 until 9) {
+                val gy = from.top + from.height() * ((k + 0.5f) / 9f) + 10 * d * sin(k * 1.7f)
+                val head = from.left - 120 * d + (from.width() + 240 * d) * ((gust * 1.4f - k * 0.05f).coerceIn(0f, 1.2f))
+                val len = (90 + 50 * (k % 3)) * d
+                val sp = android.graphics.Path()
+                sp.moveTo(head - len, gy)
+                sp.cubicTo(head - len * 0.6f, gy - 14 * d, head - len * 0.3f, gy + 12 * d, head, gy - 4 * d)
+                gustPaint.color = Color.WHITE; gustPaint.alpha = (210 * (1f - gust)).toInt(); gustPaint.strokeWidth = (2.5f + (k % 2)) * d
+                canvas.drawPath(sp, gustPaint)
+                gustPaint.color = 0xFF9FD6C8.toInt(); gustPaint.alpha = (150 * (1f - gust)).toInt(); gustPaint.strokeWidth = 1.2f * d
+                canvas.drawPath(sp, gustPaint)
+            }
+        }
+
+        // Mảnh chữ/hình bị hút xoắn vào lốc.
+        if (bmp != null && suck > 0f) {
+            val sx = from.width() / bmp.width; val sy = from.height() / bmp.height
+            for (sh in shards) {
+                val q = ((suck - sh.delay) / (1f - sh.delay)).coerceIn(0f, 1f)
+                if (q >= 1f) continue
+                val e = q * q * (3 - 2 * q)
+                val dx = sh.cx - vx0; val dy = sh.cy - vy0
+                val r0 = kotlin.math.hypot(dx, dy); val a0 = kotlin.math.atan2(dy, dx)
+                val a = a0 + e * 9f
+                val rr = r0 * (1 - e)
+                val cxs = vx0 + (ox - vx0) * e; val cys = vy0 + (oy - vy0) * e
+                val px = cxs + rr * kotlin.math.cos(a); val py = cys + rr * (1f - 0.5f * e) * sin(a)
+                val sc = 1f - 0.9f * e
+                if (sc < 0.08f) continue
+                val w = sh.src.width() * sx * sc; val h = sh.src.height() * sy * sc
+                canvas.save(); canvas.rotate(sh.spin * e, px, py)
+                shardDst.set(px - w / 2, py - h / 2, px + w / 2, py + h / 2)
+                bmpPaint.alpha = (255 * (1f - 0.3f * e)).toInt()
+                canvas.drawBitmap(bmp, sh.src, shardDst, bmpPaint)
+                canvas.restore()
+            }
+        }
+
+        // Lốc xoáy gió: phễu xám trắng trong suốt, vệt gió xoắn quanh thân.
+        if (R > 3 * d) {
+            val funnelH = R * 2.1f
+            val topY = oy - funnelH * 0.55f; val botY = oy + funnelH * 0.45f
+            val sway = R * 0.22f * sin(t * 4f)
+            val funnel = android.graphics.Path().apply {
+                moveTo(ox - R, topY)
+                cubicTo(ox - R * 0.7f, topY + funnelH * 0.5f, ox - R * 0.18f + sway, botY - funnelH * 0.2f, ox + sway * 1.5f, botY)
+                cubicTo(ox + R * 0.18f + sway, botY - funnelH * 0.2f, ox + R * 0.7f, topY + funnelH * 0.5f, ox + R, topY)
+                close()
+            }
+            windPaint.shader = android.graphics.LinearGradient(ox - R, 0f, ox + R, 0f,
+                intArrayOf(0xAA8FA3A8.toInt(), 0xCCE9F3F1.toInt(), 0xAA6E8389.toInt()), floatArrayOf(0f, 0.45f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawPath(funnel, windPaint); windPaint.shader = null
+            canvas.save(); canvas.clipPath(funnel)
+            val spin = t * 1100f
+            for (k in 0 until 11) {
+                val f = k / 10f
+                val yy = topY + funnelH * f
+                val rx = R * (1.05f - 0.92f * f); val ry = maxOf(rx * 0.26f, 2 * d)
+                val xx = ox + sway * 1.5f * f * f
+                val ov = RectF(xx - rx, yy - ry, xx + rx, yy + ry)
+                gustPaint.color = Color.WHITE; gustPaint.alpha = 230; gustPaint.strokeWidth = (3.2f - 1.6f * f) * d
+                canvas.drawArc(ov, (spin * (1 + f)) % 360f, 120f, false, gustPaint)
+                gustPaint.color = 0xFF5F7479.toInt(); gustPaint.alpha = 140; gustPaint.strokeWidth = 1.4f * d
+                canvas.drawArc(ov, (spin * (1 + f) + 190f) % 360f, 70f, false, gustPaint)
+            }
+            canvas.restore()
+            // Đôi mắt sáng rực trong lốc: mở dần, chớp một cái, lấp lánh.
+            val eyeOpen = when {
+                p < 0.42f -> 0f
+                p < 0.5f -> (p - 0.42f) / 0.08f
+                p in 0.64f..0.68f -> 1f - kotlin.math.abs(p - 0.66f) / 0.02f * 0f - (1f - kotlin.math.abs(p - 0.66f) / 0.02f).coerceIn(0f, 1f) * 0.9f
+                else -> 1f
+            } * (1f - go)
+            if (eyeOpen > 0.02f) {
+                val ey = topY + funnelH * 0.3f
+                val ew = R * 0.26f; val eh = R * 0.13f * eyeOpen
+                for (sgn in floatArrayOf(-1f, 1f)) {
+                    val ex = ox + sgn * R * 0.3f + sway * 0.4f
+                    windPaint.shader = android.graphics.RadialGradient(ex, ey, ew * 2.6f,
+                        intArrayOf(0xEEFFF6B0.toInt(), 0x88FFE066.toInt(), 0x00FFE066), floatArrayOf(0f, 0.35f, 1f), android.graphics.Shader.TileMode.CLAMP)
+                    windPaint.alpha = (255 * eyeOpen).toInt()
+                    canvas.drawCircle(ex, ey, ew * 2.6f, windPaint); windPaint.shader = null
+                    // Mắt xếch hình hạt dừa, lõi trắng.
+                    val ep = android.graphics.Path()
+                    ep.moveTo(ex - ew, ey + sgn * 0f)
+                    ep.quadTo(ex, ey - eh * 1.4f - sgn * 0f, ex + ew, ey - sgn * eh * 0.5f)
+                    ep.quadTo(ex, ey + eh * 1.2f, ex - ew, ey)
+                    ep.close()
+                    windPaint.color = 0xFFFFF4C2.toInt(); windPaint.alpha = 255
+                    canvas.drawPath(ep, windPaint)
+                    windPaint.color = Color.WHITE
+                    canvas.drawCircle(ex, ey - eh * 0.1f, eh * 0.45f, windPaint)
+                }
+            }
+        }
+
+        // Lá bay: bị gió thổi ngang qua rồi cuốn vào lốc.
+        for ((i, lf) in leaves.withIndex()) {
+            val q0 = ((p - lf.delay) / 0.5f).coerceIn(0f, 1f)
+            if (q0 <= 0f) continue
+            var x = from.left - 40 * d + (from.width() + 80 * d) * (q0 * lf.speed).coerceAtMost(1.1f)
+            var y = lf.y + 22 * d * sin(t * 4f + lf.wob)
+            val q = ((p - 0.45f - lf.delay * 0.4f) / 0.45f).coerceIn(0f, 1f)
+            if (q >= 1f) continue
+            if (q > 0f) {
+                val e = q * q
+                val ang = lf.wob + e * 10f
+                val rr = R * 1.4f * (1f - e)
+                x += (ox + rr * kotlin.math.cos(ang) - x) * minOf(1f, e * 1.5f)
+                y += (oy + rr * 0.4f * sin(ang) - y) * minOf(1f, e * 1.5f)
+            }
+            leaf(canvas, x, y, lf.size * (1f - 0.7f * q), lf.spin * t + i * 40f, lf.color, (255 * (1f - q * 0.5f)).toInt())
         }
     }
 
@@ -946,6 +1127,7 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.NET -> drawNetHaul(canvas, from, p)
             Hero.Style.WATER -> drawWater(canvas, from, p)
             Hero.Style.FIRE -> drawFire(canvas, from, p)
+            Hero.Style.WIND -> drawWind(canvas, from, p)
             else -> drawFlying(canvas, from, p, spin = if (flyStyle == Hero.Style.SWAT) 540f else 25f)
         }
         if (p < 1f) postInvalidateOnAnimation() else {

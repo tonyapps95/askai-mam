@@ -41,6 +41,7 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 | 1.7 | **Sét vàng xen trắng loá** (boltEdge cam đậm + glow vàng + lõi đổi vàng/trắng theo nhịp). **🌊 Thuỷ Cầu** (`Hero.WATER`, `Style.WATER`, `hero_water` 19.000 ₫, thân `ocean`, mũ giọt nước `droplet`, bong bóng `Costume.bubbles`): thả ở đâu thì nước dâng từ đáy màn hình lên tới đó (`MamCore.waterTarget`), cuốn trôi cả vùng bên dưới (hợp lấy loạt tin nhắn mới nhất) → `HighlightView.drawWater` (mặt nước gợn sóng, bọt trắng, bong bóng, khối nước xoáy thành dòng chảy vào miệng, bọt bắn) + `Sfx.Kind.WATER`. **Kế hoạch nguyên tố (anh chốt)**: đủ 5 nguyên tố cơ bản + Ánh sáng + Bóng tối, đặt tên bộ "… Cầu": Lôi (sét, xong), Thuỷ (nước, xong), còn Hoả, Phong, Thổ, Quang (ánh sáng), Ám (bóng tối; Hắc Tinh là hố đen) |
 | 1.7.1 | **Thuỷ Cầu đổi sang lốc xoáy nước** (anh yêu cầu): `drawWater` = nước loang phủ vùng + gợn sóng tròn, cột phễu nước (gradient, vệt xoáy trắng, vành miệng phễu, mắt lốc, giọt văng), chữ/hình vỡ thành mảnh (`makeShards(tâm vùng)`) bị cuốn xoắn ốc vào lốc, rồi cả cột lốc chạy về miệng + bọt "tõm"; âm thanh nước cuộn vòng |
 | 1.8 | **🔥 Hoả Cầu** (`Hero.FIRE`, `Style.FIRE`, `hero_fire` 19.000 ₫, thân `fire`, mũ tóc lửa `flame`, đốm lửa `Costume.embers`, quầng nóng). Cách gom như Măm (thả/giữ ~1s để đốt liên hoàn). Hiệu ứng `HighlightView.drawFire`: lửa bén từ đáy món lên (lưỡi lửa 3 lớp đỏ-cam-vàng, mép cháy sém), phần đã cháy phủ màu nền lấy từ góc ảnh; `makeAsh` tạo đốm lửa, vảy tro (màu lấy từ chữ: chữ đen thành vảy than), khói mềm bay lên rồi bị hút xoáy vào miệng; `Sfx.Kind.FIRE` (phừng, lách tách, hít). Còn lại: Phong, Thổ, Quang, Ám |
+| 1.9 | **🌪️ Phong Cầu** (`Hero.WIND`, `Style.WIND`, `hero_wind` 19.000 ₫, thân `breeze`, mầm 2 lá `leaf`, vệt gió + lá bay vòng `Costume.breeze`): thả ở đâu thì gió cuốn từ đầu màn hình xuống tới đó (`MamCore.windTarget`, hợp lấy loạt tin cũ phía trên). Hiệu ứng `HighlightView.drawWind`: vệt gió trắng quét ngang, lá xanh-vàng-cam bay (`makeLeaves`), chữ rung rồi phủ sương; lốc xoáy xám trắng thành hình, **đôi mắt vàng sáng rực** mở ra trong lốc (chớp một cái), chữ vỡ mảnh và lá bị hút xoắn vào lốc, lốc chạy về miệng; `Sfx.Kind.WIND`. **Gói Xưởng tăng lên 99.000 ₫.** Còn lại: Thổ, Quang, Ám |
 | 1.0.1 | Sửa: bài Facebook (chữ trên nền trơn) chỉ ăn được từng chữ → giờ ăn **cả bài**, nhãn "Cả bài", không lan qua dải phân cách giữa 2 bài |
 
 ## Kiến trúc (app/src/main/java/com/askai/mam/)
@@ -61,14 +62,14 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 - Kotlin, giao diện viết bằng code (không XML layout). minSdk 30, target 35, AGP 8.13.2, Kotlin 2.2.21.
 - Build APK tự cài: `gradle assembleFullRelease` → `app/build/outputs/apk/full/release/app-full-release.apk` → copy thành `AskAI-Mam.apk`.
 - Build cho Google Play: `gradle bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab` → copy thành `AskAI-Mam-play.aab`. Ký bằng `askai-mam-upload.jks` + `keystore.properties` (BÍ MẬT, không đưa vào zip mã nguồn / GitHub; anh giữ bản riêng).
-- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 28 / 1.8).
+- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 29 / 1.9).
 - Thử `RegionFinder` nhanh không cần điện thoại: bọc lớp `Bitmap`/`Rect` giả trên JVM rồi chạy với ảnh chụp màn hình anh gửi.
 
 ## Kế hoạch kiếm tiền (đã chốt với anh)
 
 1. Nhân vật + cách gom riêng (xong ở 1.1).
-2. Google Play Billing (từ 1.5.2): bán nhân vật hiệu ứng: Hắc Tinh `hero_gravity` 19k, Lôi Cầu `hero_zap` 19k (từ 1.6), Thuỷ Cầu `hero_water` 19k (từ 1.7), Hoả Cầu `hero_fire` 19k (từ 1.8); các nhân vật khác miễn phí (anh cần tạo app + sản phẩm trên Play Console).
-2b. Xưởng tự tạo nhân vật trọn gói kể cả câu thoại: `studio` 49k.
+2. Google Play Billing (từ 1.5.2): bán nhân vật hiệu ứng: Hắc Tinh `hero_gravity` 19k, Lôi Cầu `hero_zap` 19k (từ 1.6), Thuỷ Cầu `hero_water` 19k (từ 1.7), Hoả Cầu `hero_fire` 19k (từ 1.8), Phong Cầu `hero_wind` 19k (từ 1.9); các nhân vật khác miễn phí (anh cần tạo app + sản phẩm trên Play Console).
+2b. Xưởng tự tạo nhân vật trọn gói kể cả câu thoại: `studio` 99k (từ 1.9; trước là 49k).
 3. Măm Pro (39k/tháng, 299k/năm): AI trả lời sẵn qua máy chủ riêng (không cần key), tất cả nhân vật, xưởng tự tạo nhân vật.
 - Chỉ dùng nhân vật tự sáng tạo; không làm lại nhân vật/thương hiệu có bản quyền.
 

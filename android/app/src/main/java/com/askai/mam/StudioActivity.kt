@@ -226,6 +226,7 @@ class StudioActivity : Activity() {
         Hero.Style.HUG -> "Thả lên bài viết hay chuỗi tin nhắn: ôm trọn cả cụm."
         Hero.Style.GRAVITY -> "Thả xuống là hố đen hút sạch cả màn hình, có rung và âm thanh."
         Hero.Style.ZAP -> "Thả lên một món: sét giật lan sang các món kề trên dưới, kéo cả chuỗi về một lượt."
+        Hero.Style.WIND -> "Thả xuống chỗ nào: gió lốc cuốn hết chữ và hình từ đó lên tới đỉnh màn hình."
         Hero.Style.FIRE -> "Thả lên món nào là lửa đốt món đó thành tàn tro, khói bay lên rồi hít vào. Giữ yên ~1 giây để đốt liên hoàn."
         Hero.Style.WATER -> "Thả xuống chỗ nào: lốc xoáy nước cuốn hết chữ và hình từ đó xuống đáy màn hình."
     }
@@ -284,7 +285,7 @@ class StudioActivity : Activity() {
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
         } else {
             actions.addView(text("🔓 Mở khoá Xưởng nhân vật", 16f, bold = true))
-            actions.addView(text("Thiết kế và xem thử miễn phí. Mở khoá trọn gói một lần ($price): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom (kể cả hố đen, sét, nước, lửa). Sửa lại bao nhiêu lần cũng được.",
+            actions.addView(text("Thiết kế và xem thử miễn phí. Mở khoá trọn gói một lần ($price): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom (kể cả hố đen, sét, nước, lửa, gió). Sửa lại bao nhiêu lần cũng được.",
                 13.5f, color = t.muted), lp(top = 4))
             actions.addView(pill("Mở khoá & dùng · $price", filled = true) {
                 Studio.save(this, draft()); useAfterBuy = true

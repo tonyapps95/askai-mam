@@ -130,6 +130,7 @@ object Costume {
             Hero.Style.ZAP -> sparks(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             Hero.Style.WATER -> bubbles(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             Hero.Style.FIRE -> embers(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
+            Hero.Style.WIND -> breeze(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             else -> {}
         }
         when (look.hat) {
@@ -187,6 +188,25 @@ object Costume {
                 fill.color = c("#FFF4B8")
                 for (k in floatArrayOf(-1f, 0f, 1f)) cv.drawCircle(cx + k * w * (if (k == 0f) 0f else 1f), by - h * (if (k == 0f) 1.15f else 0.85f), r * 0.06f, fill)
                 cv.restore()
+            }
+            "leaf" -> {
+                // Mầm hai lá non trên đỉnh đầu, rung rinh trong gió.
+                val bx = cx; val by = cy - r * 0.9f
+                line.color = c("#3E7D3A"); line.strokeWidth = r * 0.06f
+                cv.drawLine(bx, by + r * 0.12f, bx, by - r * 0.22f, line)
+                for (sgn in floatArrayOf(-1f, 1f)) {
+                    cv.save(); cv.rotate(sgn * (35f + 10f * sin(t * 5f + sgn)), bx, by - r * 0.2f)
+                    val lx = bx + sgn * r * 0.28f; val ly = by - r * 0.2f
+                    path.reset()
+                    path.moveTo(bx, ly)
+                    path.quadTo(lx, ly - r * 0.25f, bx + sgn * r * 0.56f, ly)
+                    path.quadTo(lx, ly + r * 0.2f, bx, ly)
+                    path.close()
+                    fill.color = c("#6CC36A"); cv.drawPath(path, fill)
+                    line.color = c("#3E7D3A"); line.strokeWidth = r * 0.025f
+                    cv.drawLine(bx, ly, bx + sgn * r * 0.5f, ly, line)
+                    cv.restore()
+                }
             }
             "flame" -> {
                 // Tóc lửa: 3 lưỡi lửa cháy phừng phừng trên đỉnh đầu (đỏ → cam → vàng).
@@ -287,6 +307,30 @@ object Costume {
             line.color = if ((frame + k) % 2 == 0) c("#FFFFFF") else c("#FFE14D"); line.strokeWidth = r * 0.04f; line.alpha = 255; cv.drawPath(path, line)
         }
         line.alpha = 255
+    }
+
+    /** Phong Cầu: vệt gió cong lượn quanh thân và một chiếc lá bay vòng. */
+    private fun breeze(cv: Canvas, cx: Float, cy: Float, r: Float, t: Float, busy: Boolean) {
+        val sp = if (busy) 7f else 2.5f
+        line.color = Color.WHITE
+        for (k in 0 until 3) {
+            val a0 = t * sp + k * 2.1f
+            oval.set(cx - r * (1.18f + 0.06f * k), cy - r * (0.5f + 0.12f * k), cx + r * (1.18f + 0.06f * k), cy + r * (0.5f + 0.12f * k))
+            line.alpha = 200; line.strokeWidth = r * 0.05f
+            cv.drawArc(oval, (a0 * 57.3f) % 360f, 70f, false, line)
+            line.color = c("#7FBFB3"); line.alpha = 160; line.strokeWidth = r * 0.025f
+            cv.drawArc(oval, (a0 * 57.3f + 180f) % 360f, 50f, false, line)
+            line.color = Color.WHITE
+        }
+        line.alpha = 255
+        val a = t * sp * 0.8f
+        val lx = cx + r * 1.15f * cos(a); val ly = cy + r * 0.45f * sin(a)
+        cv.save(); cv.rotate(a * 120f, lx, ly)
+        path.reset()
+        val s = r * 0.14f
+        path.moveTo(lx - s, ly); path.quadTo(lx, ly - s * 0.8f, lx + s, ly); path.quadTo(lx, ly + s * 0.8f, lx - s, ly); path.close()
+        fill.color = c("#6CC36A"); cv.drawPath(path, fill)
+        cv.restore()
     }
 
     /** Hoả Cầu: đốm lửa nhỏ bay lên quanh thân. */

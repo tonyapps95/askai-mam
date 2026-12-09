@@ -29,9 +29,10 @@ object Studio {
         Hero.Style.ZAP to "⚡ Sét",
         Hero.Style.WATER to "🌊 Nước",
         Hero.Style.FIRE to "🔥 Lửa",
+        Hero.Style.WIND to "🌪️ Gió",
     )
     val HATS = listOf("" to "Không", "crown" to "👑 Vương miện", "nonla" to "🎋 Nón lá", "wizard" to "🧙 Mũ phù thuỷ",
-        "bun" to "👵 Tóc búi", "pigtails" to "🎀 Bím tóc", "cloud" to "⛈️ Mây giông", "droplet" to "💧 Giọt nước", "flame" to "🔥 Tóc lửa")
+        "bun" to "👵 Tóc búi", "pigtails" to "🎀 Bím tóc", "cloud" to "⛈️ Mây giông", "droplet" to "💧 Giọt nước", "flame" to "🔥 Tóc lửa", "leaf" to "🍃 Mầm lá")
     val FACES = listOf("" to "Không", "glasses" to "👓 Kính tròn", "sunglasses" to "🕶️ Kính râm", "beard" to "🧔 Râu bạc", "glow" to "✨ Mắt phát sáng")
     val EYES = listOf("" to "● Tròn xoe", "smile" to "^^ Cười tít", "star" to "⭐ Long lanh", "heart" to "💗 Mắt tim")
     val EMOJIS = listOf("🎨", "🐱", "🐶", "👩", "👨", "👧", "👦", "👵", "👴", "🦸", "🐼", "🐰", "🤖", "👻", "🐉")
@@ -45,6 +46,7 @@ object Studio {
         Hero.Style.ZAP -> "Sét giật dây chuyền"
         Hero.Style.WATER -> "Lốc xoáy nước cuốn trôi"
         Hero.Style.FIRE -> "Thiêu thành tro"
+        Hero.Style.WIND -> "Gió lốc cuốn lên"
     }
 
     /** Thiết kế đã lưu (hoặc mẫu gợi ý nếu chưa thiết kế lần nào). */

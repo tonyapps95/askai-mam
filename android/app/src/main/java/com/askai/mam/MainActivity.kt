@@ -575,7 +575,7 @@ class MainActivity : Activity() {
             charCard.addView(pill("🔓 Mở khoá ${cur.name} · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
                 st?.buy(this, one) ?: toast("Đang kết nối Google Play…")
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(12) })
-            charCard.addView(text("Mua một lần, dùng mãi: " + (when (cur.style) { Hero.Style.ZAP -> "sét giật dây chuyền gom nhiều món một lượt"; Hero.Style.WATER -> "lốc xoáy nước cuốn hết mọi thứ từ chỗ thả xuống"; Hero.Style.FIRE -> "lửa thiêu món thành tàn tro bay lên"; else -> "hố đen hút sạch cả màn hình" }) + ", có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
+            charCard.addView(text("Mua một lần, dùng mãi: " + (when (cur.style) { Hero.Style.ZAP -> "sét giật dây chuyền gom nhiều món một lượt"; Hero.Style.WATER -> "lốc xoáy nước cuốn hết mọi thứ từ chỗ thả xuống"; Hero.Style.FIRE -> "lửa thiêu món thành tàn tro bay lên"; Hero.Style.WIND -> "gió lốc mắt sáng cuốn hết mọi thứ từ chỗ thả lên"; else -> "hố đen hút sạch cả màn hình" }) + ", có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
         }
 
         // Lưới 3 cột: 5 nhân vật + Xưởng tự tạo.
@@ -637,6 +637,7 @@ class MainActivity : Activity() {
             Hero.Style.NET -> "Kéo ông đi một vòng quanh thứ muốn lấy rồi về gần chỗ bắt đầu: lưới tự quăng xuống quây cả vùng."
             Hero.Style.HUG -> "Thả bé lên bài viết hoặc chuỗi tin nhắn: bé ôm trọn cả cụm."
             Hero.Style.GRAVITY -> "Thả Hắc Tinh ở giữa màn hình: hút sạch cả màn hình. Thả sát mép để huỷ."
+            Hero.Style.WIND -> "Thả Phong Cầu ở chỗ muốn lấy: gió lốc cuốn hết chữ và hình từ chỗ đó lên tới đỉnh màn hình (vd các tin nhắn cũ phía trên)."
             Hero.Style.FIRE -> "Thả Hoả Cầu lên tin nhắn hay tấm hình: lửa thiêu món đó thành tro bay lên. Giữ yên ~1 giây trên món để đốt liên hoàn nhiều món."
             Hero.Style.WATER -> "Thả Thuỷ Cầu ở chỗ muốn lấy: lốc xoáy nước cuốn hết chữ và hình từ chỗ đó xuống đáy màn hình (vd loạt tin nhắn mới nhất)."
             Hero.Style.ZAP -> "Thả Lôi Cầu lên một tin nhắn hay tấm hình: sét giật lan sang các món ngay trên và dưới (tối đa 5 món)."

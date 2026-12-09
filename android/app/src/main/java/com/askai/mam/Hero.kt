@@ -39,7 +39,7 @@ data class Hero(
     ) {
         val isPlain get() = tool == null && hat == "" && face == "" && body == "coral" && eyes == ""
         /** Có vật cao trên đầu: thu nhỏ thân để chừa chỗ. */
-        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud" || hat == "droplet" || hat == "flame"
+        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud" || hat == "droplet" || hat == "flame" || hat == "leaf"
     }
 
     class Body(val id: String, val label: String, val light: String, val dark: String)
@@ -61,6 +61,8 @@ data class Hero(
         WATER,
         /** Hoả Cầu: thả lên món nào là lửa bén từ dưới lên, đốt thành tàn tro + khói bay lên rồi hít vào. */
         FIRE,
+        /** Phong Cầu: thả xuống là gió lốc cuốn mọi thứ từ chỗ thả lên tới đỉnh màn hình (lá bay, mắt lốc sáng rực). */
+        WIND,
     }
 
     companion object {
@@ -72,6 +74,7 @@ data class Hero(
         const val ZAP = "zap"
         const val WATER = "water"
         const val FIRE = "fire"
+        const val WIND = "wind"
         /** Nhân vật tự tạo trong Xưởng. */
         const val CUSTOM = "custom"
 
@@ -87,6 +90,7 @@ data class Hero(
             Body("storm", "Bão điện", "#8FE9FF", "#1F5FD0"),
             Body("ocean", "Biển", "#8AF2E8", "#0B87A8"),
             Body("fire", "Lửa", "#FFD45C", "#D9261C"),
+            Body("breeze", "Gió", "#DDF8E8", "#3E9C8F"),
         )
         fun body(id: String) = BODIES.firstOrNull { it.id == id } ?: BODIES.first()
 
@@ -122,6 +126,10 @@ data class Hero(
                 "Thả lên tin nhắn hay tấm hình nào là lửa bén từ dưới lên, thiêu món đó thành tàn tro và khói bay lên cho Hoả Cầu hít vào. Giữ yên trên món ~1 giây để đốt liên hoàn.",
                 Style.FIRE, listOf("Cháy đi!", "Thiêu rụi!", "Nóng quá trời!"),
                 Look(tool = Style.FIRE, hat = "flame", body = "fire")),
+            Hero(WIND, "🌪️", "Phong Cầu", "Gió lốc cuốn lên",
+                "Thả xuống chỗ nào: cơn gió quét qua cuốn lá bay, lốc xoáy nổi lên với đôi mắt sáng rực rồi hút sạch mọi chữ và hình từ chỗ đó lên tới đỉnh màn hình. Hợp để lấy các tin nhắn cũ phía trên.",
+                Style.WIND, listOf("Vù vù!", "Cuốn bay hết!", "Gió nổi rồi!"),
+                Look(tool = Style.WIND, hat = "leaf", body = "breeze")),
         )
 
         fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL.first()

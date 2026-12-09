@@ -15,7 +15,7 @@ import kotlin.math.sin
  * Mỗi âm được tạo một lần rồi giữ lại để phát tức thì.
  */
 object Sfx {
-    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP, WATER, FIRE }
+    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP, WATER, FIRE, WIND }
 
     private const val RATE = 22050
     private val cache = HashMap<Kind, ShortArray>()
@@ -124,6 +124,36 @@ object Sfx {
                     b.a[i] += 0.55f * exp(-3f * p) * sin(ph).toFloat()
                 }
                 sweep(b, 0.42f, 0.16f, 160f, 120f, 0.6f, decay(5f))              // "ụm"
+            }
+            Kind.WIND -> {
+                b = Buf(2.1f)
+                // 1. Gió quét qua "vùùù": ồn lọc, độ sáng dâng rồi hạ, kèm tiếng lá xào xạc.
+                run {
+                    var y = 0f
+                    val i1 = b.idx(1.7f)
+                    for (i in 0 until i1) {
+                        val p = i.toFloat() / i1
+                        val c = 0.03f + 0.22f * sin(PI * minOf(1f, p * 1.3f)).toFloat() + 0.05f * sin(2 * PI * 2.3 * b.sec(i)).toFloat()
+                        y += c * ((rnd.nextFloat() * 2 - 1) - y)
+                        b.a[i] += 0.9f * sin(PI * p).toFloat() * y
+                    }
+                }
+                for (k in 0 until 10) noise(b, 0.1f + 0.08f * k + 0.04f * rnd.nextFloat(), 0.05f, 0.9f, 0.7f, 0.18f, bell)
+                // 2. Lốc hú "hu… u…": tiếng rít lượn lên xuống.
+                run {
+                    var ph = 0.0
+                    val i0 = b.idx(0.55f); val i1 = b.idx(1.75f)
+                    for (i in i0 until i1) {
+                        val p = (i - i0).toFloat() / (i1 - i0)
+                        val f = 480 + 260 * sin(2 * PI * 1.4 * p) + 120 * p
+                        ph += 2 * PI * f / RATE
+                        b.a[i] += 0.16f * sin(PI * p).toFloat() * sin(ph).toFloat()
+                    }
+                }
+                // 3. Mắt lốc loé "ting" rồi hút vào "phụt".
+                sweep(b, 0.95f, 0.3f, 1500f, 1900f, 0.22f, decay(6f))
+                noise(b, 1.65f, 0.35f, 0.1f, 0.5f, 0.5f, rise)
+                sweep(b, 1.9f, 0.18f, 300f, 110f, 0.55f, decay(6f))
             }
             Kind.FIRE -> {
                 b = Buf(1.6f)
