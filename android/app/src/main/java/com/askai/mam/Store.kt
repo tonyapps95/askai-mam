@@ -25,6 +25,9 @@ import com.android.billingclient.api.QueryPurchasesParams
  *   hero_water    (19.000 ₫) – Thuỷ Cầu và hiệu ứng nước dâng cuốn trôi
  *   hero_fire     (19.000 ₫) – Hoả Cầu và hiệu ứng thiêu thành tro
  *   hero_wind     (19.000 ₫) – Phong Cầu và hiệu ứng gió lốc cuốn lên
+ *   hero_earth    (19.000 ₫) – Thổ Cầu và hiệu ứng hoá đá vỡ vụn
+ *   hero_light    (19.000 ₫) – Quang Cầu và hiệu ứng tan thành ánh sáng
+ *   hero_dark     (19.000 ₫) – Ám Cầu và hiệu ứng bóng tối nuốt chửng
  *   studio        (99.000 ₫) – Xưởng: tự tạo nhân vật đầy đủ (ảnh riêng, trang phục, câu thoại, mọi cách gom kể cả hố đen)
  * Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí (từ 1.5.2). Mã cũ hero_all / hero_granny… không bán nữa,
  * nhưng ai đã mua hero_all vẫn giữ Hắc Tinh.
@@ -41,12 +44,16 @@ object Store {
     const val WATER = "hero_water"
     const val FIRE = "hero_fire"
     const val WIND = "hero_wind"
+    const val EARTH = "hero_earth"
+    const val LIGHT = "hero_light"
+    const val DARK = "hero_dark"
 
     /** Nhân vật phải mua: các nhân vật hiệu ứng (Hắc Tinh, Lôi Cầu, Thuỷ Cầu…) và Xưởng. */
-    fun isPaid(heroId: String) = heroId == Hero.GRAVITY || heroId == Hero.ZAP || heroId == Hero.WATER || heroId == Hero.FIRE || heroId == Hero.WIND || heroId == Hero.CUSTOM
+    fun isPaid(heroId: String) = heroId == Hero.GRAVITY || heroId == Hero.ZAP || heroId == Hero.WATER || heroId == Hero.FIRE || heroId == Hero.WIND ||
+        heroId == Hero.EARTH || heroId == Hero.LIGHT || heroId == Hero.DARK || heroId == Hero.CUSTOM
 
     fun productOf(heroId: String) = if (heroId == Hero.CUSTOM) STUDIO else "hero_$heroId"
-    val PRODUCTS: List<String> get() = listOf(GRAVITY, ZAP, WATER, FIRE, WIND, STUDIO)
+    val PRODUCTS: List<String> get() = listOf(GRAVITY, ZAP, WATER, FIRE, WIND, EARTH, LIGHT, DARK, STUDIO)
 
     /** Giá gợi ý khi chưa lấy được giá thật từ Google Play. */
     fun fallbackPrice(product: String) = when (product) { STUDIO -> "99.000 ₫"; else -> "19.000 ₫" }

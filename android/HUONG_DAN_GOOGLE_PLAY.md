@@ -31,6 +31,9 @@ Play Console → **Kiếm tiền → Sản phẩm → Sản phẩm trong ứng d
 | `hero_water` | Thuỷ Cầu + hiệu ứng lốc xoáy nước | 19.000 ₫ |
 | `hero_fire` | Hoả Cầu + hiệu ứng thiêu thành tro | 19.000 ₫ |
 | `hero_wind` | Phong Cầu + hiệu ứng lốc gió cuốn lá | 19.000 ₫ |
+| `hero_earth` | Thổ Cầu + hiệu ứng hoá đá vỡ vụn | 19.000 ₫ |
+| `hero_light` | Quang Cầu + hiệu ứng tan thành ánh sáng | 19.000 ₫ |
+| `hero_dark` | Ám Cầu + hiệu ứng bóng tối nuốt chửng | 19.000 ₫ |
 | `studio` | Xưởng tự tạo nhân vật trọn gói (ảnh riêng, trang phục, câu thoại, mọi cách gom) | 99.000 ₫ |
 
 Từ bản 1.5.2: Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Không cần tạo `hero_granny`, `hero_grandpa`, `hero_chubby`, `hero_all` nữa

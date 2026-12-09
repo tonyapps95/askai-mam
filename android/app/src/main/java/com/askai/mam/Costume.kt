@@ -46,6 +46,41 @@ object Costume {
                     floatArrayOf(0.55f, 0.82f, 1f), Shader.TileMode.CLAMP)
                 cv.drawCircle(cx, cy, r * 1.32f, fill); fill.shader = null
             }
+            Hero.Style.LIGHT -> {
+                // Hào quang vàng: quầng sáng + tia sáng xoay chậm sau lưng.
+                val pulse = if (busy) 0.85f + 0.15f * abs(sin(t * 9f)) else 0.6f + 0.1f * sin(t * 2.5f)
+                val a = (0x99 * pulse).toInt()
+                fill.shader = RadialGradient(cx, cy, r * 1.45f, intArrayOf((a shl 24) or 0xFFE680, ((a / 3) shl 24) or 0xFFD24D, 0x00000000),
+                    floatArrayOf(0.5f, 0.8f, 1f), Shader.TileMode.CLAMP)
+                cv.drawCircle(cx, cy, r * 1.45f, fill); fill.shader = null
+                fill.color = c("#FFE27A")
+                for (k in 0 until 10) {
+                    val ang = t * (if (busy) 1.6f else 0.4f) + k * 0.628f
+                    val ca = cos(ang); val sa = sin(ang)
+                    path.reset()
+                    path.moveTo(cx + ca * r * 1.05f - sa * r * 0.09f, cy + sa * r * 1.05f + ca * r * 0.09f)
+                    path.lineTo(cx + ca * r * 1.42f, cy + sa * r * 1.42f)
+                    path.lineTo(cx + ca * r * 1.05f + sa * r * 0.09f, cy + sa * r * 1.05f - ca * r * 0.09f)
+                    path.close()
+                    fill.alpha = (150 * pulse).toInt(); cv.drawPath(path, fill)
+                }
+                fill.alpha = 255
+            }
+            Hero.Style.DARK -> {
+                // Quầng tím đen loang dưới chân + sau lưng.
+                val pulse = if (busy) 0.85f + 0.15f * abs(sin(t * 7f)) else 0.6f + 0.12f * sin(t * 2f)
+                val a = (0xAA * pulse).toInt()
+                fill.shader = RadialGradient(cx, cy, r * 1.35f, intArrayOf((a shl 24) or 0x3A1660, ((a / 3) shl 24) or 0x6B2FB0, 0x00000000),
+                    floatArrayOf(0.55f, 0.82f, 1f), Shader.TileMode.CLAMP)
+                cv.drawCircle(cx, cy, r * 1.35f, fill); fill.shader = null
+                oval.set(cx - r * 1.1f, cy + r * 0.82f, cx + r * 1.1f, cy + r * 1.12f)
+                fill.color = c("#1A0E2E"); fill.alpha = (170 * pulse).toInt(); cv.drawOval(oval, fill); fill.alpha = 255
+            }
+            Hero.Style.EARTH -> {
+                // Bụi đất mờ dưới chân.
+                oval.set(cx - r * 1.05f, cy + r * 0.8f, cx + r * 1.05f, cy + r * 1.1f)
+                fill.color = c("#8A5A2B"); fill.alpha = 70; cv.drawOval(oval, fill); fill.alpha = 255
+            }
             Hero.Style.ZAP -> {
                 // Quầng điện xanh sau lưng, chớp mạnh hơn khi đang giật.
                 val pulse = if (busy) 0.75f + 0.25f * abs(sin(t * 23f)) else 0.55f + 0.15f * sin(t * 3f)
@@ -131,6 +166,9 @@ object Costume {
             Hero.Style.WATER -> bubbles(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             Hero.Style.FIRE -> embers(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             Hero.Style.WIND -> breeze(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
+            Hero.Style.EARTH -> pebbles(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
+            Hero.Style.LIGHT -> twinkles(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
+            Hero.Style.DARK -> wisps(cv, cx, cy, r, t, mood == MamView.Mood.CHOMP || mood == MamView.Mood.HUNGRY)
             else -> {}
         }
         when (look.hat) {
@@ -188,6 +226,43 @@ object Costume {
                 fill.color = c("#FFF4B8")
                 for (k in floatArrayOf(-1f, 0f, 1f)) cv.drawCircle(cx + k * w * (if (k == 0f) 0f else 1f), by - h * (if (k == 0f) 1.15f else 0.85f), r * 0.06f, fill)
                 cv.restore()
+            }
+            "rocks" -> {
+                // Ba hòn đá chồng trên đỉnh đầu, có vân và mảng sáng.
+                val base = cy - r * 0.78f
+                val stones = arrayOf(floatArrayOf(-0.28f, 0f, 0.3f, 0.2f), floatArrayOf(0.26f, 0.02f, 0.26f, 0.18f), floatArrayOf(-0.02f, -0.3f, 0.24f, 0.18f))
+                for ((k, s) in stones.withIndex()) {
+                    val sx = cx + s[0] * r; val sy = base + s[1] * r - (if (k == 2) r * 0.02f * sin(t * 6f) else 0f)
+                    oval.set(sx - s[2] * r, sy - s[3] * r, sx + s[2] * r, sy + s[3] * r)
+                    fill.color = if (k == 1) c("#9C8670") else c("#B39B80"); cv.drawOval(oval, fill)
+                    line.color = c("#5E4A38"); line.strokeWidth = r * 0.03f; cv.drawOval(oval, line)
+                    fill.color = 0x55FFFFFF; oval.set(sx - s[2] * r * 0.55f, sy - s[3] * r * 0.75f, sx + s[2] * r * 0.05f, sy - s[3] * r * 0.2f); cv.drawOval(oval, fill)
+                    line.strokeWidth = r * 0.02f; cv.drawLine(sx + s[2] * r * 0.1f, sy, sx + s[2] * r * 0.45f, sy + s[3] * r * 0.4f, line)
+                }
+            }
+            "halo" -> {
+                // Vòng hào quang vàng lơ lửng trên đầu, có quầng sáng.
+                val hy = cy - r * 1.18f + r * 0.05f * sin(t * 2.5f)
+                oval.set(cx - r * 0.62f, hy - r * 0.17f, cx + r * 0.62f, hy + r * 0.17f)
+                line.color = c("#FFE680"); line.alpha = 110; line.strokeWidth = r * 0.22f; cv.drawOval(oval, line)
+                line.color = c("#F5B800"); line.alpha = 255; line.strokeWidth = r * 0.11f; cv.drawOval(oval, line)
+                line.color = c("#FFF8D0"); line.strokeWidth = r * 0.04f; cv.drawOval(oval, line)
+            }
+            "moon" -> {
+                // Trăng khuyết tím than trên đầu, viền sáng tím.
+                val mx = cx - side * r * 0.1f; val my = cy - r * 1.05f + r * 0.04f * sin(t * 2f)
+                fill.shader = RadialGradient(mx, my, r * 0.75f, intArrayOf(0x887B4FD0.toInt(), 0x007B4FD0), null, Shader.TileMode.CLAMP)
+                cv.drawCircle(mx, my, r * 0.75f, fill); fill.shader = null
+                path.reset()
+                path.addCircle(mx, my, r * 0.42f, Path.Direction.CW)
+                val cut = Path().apply { addCircle(mx + side * r * 0.2f, my - r * 0.12f, r * 0.36f, Path.Direction.CW) }
+                path.op(cut, Path.Op.DIFFERENCE)
+                fill.color = c("#2B1B4A"); cv.drawPath(path, fill)
+                line.color = c("#C9A8FF"); line.alpha = 230; line.strokeWidth = r * 0.035f; cv.drawPath(path, line); line.alpha = 255
+                fill.color = c("#E6D6FF")
+                for (k in 0..1) { val tw = 0.5f + 0.5f * sin(t * 3f + k * 2f); fill.alpha = (220 * tw).toInt()
+                    cv.drawCircle(mx + side * r * (0.35f + 0.2f * k), my - r * (0.35f - 0.3f * k), r * 0.04f * (0.6f + tw), fill) }
+                fill.alpha = 255
             }
             "leaf" -> {
                 // Mầm hai lá non trên đỉnh đầu, rung rinh trong gió.
@@ -307,6 +382,55 @@ object Costume {
             line.color = if ((frame + k) % 2 == 0) c("#FFFFFF") else c("#FFE14D"); line.strokeWidth = r * 0.04f; line.alpha = 255; cv.drawPath(path, line)
         }
         line.alpha = 255
+    }
+
+    /** Thổ Cầu: sỏi đá bay vòng quanh thân (nhanh hơn khi đang đập). */
+    private fun pebbles(cv: Canvas, cx: Float, cy: Float, r: Float, t: Float, busy: Boolean) {
+        val sp = if (busy) 5f else 1.6f
+        for (k in 0 until 4) {
+            val a = t * sp + k * 1.57f
+            val px = cx + r * 1.18f * cos(a); val py = cy + r * 0.38f * sin(a) + r * 0.15f
+            if (sin(a) < -0.2f) continue // nửa vòng sau bị thân che
+            val s = r * (0.09f + 0.03f * (k % 2))
+            cv.save(); cv.rotate(a * 90f, px, py)
+            oval.set(px - s, py - s * 0.75f, px + s, py + s * 0.75f)
+            fill.color = if (k % 2 == 0) c("#A08268") else c("#8A6E55"); cv.drawOval(oval, fill)
+            line.color = c("#4E3B2B"); line.strokeWidth = r * 0.02f; cv.drawOval(oval, line)
+            cv.restore()
+        }
+    }
+
+    /** Quang Cầu: sao lấp lánh quanh thân. */
+    private fun twinkles(cv: Canvas, cx: Float, cy: Float, r: Float, t: Float, busy: Boolean) {
+        val n = if (busy) 7 else 4
+        for (k in 0 until n) {
+            val ph = (t * (if (busy) 1.6f else 0.6f) * (0.7f + 0.1f * k) + k * 0.31f) % 1f
+            val tw = sin(ph * Math.PI.toFloat())
+            val ang = k * 2.4f + 0.3f
+            val sx = cx + r * 1.15f * cos(ang); val sy = cy + r * 1.0f * sin(ang)
+            val s = r * 0.13f * tw
+            fill.color = c("#FFF3B0"); fill.alpha = (255 * tw).toInt()
+            path.reset()
+            path.moveTo(sx, sy - s); path.quadTo(sx, sy, sx + s, sy); path.quadTo(sx, sy, sx, sy + s)
+            path.quadTo(sx, sy, sx - s, sy); path.quadTo(sx, sy, sx, sy - s); path.close()
+            cv.drawPath(path, fill)
+        }
+        fill.alpha = 255
+    }
+
+    /** Ám Cầu: làn khói tím đen bốc lên quanh thân. */
+    private fun wisps(cv: Canvas, cx: Float, cy: Float, r: Float, t: Float, busy: Boolean) {
+        val n = if (busy) 8 else 5
+        for (k in 0 until n) {
+            val ph = (t * (if (busy) 1.4f else 0.5f) * (0.7f + 0.1f * k) + k * 0.27f) % 1f
+            val side = if (k % 2 == 0) -1f else 1f
+            val wx = cx + side * r * (0.75f + 0.25f * ((k * 3) % 4) / 3f) + r * 0.15f * sin(ph * 7f + k)
+            val wy = cy + r * 0.85f - ph * r * 1.9f
+            val wr = r * (0.07f + 0.05f * ph)
+            fill.color = if (k % 3 == 0) c("#7B4FD0") else c("#2A1745"); fill.alpha = (190 * (1f - ph)).toInt()
+            cv.drawCircle(wx, wy, wr, fill)
+        }
+        fill.alpha = 255
     }
 
     /** Phong Cầu: vệt gió cong lượn quanh thân và một chiếc lá bay vòng. */

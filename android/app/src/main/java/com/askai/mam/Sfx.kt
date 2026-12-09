@@ -15,7 +15,7 @@ import kotlin.math.sin
  * Mỗi âm được tạo một lần rồi giữ lại để phát tức thì.
  */
 object Sfx {
-    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP, WATER, FIRE, WIND }
+    enum class Kind { CHOMP, SWAT, NET_THROW, NET_CATCH, HUG, GRAVITY, ZAP, WATER, FIRE, WIND, EARTH, LIGHT, DARK }
 
     private const val RATE = 22050
     private val cache = HashMap<Kind, ShortArray>()
@@ -154,6 +154,45 @@ object Sfx {
                 sweep(b, 0.95f, 0.3f, 1500f, 1900f, 0.22f, decay(6f))
                 noise(b, 1.65f, 0.35f, 0.1f, 0.5f, 0.5f, rise)
                 sweep(b, 1.9f, 0.18f, 300f, 110f, 0.55f, decay(6f))
+            }
+            Kind.EARTH -> {
+                b = Buf(2.0f)
+                // 1. Đất rung "ùùù" + tiếng nứt răng rắc.
+                noise(b, 0f, 0.9f, 0.02f, 0.05f, 0.9f, bell)
+                sweep(b, 0f, 0.85f, 55f, 40f, 0.5f, bell)
+                for (k in 0 until 8) noise(b, 0.05f + 0.08f * k + 0.03f * rnd.nextFloat(), 0.04f, 0.9f, 0.6f, 0.45f, decay(20f))
+                // 2. Vỡ "ầm".
+                noise(b, 0.84f, 0.45f, 0.3f, 0.04f, 0.9f, decay(5f))
+                sweep(b, 0.84f, 0.4f, 120f, 45f, 0.75f, decay(6f))
+                // 3. Đá lăn lộc cộc.
+                for (k in 0 until 12) {
+                    val at = 1.2f + 0.7f * rnd.nextFloat()
+                    sweep(b, at, 0.08f, 180f + rnd.nextFloat() * 140f, 90f, 0.3f, decay(25f))
+                    noise(b, at, 0.05f, 0.5f, 0.2f, 0.22f, decay(30f))
+                }
+            }
+            Kind.LIGHT -> {
+                b = Buf(2.0f)
+                // 1. Luồng sáng chiếu xuống "vuuu" + chuỗi chuông đi lên.
+                sweep(b, 0f, 0.5f, 400f, 1200f, 0.16f, bell)
+                for ((k, f) in floatArrayOf(1047f, 1319f, 1568f, 2093f, 2637f).withIndex()) sweep(b, 0.28f + 0.12f * k, 0.7f, f, f, 0.14f, decay(4f))
+                // 2. Lấp lánh.
+                for (k in 0 until 22) { val f = 2500f + rnd.nextFloat() * 1600f; sweep(b, 0.85f + 0.95f * rnd.nextFloat(), 0.12f, f, f, 0.06f, decay(14f)) }
+                // 3. "Ting" khi hạt sáng vào miệng.
+                sweep(b, 1.78f, 0.22f, 2093f, 2093f, 0.24f, decay(7f))
+                sweep(b, 1.78f, 0.22f, 3136f, 3136f, 0.12f, decay(9f))
+            }
+            Kind.DARK -> {
+                b = Buf(2.1f)
+                // 1. Ù ù trầm lệch nhịp + tiếng thì thào của bóng tối.
+                sweep(b, 0f, 1.6f, 70f, 52f, 0.42f, bell)
+                sweep(b, 0f, 1.6f, 73.5f, 55f, 0.3f, bell)
+                noise(b, 0.2f, 0.85f, 0.03f, 0.12f, 0.45f, bell)
+                // 2. Chìm "ực".
+                sweep(b, 1.05f, 0.3f, 220f, 60f, 0.5f, decay(5f))
+                // 3. Khói hút vào "vụt".
+                noise(b, 1.5f, 0.5f, 0.05f, 0.6f, 0.55f, rise)
+                sweep(b, 1.98f, 0.1f, 260f, 80f, 0.5f, decay(8f))
             }
             Kind.FIRE -> {
                 b = Buf(1.6f)

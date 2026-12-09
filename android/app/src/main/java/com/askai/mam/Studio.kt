@@ -30,9 +30,13 @@ object Studio {
         Hero.Style.WATER to "🌊 Nước",
         Hero.Style.FIRE to "🔥 Lửa",
         Hero.Style.WIND to "🌪️ Gió",
+        Hero.Style.EARTH to "🪨 Đá",
+        Hero.Style.LIGHT to "☀️ Ánh sáng",
+        Hero.Style.DARK to "🌑 Bóng tối",
     )
     val HATS = listOf("" to "Không", "crown" to "👑 Vương miện", "nonla" to "🎋 Nón lá", "wizard" to "🧙 Mũ phù thuỷ",
-        "bun" to "👵 Tóc búi", "pigtails" to "🎀 Bím tóc", "cloud" to "⛈️ Mây giông", "droplet" to "💧 Giọt nước", "flame" to "🔥 Tóc lửa", "leaf" to "🍃 Mầm lá")
+        "bun" to "👵 Tóc búi", "pigtails" to "🎀 Bím tóc", "cloud" to "⛈️ Mây giông", "droplet" to "💧 Giọt nước", "flame" to "🔥 Tóc lửa", "leaf" to "🍃 Mầm lá",
+        "rocks" to "🪨 Đá chồng", "halo" to "😇 Hào quang", "moon" to "🌙 Trăng khuyết")
     val FACES = listOf("" to "Không", "glasses" to "👓 Kính tròn", "sunglasses" to "🕶️ Kính râm", "beard" to "🧔 Râu bạc", "glow" to "✨ Mắt phát sáng")
     val EYES = listOf("" to "● Tròn xoe", "smile" to "^^ Cười tít", "star" to "⭐ Long lanh", "heart" to "💗 Mắt tim")
     val EMOJIS = listOf("🎨", "🐱", "🐶", "👩", "👨", "👧", "👦", "👵", "👴", "🦸", "🐼", "🐰", "🤖", "👻", "🐉")
@@ -47,6 +51,9 @@ object Studio {
         Hero.Style.WATER -> "Lốc xoáy nước cuốn trôi"
         Hero.Style.FIRE -> "Thiêu thành tro"
         Hero.Style.WIND -> "Gió lốc cuốn lên"
+        Hero.Style.EARTH -> "Hoá đá vỡ vụn"
+        Hero.Style.LIGHT -> "Tan thành ánh sáng"
+        Hero.Style.DARK -> "Bóng tối nuốt chửng"
     }
 
     /** Thiết kế đã lưu (hoặc mẫu gợi ý nếu chưa thiết kế lần nào). */

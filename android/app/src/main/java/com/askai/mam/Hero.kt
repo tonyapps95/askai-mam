@@ -39,7 +39,7 @@ data class Hero(
     ) {
         val isPlain get() = tool == null && hat == "" && face == "" && body == "coral" && eyes == ""
         /** Có vật cao trên đầu: thu nhỏ thân để chừa chỗ. */
-        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud" || hat == "droplet" || hat == "flame" || hat == "leaf"
+        val tallHat get() = hat == "nonla" || hat == "wizard" || hat == "crown" || hat == "cloud" || hat == "droplet" || hat == "flame" || hat == "leaf" || hat == "rocks" || hat == "halo" || hat == "moon"
     }
 
     class Body(val id: String, val label: String, val light: String, val dark: String)
@@ -63,6 +63,12 @@ data class Hero(
         FIRE,
         /** Phong Cầu: thả xuống là gió lốc cuốn mọi thứ từ chỗ thả lên tới đỉnh màn hình (lá bay, mắt lốc sáng rực). */
         WIND,
+        /** Thổ Cầu: thả lên món nào là đất rung nứt, món đó hoá đá vỡ thành từng tảng lăn về miệng. */
+        EARTH,
+        /** Quang Cầu: luồng sáng chiếu xuống, món đó rực lên rồi tan thành hạt sáng bay vào miệng. */
+        LIGHT,
+        /** Ám Cầu: vũng bóng tối loang ra, xúc tu kéo món đó chìm xuống rồi hoá khói tím bay vào miệng. */
+        DARK,
     }
 
     companion object {
@@ -75,6 +81,9 @@ data class Hero(
         const val WATER = "water"
         const val FIRE = "fire"
         const val WIND = "wind"
+        const val EARTH = "earth"
+        const val LIGHT = "light"
+        const val DARK = "dark"
         /** Nhân vật tự tạo trong Xưởng. */
         const val CUSTOM = "custom"
 
@@ -91,6 +100,9 @@ data class Hero(
             Body("ocean", "Biển", "#8AF2E8", "#0B87A8"),
             Body("fire", "Lửa", "#FFD45C", "#D9261C"),
             Body("breeze", "Gió", "#DDF8E8", "#3E9C8F"),
+            Body("earth", "Đất", "#EBC48C", "#7E4F24"),
+            Body("light", "Ánh sáng", "#FFF8D6", "#F0B020"),
+            Body("shadow", "Bóng tối", "#8A72BC", "#1A1030"),
         )
         fun body(id: String) = BODIES.firstOrNull { it.id == id } ?: BODIES.first()
 
@@ -130,6 +142,18 @@ data class Hero(
                 "Thả xuống chỗ nào: cơn gió quét qua cuốn lá bay, lốc xoáy nổi lên với đôi mắt sáng rực rồi hút sạch mọi chữ và hình từ chỗ đó lên tới đỉnh màn hình. Hợp để lấy các tin nhắn cũ phía trên.",
                 Style.WIND, listOf("Vù vù!", "Cuốn bay hết!", "Gió nổi rồi!"),
                 Look(tool = Style.WIND, hat = "leaf", body = "breeze")),
+            Hero(EARTH, "🪨", "Thổ Cầu", "Hoá đá vỡ vụn",
+                "Thả lên tin nhắn hay tấm hình nào là đất rung chuyển, nứt toác: món đó hoá đá rồi vỡ thành từng tảng lăn ầm ầm về miệng Thổ Cầu. Giữ yên trên món ~1 giây để đập liên hoàn.",
+                Style.EARTH, listOf("Ầm ầm!", "Vỡ vụn!", "Đất rung chuyển!"),
+                Look(tool = Style.EARTH, hat = "rocks", body = "earth")),
+            Hero(LIGHT, "☀️", "Quang Cầu", "Tan thành ánh sáng",
+                "Thả lên món nào là một luồng sáng chiếu xuống: món đó rực lên rồi tan thành muôn hạt sáng lấp lánh bay vào Quang Cầu. Giữ yên trên món ~1 giây để chiếu liên hoàn.",
+                Style.LIGHT, listOf("Loá mắt!", "Toả sáng!", "Lấp lánh!"),
+                Look(tool = Style.LIGHT, hat = "halo", body = "light")),
+            Hero(DARK, "🌑", "Ám Cầu", "Bóng tối nuốt chửng",
+                "Thả lên món nào là vũng bóng tối loang ra, xúc tu đen trườn lên quấn lấy món đó, kéo chìm xuống rồi hoá làn khói tím bay vào Ám Cầu. Giữ yên trên món ~1 giây để nuốt liên hoàn.",
+                Style.DARK, listOf("Nuốt chửng!", "Chìm vào bóng tối!", "Hư không!"),
+                Look(tool = Style.DARK, hat = "moon", body = "shadow")),
         )
 
         fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL.first()

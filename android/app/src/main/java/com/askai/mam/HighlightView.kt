@@ -198,12 +198,18 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.WATER -> 1700f * animScale
             Hero.Style.FIRE -> 1900f * animScale
             Hero.Style.WIND -> 2300f * animScale
+            Hero.Style.EARTH -> 2100f * animScale
+            Hero.Style.LIGHT -> 2000f * animScale
+            Hero.Style.DARK -> 2100f * animScale
             Hero.Style.CHOMP -> flyMs
         }
         if (style == Hero.Style.GRAVITY) makeShards()
         if (style == Hero.Style.WATER) makeShards(from.exactCenterX(), from.exactCenterY())
         if (style == Hero.Style.FIRE) makeAsh(RectF(from), bitmap)
         if (style == Hero.Style.WIND) { makeShards(from.exactCenterX(), from.exactCenterY()); makeLeaves(RectF(from)) }
+        if (style == Hero.Style.EARTH) makeRocks(RectF(from), bitmap)
+        if (style == Hero.Style.LIGHT) makeMotes(RectF(from), bitmap)
+        if (style == Hero.Style.DARK) makeTendrils(RectF(from))
         invalidate()
     }
 
@@ -526,6 +532,503 @@ class HighlightView(context: Context) : View(context) {
             for (i in 1..4) canvas.drawRect(r.left + lh, r.top + i * lh, r.right - lh * (if (i == 4) 3 else 1), r.top + i * lh + lh * 0.45f, textLine)
         }
     }
+
+    // ---- Thổ Cầu: đất nứt, hoá đá, vỡ thành tảng lăn về miệng ----
+    private class Rock(val src: Rect, val cx: Float, val cy: Float, val w: Float, val h: Float, val delay: Float,
+                       val spin: Float, val vx: Float, val vy: Float, val shape: android.graphics.Path)
+    private val rocks = ArrayList<Rock>()
+    private class Crack(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val at: Float, val w: Float)
+    private val cracks = ArrayList<Crack>()
+    private val stonePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+        val m = android.graphics.ColorMatrix().apply { setSaturation(0.1f) }
+        m.postConcat(android.graphics.ColorMatrix(floatArrayOf(
+            0.5f, 0f, 0f, 0f, 72f,
+            0f, 0.46f, 0f, 0f, 58f,
+            0f, 0f, 0.4f, 0f, 44f,
+            0f, 0f, 0f, 1f, 0f)))
+        colorFilter = android.graphics.ColorMatrixColorFilter(m)
+    }
+    private val earthPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val earthLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+
+    private fun bgFill(canvas: Canvas, r: RectF) {
+        if (fireBg == 0) return
+        earthPaint.color = fireBg; earthPaint.alpha = 255; canvas.drawRect(r, earthPaint)
+    }
+
+    private fun makeRocks(from: RectF, bmp: Bitmap?) {
+        rocks.clear(); cracks.clear()
+        fireBg = bmp?.let { runCatching { it.getPixel(2, 2) }.getOrNull() } ?: 0
+        val rnd = java.util.Random()
+        // Vết nứt: toả từ giữa mép dưới lên trên, rẽ nhánh.
+        fun branch(x: Float, y: Float, ang: Float, len: Float, at: Float, w: Float, depth: Int) {
+            var cx = x; var cy = y
+            val steps = 6 + rnd.nextInt(3)
+            for (i in 0 until steps) {
+                val a = ang + (if (i % 2 == 0) 1f else -1f) * (0.35f + 0.45f * rnd.nextFloat())
+                val seg = len / steps * (0.7f + 0.6f * rnd.nextFloat())
+                val nx = cx + seg * kotlin.math.cos(a); val ny = cy + seg * kotlin.math.sin(a)
+                cracks += Crack(cx, cy, nx, ny, at + 0.6f * i / steps * (1f - at), w * (1f - 0.12f * i))
+                if (depth < 2 && rnd.nextFloat() < 0.35f) branch(nx, ny, a + (if (rnd.nextBoolean()) 0.8f else -0.8f), len * 0.45f, at + 0.6f * i / steps * (1f - at), w * 0.6f, depth + 1)
+                cx = nx; cy = ny
+            }
+        }
+        val span = minOf(from.height() * 1.05f, from.width() * 0.5f).coerceAtLeast(30 * d)
+        for (k in 0 until 5) {
+            val bx = from.centerX() + (k - 2) * from.width() * 0.18f
+            branch(bx, from.bottom, -1.5708f + (k - 2) * 0.3f, span * (0.6f + 0.35f * rnd.nextFloat()), 0f, 3.4f * d, 0)
+        }
+        if (bmp == null) return
+        // Tảng đá: lưới ô, mỗi ô cắt theo hình đa giác méo.
+        val cols = 7
+        val tw = from.width() / cols
+        val rows = (from.height() / tw).toInt().coerceIn(1, 12)
+        val th = from.height() / rows
+        val bsx = bmp.width / from.width(); val bsy = bmp.height / from.height()
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val l = c * tw; val t = r * th
+            val src = Rect((l * bsx).toInt(), (t * bsy).toInt(), ((l + tw) * bsx).toInt(), ((t + th) * bsy).toInt())
+            val w = tw * 1.15f; val h = th * 1.15f
+            val shape = android.graphics.Path()
+            val n = 6 + rnd.nextInt(3)
+            for (i in 0 until n) {
+                val a = i * 6.2832f / n + rnd.nextFloat() * 0.3f
+                val rr = 0.78f + 0.25f * rnd.nextFloat()
+                val px = kotlin.math.cos(a) * w / 2 * rr; val py = kotlin.math.sin(a) * h / 2 * rr
+                if (i == 0) shape.moveTo(px, py) else shape.lineTo(px, py)
+            }
+            shape.close()
+            val cx = from.left + l + tw / 2; val cy = from.top + t + th / 2
+            rocks += Rock(src, cx, cy, w, h, rnd.nextFloat() * 0.35f, (rnd.nextFloat() - 0.5f) * 540f,
+                (cx - from.centerX()) / from.width() * 260 * d + (rnd.nextFloat() - 0.5f) * 120 * d,
+                -(160 + 260 * rnd.nextFloat()) * d, shape)
+        }
+    }
+
+    /**
+     * Thổ Cầu (~2.1 giây): 0–0.3 đất rung, vết nứt chạy từ mép dưới lên; 0.12–0.4 món hoá đá từ dưới lên;
+     * 0.42 vỡ "ầm" thành từng tảng bắn lên rồi rơi xuống nền, bụi đất tung; 0.62–1 tảng đá lăn lộc cộc về miệng.
+     */
+    private fun drawEarth(canvas: Canvas, from: RectF, p: Float) {
+        val bmp = flyBitmap
+        val brk = 0.42f
+        val floor = from.bottom + 6 * d
+        // Rung: mạnh dần tới lúc vỡ.
+        val shakeAmp = if (p < brk) 5 * d * (0.3f + 0.7f * p / brk) else 0f
+        val sx = shakeAmp * sin(p * 260f); val sy = shakeAmp * 0.5f * sin(p * 330f + 1f)
+
+        // Bụi đất ở mép dưới ngay từ đầu.
+        val dustA = if (p < brk) p / brk else (1f - (p - brk) / 0.4f).coerceIn(0f, 1f)
+        if (dustA > 0f) {
+            for (k in 0 until 9) {
+                val ph = (k * 0.37f + p * 3f) % 1f
+                val px = from.left + from.width() * ((k + 0.5f) / 9f) + 10 * d * sin(k * 2.3f + p * 9f)
+                val py = from.bottom - ph * 34 * d
+                earthPaint.color = if (k % 2 == 0) 0xFFB08A5E.toInt() else 0xFF8C6A45.toInt()
+                earthPaint.alpha = (150 * dustA * (1f - ph)).toInt()
+                canvas.drawCircle(px, py, (6 + 10 * ph) * d, earthPaint)
+            }
+        }
+
+        if (p < brk) {
+            bgFill(canvas, from)
+            canvas.save(); canvas.translate(sx, sy)
+            if (bmp != null) canvas.drawBitmap(bmp, null, from, bmpPaint.apply { alpha = 255 }) else drawItem(canvas, from)
+            // Hoá đá từ dưới lên.
+            val stone = ((p - 0.1f) / 0.28f).coerceIn(0f, 1f)
+            if (stone > 0f && bmp != null) {
+                val sy0 = from.bottom - from.height() * stone
+                canvas.save(); canvas.clipRect(from.left, sy0, from.right, from.bottom)
+                canvas.drawBitmap(bmp, null, from, stonePaint)
+                canvas.restore()
+                // Mép hoá đá gồ ghề.
+                earthLine.color = 0xFF6E5540.toInt(); earthLine.alpha = 200; earthLine.strokeWidth = 2 * d
+                canvas.drawLine(from.left, sy0, from.right, sy0, earthLine)
+            }
+            // Vết nứt.
+            val cp = (p / 0.32f).coerceIn(0f, 1f)
+            canvas.save(); canvas.clipRect(from.left - 4 * d, from.top - 4 * d, from.right + 4 * d, from.bottom + 4 * d)
+            for (c in cracks) {
+                if (c.at > cp) continue
+                val f = ((cp - c.at) / 0.12f).coerceIn(0f, 1f)
+                val ex = c.x0 + (c.x1 - c.x0) * f; val ey = c.y0 + (c.y1 - c.y0) * f
+                earthLine.color = 0xFF3B2614.toInt(); earthLine.alpha = 240; earthLine.strokeWidth = c.w
+                canvas.drawLine(c.x0, c.y0, ex, ey, earthLine)
+                earthLine.color = 0xFFE8C9A0.toInt(); earthLine.alpha = 150; earthLine.strokeWidth = c.w * 0.35f
+                canvas.drawLine(c.x0 + c.w * 0.6f, c.y0, ex + c.w * 0.6f, ey, earthLine)
+            }
+            canvas.restore()
+            canvas.restore()
+            return
+        }
+
+        // Tung bụi lúc vỡ.
+        val boom = ((p - brk) / 0.25f).coerceIn(0f, 1f)
+        if (boom < 1f) {
+            for (k in 0 until 7) {
+                val px = from.left + from.width() * (k / 6f)
+                val rr = (20 + 50 * boom) * d * (0.7f + 0.3f * (k % 3))
+                earthPaint.color = 0xFFC9A57A.toInt(); earthPaint.alpha = (130 * (1f - boom)).toInt()
+                canvas.drawCircle(px, floor - rr * 0.4f, rr, earthPaint)
+            }
+        }
+        if (bmp == null) { drawFlying(canvas, from, ((p - brk) / (1f - brk)), 25f); return }
+        bgFill(canvas, from)
+        val T = 2.1f
+        for (rk in rocks) {
+            // Pha rơi: bắn lên rồi rơi xuống nền (nảy nhẹ).
+            val tau = ((p - brk) * T).coerceAtLeast(0f)
+            val g = 2200 * d
+            var x = rk.cx + rk.vx * minOf(tau, 0.5f)
+            var y = rk.cy + rk.vy * tau + g * tau * tau
+            val rest = floor - rk.h * 0.35f
+            if (y > rest) y = rest - kotlin.math.abs(sin(tau * 14f)) * 10 * d * (1f - ((tau - 0.3f) / 0.3f).coerceIn(0f, 1f))
+            var rot = rk.spin * minOf(tau, 0.45f)
+            // Pha lăn về miệng.
+            val q = ((p - 0.6f - rk.delay * 0.28f) / 0.3f).coerceIn(0f, 1f)
+            if (q >= 1f) continue
+            var sc = 1f
+            if (q > 0f) {
+                val e = q * q * (3 - 2 * q)
+                x += (flyToX - x) * e
+                y += (flyToY - y) * e - sin(e * 3.1416f) * 70 * d
+                rot += e * 720f * (if (rk.vx > 0) 1 else -1)
+                sc = 1f - 0.8f * e
+            }
+            canvas.save(); canvas.translate(x, y); canvas.rotate(rot); canvas.scale(sc, sc)
+            canvas.save(); canvas.clipPath(rk.shape)
+            shardDst.set(-rk.w / 2, -rk.h / 2, rk.w / 2, rk.h / 2)
+            canvas.drawBitmap(bmp, rk.src, shardDst, stonePaint)
+            canvas.restore()
+            earthPaint.color = 0x33FFF0D8; canvas.drawCircle(-rk.w * 0.15f, -rk.h * 0.15f, minOf(rk.w, rk.h) * 0.22f, earthPaint)
+            earthLine.color = 0xFF4E3B2B.toInt(); earthLine.alpha = 230; earthLine.strokeWidth = 1.8f * d
+            canvas.drawPath(rk.shape, earthLine)
+            canvas.restore()
+        }
+    }
+
+    // ---- Quang Cầu: luồng sáng chiếu xuống, món tan thành hạt sáng ----
+    private class Mote(val x: Float, val y: Float, val color: Int, val delay: Float, val size: Float, val wob: Float, val star: Boolean)
+    private val motes = ArrayList<Mote>()
+    private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private fun makeMotes(from: RectF, bmp: Bitmap?) {
+        motes.clear()
+        fireBg = bmp?.let { runCatching { it.getPixel(2, 2) }.getOrNull() } ?: 0
+        val rnd = java.util.Random()
+        val cols = 16
+        val cell = from.width() / cols
+        val rows = (from.height() / cell).toInt().coerceIn(2, 30)
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val x = from.left + (c + rnd.nextFloat()) * cell; val y = from.top + (r + rnd.nextFloat()) * from.height() / rows
+            var col = 0xFFFFE680.toInt()
+            if (bmp != null) {
+                val px = runCatching { bmp.getPixel(((x - from.left) / from.width() * bmp.width).toInt().coerceIn(0, bmp.width - 1),
+                    ((y - from.top) / from.height() * bmp.height).toInt().coerceIn(0, bmp.height - 1)) }.getOrDefault(0)
+                // Pha màu món với vàng sáng để hạt nào cũng rực.
+                val rr = (Color.red(px) + 3 * 255) / 4; val gg = (Color.green(px) + 3 * 190) / 4; val bb = (Color.blue(px) + 3 * 40) / 4
+                col = Color.rgb(rr, gg, bb)
+            }
+            motes += Mote(x, y, col, (r.toFloat() / rows) * 0.16f + rnd.nextFloat() * 0.05f, (2.2f + 2.5f * rnd.nextFloat()) * d,
+                rnd.nextFloat() * 6.28f, rnd.nextFloat() < 0.08f)
+        }
+    }
+
+    private fun sparkle(canvas: Canvas, x: Float, y: Float, s: Float, alpha: Int) {
+        val pth = android.graphics.Path()
+        pth.moveTo(x, y - s); pth.quadTo(x, y, x + s, y); pth.quadTo(x, y, x, y + s); pth.quadTo(x, y, x - s, y); pth.quadTo(x, y, x, y - s); pth.close()
+        lightPaint.color = Color.WHITE; lightPaint.alpha = alpha
+        canvas.drawPath(pth, lightPaint)
+    }
+
+    /**
+     * Quang Cầu (~2 giây): 0–0.2 cột sáng từ trên chiếu xuống món; 0.15–0.45 món rực sáng, tia sáng xoay phía sau;
+     * 0.42–0.6 món tan thành hạt sáng từ trên xuống; 0.5–0.92 hạt sáng bay vòng cung vào miệng; cuối chớp sáng.
+     */
+    private fun drawLight(canvas: Canvas, from: RectF, p: Float) {
+        val bmp = flyBitmap
+        val top = loc[1].toFloat()
+        val cx = from.centerX(); val cy = from.centerY()
+        // Ánh vàng ấm nhẹ cả màn hình.
+        val warm = when { p < 0.15f -> p / 0.15f; p < 0.7f -> 1f; else -> (1f - (p - 0.7f) / 0.3f).coerceAtLeast(0f) }
+        lightPaint.color = 0xFFFFF2C0.toInt(); lightPaint.alpha = (45 * warm).toInt()
+        canvas.drawRect(loc[0].toFloat(), top, loc[0] + width.toFloat(), top + height, lightPaint)
+
+        // Tia sáng xoay sau món.
+        val rays = when { p < 0.15f -> 0f; p < 0.3f -> (p - 0.15f) / 0.15f; p < 0.6f -> 1f; else -> (1f - (p - 0.6f) / 0.15f).coerceAtLeast(0f) }
+        if (rays > 0f) {
+            val R = kotlin.math.hypot(from.width(), from.height()) * 0.5f * (0.6f + 0.4f * rays)
+            lightPaint.shader = android.graphics.RadialGradient(cx, cy, R, intArrayOf(0x99FFF3B0.toInt(), 0x44FFD54F, 0x00FFD54F), floatArrayOf(0f, 0.45f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            lightPaint.alpha = (255 * rays).toInt()
+            val rot = p * 120f
+            val pth = android.graphics.Path()
+            for (k in 0 until 14) {
+                val a = Math.toRadians((rot + k * 360f / 14).toDouble())
+                val w = Math.toRadians(7.0)
+                pth.moveTo(cx, cy)
+                pth.lineTo(cx + R * kotlin.math.cos(a - w).toFloat(), cy + R * kotlin.math.sin(a - w).toFloat())
+                pth.lineTo(cx + R * kotlin.math.cos(a + w).toFloat(), cy + R * kotlin.math.sin(a + w).toFloat())
+                pth.close()
+            }
+            canvas.drawPath(pth, lightPaint)
+            lightPaint.shader = null
+        }
+
+        // Cột sáng chiếu từ trên xuống.
+        val beamIn = (p / 0.2f).coerceIn(0f, 1f)
+        val beamOut = (1f - (p - 0.55f) / 0.2f).coerceIn(0f, 1f)
+        val beam = beamIn * beamOut
+        if (beam > 0f) {
+            val bw = from.width() * (0.25f + 0.3f * beamIn) / 2
+            val bottom = top + (from.bottom - top) * beamIn
+            lightPaint.shader = android.graphics.LinearGradient(cx - bw, 0f, cx + bw, 0f,
+                intArrayOf(0x00FFE680, 0x99FFE680.toInt(), 0xEEFFFFFF.toInt(), 0x99FFE680.toInt(), 0x00FFE680),
+                floatArrayOf(0f, 0.3f, 0.5f, 0.7f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            lightPaint.alpha = (230 * beam).toInt()
+            canvas.drawRect(cx - bw, top, cx + bw, bottom, lightPaint)
+            lightPaint.shader = null
+        }
+
+        // Món rực sáng, rồi tan dần từ trên xuống.
+        val glow = ((p - 0.12f) / 0.3f).coerceIn(0f, 1f)
+        val dissolve = ((p - 0.42f) / 0.18f).coerceIn(0f, 1f)
+        if (p > 0.42f) bgFill(canvas, from)
+        if (dissolve < 1f) {
+            val cutY = from.top + from.height() * dissolve
+            canvas.save(); canvas.clipRect(from.left - 20 * d, cutY, from.right + 20 * d, from.bottom + 20 * d)
+            for (k in 3 downTo 1) {
+                glowPaint.style = Paint.Style.STROKE; glowPaint.color = 0xFFFFD54F.toInt()
+                glowPaint.alpha = (70 * glow / k).toInt(); glowPaint.strokeWidth = k * 7 * d
+                canvas.drawRoundRect(from, 12 * d, 12 * d, glowPaint)
+            }
+            if (bmp != null) canvas.drawBitmap(bmp, null, from, bmpPaint.apply { alpha = 255 }) else drawItem(canvas, from)
+            glowPaint.style = Paint.Style.FILL; glowPaint.color = 0xFFFFFBE6.toInt(); glowPaint.alpha = (200 * glow).toInt()
+            canvas.drawRoundRect(from, 10 * d, 10 * d, glowPaint)
+            // Viền đang tan sáng loá.
+            if (dissolve > 0f) {
+                glowPaint.shader = android.graphics.LinearGradient(0f, cutY, 0f, cutY + 16 * d, 0xFFFFFFFF.toInt(), 0x00FFF3B0, android.graphics.Shader.TileMode.CLAMP)
+                glowPaint.alpha = 255
+                canvas.drawRect(from.left, cutY, from.right, cutY + 16 * d, glowPaint)
+                glowPaint.shader = null
+            }
+            canvas.restore()
+        }
+
+        // Hạt sáng: bung ra, lơ lửng lấp lánh, rồi bay vòng cung vào miệng.
+        for (m in motes) {
+            val born = 0.42f + m.delay
+            if (p < born) continue
+            val q = ((p - 0.52f - m.delay * 1.4f) / 0.36f).coerceIn(0f, 1f)
+            if (q >= 1f) continue
+            val lift = ((p - born) / 0.25f).coerceIn(0f, 1f)
+            val fx = m.x + 10 * d * sin(m.wob + p * 12f) * lift
+            val fy = m.y - 22 * d * lift
+            val e = q * q * (3 - 2 * q)
+            val ctrlX = (fx + flyToX) / 2 + 60 * d * sin(m.wob); val ctrlY = minOf(fy, flyToY) - 90 * d
+            val u = 1f - e
+            val x = u * u * fx + 2 * u * e * ctrlX + e * e * flyToX
+            val y = u * u * fy + 2 * u * e * ctrlY + e * e * flyToY
+            val tw = 0.65f + 0.35f * sin(m.wob * 3f + p * 40f)
+            val s = m.size * (1f - 0.6f * e) * tw
+            glowPaint.style = Paint.Style.FILL; glowPaint.color = m.color; glowPaint.alpha = (60 * (1f - 0.5f * e)).toInt()
+            canvas.drawCircle(x, y, s * 2.2f, glowPaint)
+            glowPaint.alpha = (120 * (1f - 0.5f * e)).toInt()
+            canvas.drawCircle(x, y, s * 1.5f, glowPaint)
+            glowPaint.alpha = 255; canvas.drawCircle(x, y, s, glowPaint)
+            lightPaint.color = Color.WHITE; lightPaint.alpha = 230; canvas.drawCircle(x, y, s * 0.5f, lightPaint)
+            if (m.star) sparkle(canvas, x, y, s * 4f * tw, (230 * (1f - e)).toInt())
+        }
+
+        // Chớp sáng ở miệng.
+        val flash = ((p - 0.86f) / 0.14f).coerceIn(0f, 1f)
+        if (flash > 0f) {
+            val a = sin(flash * 3.1416f)
+            lightPaint.shader = android.graphics.RadialGradient(flyToX, flyToY, 70 * d, intArrayOf(0xFFFFFFFF.toInt(), 0x88FFE680.toInt(), 0x00FFE680), floatArrayOf(0f, 0.4f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            lightPaint.alpha = (255 * a).toInt()
+            canvas.drawCircle(flyToX, flyToY, 70 * d, lightPaint)
+            lightPaint.shader = null
+            sparkle(canvas, flyToX, flyToY, 40 * d * a, (255 * a).toInt())
+        }
+    }
+
+    // ---- Ám Cầu: bóng tối loang, xúc tu kéo món chìm xuống, hoá khói tím ----
+    private class Tendril(val x: Float, val len: Float, val delay: Float, val phase: Float, val w: Float, val lean: Float)
+    private val tendrils = ArrayList<Tendril>()
+    private val darkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val darkLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+
+    private fun hash(k: Int): Float { val x = kotlin.math.sin(k * 12.9898f + 78.233f) * 43758.547f; return x - kotlin.math.floor(x) }
+
+    private fun makeTendrils(from: RectF) {
+        tendrils.clear()
+        fireBg = flyBitmap?.let { runCatching { it.getPixel(2, 2) }.getOrNull() } ?: 0
+        val rnd = java.util.Random()
+        val n = 11
+        for (k in 0 until n) {
+            val f = (k + 0.5f) / n
+            val x = from.left - from.width() * 0.04f + from.width() * 1.08f * f
+            val edge = kotlin.math.abs(f - 0.5f) * 2f   // xúc tu ở mép dài hơn, quấn lên hai bên
+            tendrils += Tendril(x, from.height() * (0.4f + 0.5f * edge) + 14 * d * rnd.nextFloat(), rnd.nextFloat() * 0.08f,
+                rnd.nextFloat() * 6.28f, (10 + 7 * rnd.nextFloat()) * d, -(f - 0.5f) * 0.9f)
+        }
+    }
+
+    /**
+     * Ám Cầu (~2.1 giây): 0–0.25 vũng bóng tối loang dưới món; 0.1–0.45 xúc tu đen trườn lên quấn món, bóng tối ăn dần từ mép vào;
+     * 0.48–0.72 món bị kéo chìm vào vũng (gợn tròn tím); 0.7–1 vũng hoá làn khói tím uốn lượn bay vào miệng.
+     */
+    private fun drawDark(canvas: Canvas, from: RectF, p: Float) {
+        val bmp = flyBitmap
+        val poolY = from.bottom
+        val cx = from.centerX()
+        val spread = (p / 0.25f).coerceIn(0f, 1f)
+        val lift = ((p - 0.7f) / 0.3f).coerceIn(0f, 1f)
+        val poolW = from.width() * 0.72f * (1f - (1f - spread) * (1f - spread)) * (1f - lift)
+        val poolH = maxOf(poolW * 0.2f, 1f)
+
+        // Bóng tối phủ nhẹ xung quanh.
+        val dim = when { p < 0.2f -> p / 0.2f; p < 0.75f -> 1f; else -> (1f - (p - 0.75f) / 0.25f).coerceAtLeast(0f) }
+        darkPaint.color = 0xFF0B0614.toInt(); darkPaint.alpha = (70 * dim).toInt()
+        canvas.drawRect(loc[0].toFloat(), loc[1].toFloat(), loc[0] + width.toFloat(), loc[1] + height.toFloat(), darkPaint)
+
+        // Vũng bóng tối.
+        fun pool() {
+            if (poolW < 2f) return
+            darkPaint.shader = android.graphics.RadialGradient(cx, poolY, poolW, intArrayOf(0xFF050208.toInt(), 0xEE1A0B2E.toInt(), 0x663A1660, 0x003A1660),
+                floatArrayOf(0f, 0.55f, 0.8f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            canvas.save(); canvas.scale(1f, poolH / poolW, cx, poolY)
+            canvas.drawCircle(cx, poolY, poolW, darkPaint)
+            canvas.restore(); darkPaint.shader = null
+        }
+        pool()
+
+        // Món: bóng tối ăn dần từ mép vào, rồi bị kéo chìm.
+        val sink = ((p - 0.48f) / 0.24f).coerceIn(0f, 1f)
+        if (sink < 1f) {
+            val se = sink * sink
+            val dy = from.height() * se
+            val r = RectF(from.left + from.width() * 0.08f * se, from.top + dy, from.right - from.width() * 0.08f * se, from.bottom + dy)
+            canvas.save(); canvas.clipRect(from.left - 40 * d, from.top - 40 * d, from.right + 40 * d, poolY)
+            bgFill(canvas, from)
+            if (bmp != null) canvas.drawBitmap(bmp, null, r, bmpPaint.apply { alpha = 255 }) else drawItem(canvas, r)
+            val eat = ((p - 0.15f) / 0.35f).coerceIn(0f, 1f)
+            if (eat > 0f) {
+                // Mực bóng tối loang từ mép vào, mép loang có viền tím.
+                canvas.save(); canvas.clipRect(r)
+                val maxR = minOf(r.width(), r.height()) * 0.75f + r.width() * 0.12f
+                for (pass in 0..1) {
+                    for (k in 0 until 40) {
+                        val f = (k + 0.5f * hash(k * 7 + 3)) / 40f
+                        val per = f * 2 * (r.width() + r.height())
+                        val (ex, ey) = when {
+                            per < r.width() -> r.left + per to r.top
+                            per < r.width() + r.height() -> r.right to r.top + per - r.width()
+                            per < 2 * r.width() + r.height() -> r.right - (per - r.width() - r.height()) to r.bottom
+                            else -> r.left to r.bottom - (per - 2 * r.width() - r.height())
+                        }
+                        val rr = maxR * eat * (0.35f + 0.75f * hash(k)) + (if (pass == 0) 4 * d else 0f)
+                        if (pass == 0) { darkPaint.color = 0xFF7B4FD0.toInt(); darkPaint.alpha = 150 } else { darkPaint.color = 0xFF0B0614.toInt(); darkPaint.alpha = 245 }
+                        canvas.drawCircle(ex, ey, rr, darkPaint)
+                    }
+                }
+                canvas.restore()
+            }
+            canvas.restore()
+        }
+
+        // Xúc tu: trườn lên từ vũng, uốn éo, rút xuống theo món.
+        val grow = ((p - 0.08f) / 0.32f).coerceIn(0f, 1f)
+        val retract = ((p - 0.5f) / 0.25f).coerceIn(0f, 1f)
+        for (tn in tendrils) {
+            val g = ((grow - tn.delay) / (1f - tn.delay)).coerceIn(0f, 1f) * (1f - retract)
+            if (g <= 0.01f) continue
+            val L = tn.len * (1f - (1f - g) * (1f - g))
+            val segs = 18
+            val xs = FloatArray(segs + 1); val ys = FloatArray(segs + 1)
+            xs[0] = tn.x; ys[0] = poolY
+            for (i in 1..segs) {
+                val f = i.toFloat() / segs
+                // Càng lên cao càng cong vào giữa món (quấn lấy), uốn éo theo thời gian.
+                val ang = tn.lean * f * 1.6f + 0.5f * sin(tn.phase + f * 4.5f + p * 14f) * f
+                xs[i] = xs[i - 1] + kotlin.math.sin(ang) * L / segs
+                ys[i] = ys[i - 1] - kotlin.math.cos(ang) * L / segs
+            }
+            val left = android.graphics.Path(); val right = ArrayList<FloatArray>()
+            for (i in 0..segs) {
+                val f = i.toFloat() / segs
+                val j = minOf(i, segs - 1)
+                val dx = xs[j + 1] - xs[j]; val dy = ys[j + 1] - ys[j]
+                val len = kotlin.math.hypot(dx, dy).coerceAtLeast(0.01f)
+                val w = tn.w * (1f - 0.92f * f) / 2
+                val nx = -dy / len * w; val ny = dx / len * w
+                if (i == 0) left.moveTo(xs[i] + nx, ys[i] + ny) else left.lineTo(xs[i] + nx, ys[i] + ny)
+                right += floatArrayOf(xs[i] - nx, ys[i] - ny)
+            }
+            for (i in right.indices.reversed()) left.lineTo(right[i][0], right[i][1])
+            left.close()
+            darkLine.color = 0xFF9B6BFF.toInt(); darkLine.alpha = 210; darkLine.strokeWidth = 2.6f * d; darkLine.strokeJoin = Paint.Join.ROUND
+            canvas.drawPath(left, darkLine)
+            darkPaint.color = 0xFF221038.toInt(); darkPaint.alpha = 255
+            canvas.drawPath(left, darkPaint)
+            val px = xs[segs]; val py = ys[segs]
+            // Đốm tím sáng ở đầu xúc tu.
+            darkPaint.color = 0xFFB98CFF.toInt(); darkPaint.alpha = (200 * g).toInt()
+            canvas.drawCircle(px, py, 1.8f * d, darkPaint)
+        }
+
+        // Gợn sóng tím trên vũng khi món chìm.
+        if (sink > 0f && sink < 1f || (p in 0.72f..0.8f)) {
+            for (k in 0 until 3) {
+                val ph = ((sink * 1.5f + k * 0.33f) % 1f)
+                darkLine.color = 0xFF9B6BFF.toInt(); darkLine.alpha = (160 * (1f - ph)).toInt(); darkLine.strokeWidth = 2 * d
+                val rw = from.width() * (0.15f + 0.45f * ph); val rh = rw * 0.16f
+                canvas.drawOval(cx - rw, poolY - rh, cx + rw, poolY + rh, darkLine)
+            }
+        }
+
+        // Đốm tím bay lên lơ lửng.
+        if (p > 0.15f && p < 0.85f) {
+            for (k in 0 until 10) {
+                val ph = ((p - 0.15f) * 2.2f + k * 0.1f) % 1f
+                val ex = from.left + from.width() * ((k * 0.618f) % 1f)
+                val ey = poolY - ph * from.height() * 1.1f
+                darkPaint.color = if (k % 2 == 0) 0xFF8E5CFF.toInt() else 0xFF3A1660.toInt(); darkPaint.alpha = (180 * (1f - ph) * dim).toInt()
+                canvas.drawCircle(ex + 6 * d * sin(ph * 9f + k), ey, (2 + 2 * (k % 3)) * d, darkPaint)
+            }
+        }
+
+        // Khói tím: vũng bốc thành dải khói uốn lượn bay vào miệng.
+        if (lift > 0f) {
+            val n = 90
+            val smoke = android.graphics.Path(); var started = false
+            for (i in 0 until n) {
+                val u = (lift * 1.35f - i * 0.004f).coerceIn(0f, 1f)
+                if (u <= 0f || u >= 1f) continue
+                val w = 1f - u
+                val ctrlX = (cx + flyToX) / 2 + 80 * d * sin(i * 0.05f + p * 8f)
+                val ctrlY = minOf(poolY, flyToY) - 60 * d
+                val x = w * w * cx + 2 * w * u * ctrlX + u * u * flyToX + (1f - u) * from.width() * 0.18f * sin(i * 0.12f + p * 6f)
+                val y = w * w * poolY + 2 * w * u * ctrlY + u * u * flyToY
+                if (!started) { smoke.moveTo(x, y); started = true } else smoke.lineTo(x, y)
+            }
+            if (started) {
+                darkLine.strokeJoin = Paint.Join.ROUND
+                for ((col, wd, al) in listOf(Triple(0xFF1A0B2E.toInt(), 30f, 50), Triple(0xFF2A1048.toInt(), 18f, 110), Triple(0xFF6B35B8.toInt(), 8f, 150), Triple(0xFFC9A8FF.toInt(), 2.5f, 160))) {
+                    darkLine.color = col; darkLine.alpha = (al * (1f - 0.5f * lift)).toInt(); darkLine.strokeWidth = wd * d * (1f - 0.5f * lift)
+                    canvas.drawPath(smoke, darkLine)
+                }
+            }
+            // Mắt khói tím loé ở miệng lúc nuốt.
+            val fl = ((p - 0.9f) / 0.1f).coerceIn(0f, 1f)
+            if (fl > 0f) {
+                darkPaint.shader = android.graphics.RadialGradient(flyToX, flyToY, 60 * d, intArrayOf(0xCC9B6BFF.toInt(), 0x003A1660), null, android.graphics.Shader.TileMode.CLAMP)
+                darkPaint.alpha = (255 * sin(fl * 3.1416f)).toInt()
+                canvas.drawCircle(flyToX, flyToY, 60 * d, darkPaint); darkPaint.shader = null
+            }
+        }
+    }
+
 
     // ---- Gió lốc của Phong Cầu ----
     private class Leaf(val y: Float, val delay: Float, val speed: Float, val size: Float, val spin: Float, val color: Int, val wob: Float)
@@ -1128,6 +1631,9 @@ class HighlightView(context: Context) : View(context) {
             Hero.Style.WATER -> drawWater(canvas, from, p)
             Hero.Style.FIRE -> drawFire(canvas, from, p)
             Hero.Style.WIND -> drawWind(canvas, from, p)
+            Hero.Style.EARTH -> drawEarth(canvas, from, p)
+            Hero.Style.LIGHT -> drawLight(canvas, from, p)
+            Hero.Style.DARK -> drawDark(canvas, from, p)
             else -> drawFlying(canvas, from, p, spin = if (flyStyle == Hero.Style.SWAT) 540f else 25f)
         }
         if (p < 1f) postInvalidateOnAnimation() else {

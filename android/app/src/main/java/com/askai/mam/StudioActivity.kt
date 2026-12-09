@@ -227,6 +227,9 @@ class StudioActivity : Activity() {
         Hero.Style.GRAVITY -> "Thả xuống là hố đen hút sạch cả màn hình, có rung và âm thanh."
         Hero.Style.ZAP -> "Thả lên một món: sét giật lan sang các món kề trên dưới, kéo cả chuỗi về một lượt."
         Hero.Style.WIND -> "Thả xuống chỗ nào: gió lốc cuốn hết chữ và hình từ đó lên tới đỉnh màn hình."
+        Hero.Style.EARTH -> "Thả lên món nào là đất nứt, món đó hoá đá vỡ thành tảng lăn về. Giữ yên ~1 giây để đập liên hoàn."
+        Hero.Style.LIGHT -> "Thả lên món nào là luồng sáng chiếu xuống, món đó tan thành hạt sáng bay về. Giữ yên ~1 giây để chiếu liên hoàn."
+        Hero.Style.DARK -> "Thả lên món nào là bóng tối loang ra kéo món đó chìm xuống, hoá khói tím bay về. Giữ yên ~1 giây để nuốt liên hoàn."
         Hero.Style.FIRE -> "Thả lên món nào là lửa đốt món đó thành tàn tro, khói bay lên rồi hít vào. Giữ yên ~1 giây để đốt liên hoàn."
         Hero.Style.WATER -> "Thả xuống chỗ nào: lốc xoáy nước cuốn hết chữ và hình từ đó xuống đáy màn hình."
     }
