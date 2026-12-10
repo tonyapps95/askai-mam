@@ -7,16 +7,16 @@ plugins {
 
 android {
     namespace = "com.askai.mam"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.askai.mam"
         minSdk = 30          // AccessibilityService.takeScreenshot cần Android 11+
-        targetSdk = 35
+        targetSdk = 36
         // Thư viện AI tách nền chỉ cần cho các loại chip điện thoại phổ biến (x86_64 để chạy máy ảo).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        versionCode = 31
-        versionName = "2.1"
+        versionCode = 32
+        versionName = "2.1.1"
     }
 
     // Khoá ký app (upload key) cho Google Play: đọc từ keystore.properties (KHÔNG chia sẻ file này).
