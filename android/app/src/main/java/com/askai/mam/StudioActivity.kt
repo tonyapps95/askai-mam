@@ -281,18 +281,21 @@ class StudioActivity : Activity() {
         actions.removeAllViews()
         val owned = Store.owns(this, Hero.CUSTOM)
         val st = store
-        val price = st?.price(Store.STUDIO) ?: Store.fallbackPrice(Store.STUDIO)
+        val product = Store.studioProduct(this)
+        val price = st?.price(product) ?: Store.fallbackPrice(product)
         if (owned) {
             actions.addView(text("✅ Bạn đã mở khoá Xưởng: tạo và sửa nhân vật thoả thích.", 13.5f, color = t.muted))
             actions.addView(pill("💾 Lưu & dùng nhân vật này", filled = true) { saveAndUse() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
         } else {
             actions.addView(text("🔓 Mở khoá Xưởng nhân vật", 16f, bold = true))
-            actions.addView(text("Thiết kế và xem thử miễn phí. Mở khoá trọn gói một lần ($price): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom (kể cả hố đen, sét, nước, lửa, gió). Sửa lại bao nhiêu lần cũng được.",
+            actions.addView(text(if (product == Store.ALL_IN)
+                    "Thiết kế và xem thử miễn phí. Mở bằng Trọn gói một lần ($price): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom, kèm luôn cả 8 nhân vật hiệu ứng (Hắc Tinh, Lôi, Thuỷ, Hoả, Phong, Thổ, Quang, Ám) và nhân vật mới sau này. Sửa lại bao nhiêu lần cũng được."
+                else "Bạn đã có Bộ Nguyên Tố nên chỉ cần thêm Xưởng ($price): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom. Sửa lại bao nhiêu lần cũng được.",
                 13.5f, color = t.muted), lp(top = 4))
             actions.addView(pill("Mở khoá & dùng · $price", filled = true) {
                 Studio.save(this, draft()); useAfterBuy = true
-                st?.buy(this, Store.STUDIO) ?: toast("Đang kết nối Google Play…")
+                st?.buy(this, product) ?: toast("Đang kết nối Google Play…")
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
             actions.addView(pill("Lưu bản nháp", filled = false) { Studio.save(this, draft()); toast("Đã lưu bản nháp ✓") },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) })

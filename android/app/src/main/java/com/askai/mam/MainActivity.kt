@@ -575,6 +575,9 @@ class MainActivity : Activity() {
             charCard.addView(pill("🔓 Mở khoá ${cur.name} · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
                 st?.buy(this, one) ?: toast("Đang kết nối Google Play…")
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(12) })
+            charCard.addView(pill("🎁 Cả Bộ Nguyên Tố (8 nhân vật) · ${st?.price(Store.PACK) ?: Store.fallbackPrice(Store.PACK)}", filled = false) {
+                st?.buy(this, Store.PACK) ?: toast("Đang kết nối Google Play…")
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(8) })
             charCard.addView(text("Mua một lần, dùng mãi: " + (when (cur.style) { Hero.Style.ZAP -> "sét giật dây chuyền gom nhiều món một lượt"; Hero.Style.WATER -> "lốc xoáy nước cuốn hết mọi thứ từ chỗ thả xuống"; Hero.Style.FIRE -> "lửa thiêu món thành tàn tro bay lên"; Hero.Style.WIND -> "gió lốc mắt sáng cuốn hết mọi thứ từ chỗ thả lên"; Hero.Style.EARTH -> "đất nứt, món hoá đá vỡ thành tảng lăn về"; Hero.Style.LIGHT -> "luồng sáng làm món tan thành hạt sáng lấp lánh"; Hero.Style.DARK -> "bóng tối loang ra nuốt chửng món, hoá khói tím"; else -> "hố đen hút sạch cả màn hình" }) + ", có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
         }
 
@@ -647,6 +650,28 @@ class MainActivity : Activity() {
         }
         charCard.addView(text("Cách dùng: $how", 13f, color = t.muted), lp(top = 12))
         if (Avatar.get(this) != null && !cur.isCustom) charCard.addView(text("Bạn đang dùng hình riêng nên trang phục bị ẩn, nhưng cách gom vẫn theo nhân vật đã chọn.", 12.5f, color = t.muted), lp(top = 6))
+
+        // Gói tiết kiệm (3 bậc giá: lẻ 19k → Bộ Nguyên Tố 79k → Trọn gói 129k).
+        if (!Store.ownsEverything(this)) {
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = t.gradient(20, 0x22FFB23F, 0x22B57BFF)
+                setPadding(dp(14), dp(12), dp(14), dp(14))
+            }
+            box.addView(text("💎 Mua theo gói, tiết kiệm hơn", 15f, bold = true))
+            fun price(p: String) = st?.price(p) ?: Store.fallbackPrice(p)
+            if (!Store.ownsAllEffects(this)) {
+                box.addView(text("🎁 Bộ Nguyên Tố: cả 8 nhân vật hiệu ứng (Hắc Tinh, Lôi, Thuỷ, Hoả, Phong, Thổ, Quang, Ám). Mua lẻ ${Store.EFFECTS_TOTAL}.", 12.5f, color = t.muted), lp(top = 6))
+                box.addView(pill("🎁 Bộ Nguyên Tố · ${price(Store.PACK)}", filled = false) { st?.buy(this, Store.PACK) ?: toast("Đang kết nối Google Play…") },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(6) })
+            }
+            val sp = Store.studioProduct(this)
+            box.addView(text(if (sp == Store.ALL_IN) "👑 Trọn gói: Bộ Nguyên Tố + Xưởng tự tạo nhân vật (ảnh riêng, trang phục, câu thoại) + mọi nhân vật hiệu ứng ra sau này."
+                             else "🎨 Bạn đã có đủ nhân vật hiệu ứng: thêm Xưởng tự tạo nhân vật (ảnh riêng, trang phục, câu thoại).", 12.5f, color = t.muted), lp(top = 10))
+            box.addView(pill(if (sp == Store.ALL_IN) "👑 Trọn gói · ${price(sp)}" else "🎨 Thêm Xưởng · ${price(sp)}", filled = true) { st?.buy(this, sp) ?: toast("Đang kết nối Google Play…") },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(6) })
+            charCard.addView(box, lp(top = 14))
+        }
 
         val soundRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         soundRow.addView(text("🔊  Âm thanh hiệu ứng", 14f, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

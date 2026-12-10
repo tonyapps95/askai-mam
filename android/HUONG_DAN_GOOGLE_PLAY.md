@@ -34,7 +34,11 @@ Play Console → **Kiếm tiền → Sản phẩm → Sản phẩm trong ứng d
 | `hero_earth` | Thổ Cầu + hiệu ứng hoá đá vỡ vụn | 19.000 ₫ |
 | `hero_light` | Quang Cầu + hiệu ứng tan thành ánh sáng | 19.000 ₫ |
 | `hero_dark` | Ám Cầu + hiệu ứng bóng tối nuốt chửng | 19.000 ₫ |
-| `studio` | Xưởng tự tạo nhân vật trọn gói (ảnh riêng, trang phục, câu thoại, mọi cách gom) | 99.000 ₫ |
+| `pack_elements` | 🎁 Bộ Nguyên Tố: cả 8 nhân vật hiệu ứng | 79.000 ₫ |
+| `pack_all` | 👑 Trọn gói: 8 nhân vật hiệu ứng + Xưởng tự tạo + nhân vật mới sau này | 129.000 ₫ |
+| `studio` | 🎨 Chỉ Xưởng tự tạo (app chỉ chào bán cho ai đã có đủ 8 nhân vật hiệu ứng, để 79k + 49k ≈ trọn gói) | 49.000 ₫ |
+
+**Bảng giá 3 bậc (từ 2.1):** lẻ 19k → Bộ Nguyên Tố 79k (mua lẻ cả 8 là 152k) → Trọn gói 129k.
 
 Từ bản 1.5.2: Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Không cần tạo `hero_granny`, `hero_grandpa`, `hero_chubby`, `hero_all` nữa
 (nếu đã tạo thì đặt "Không hoạt động"; ai lỡ mua `hero_all` vẫn giữ Hắc Tinh).

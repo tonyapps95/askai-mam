@@ -28,7 +28,10 @@ import com.android.billingclient.api.QueryPurchasesParams
  *   hero_earth    (19.000 ₫) – Thổ Cầu và hiệu ứng hoá đá vỡ vụn
  *   hero_light    (19.000 ₫) – Quang Cầu và hiệu ứng tan thành ánh sáng
  *   hero_dark     (19.000 ₫) – Ám Cầu và hiệu ứng bóng tối nuốt chửng
- *   studio        (99.000 ₫) – Xưởng: tự tạo nhân vật đầy đủ (ảnh riêng, trang phục, câu thoại, mọi cách gom kể cả hố đen)
+ *   pack_elements (79.000 ₫) – Bộ Nguyên Tố: cả 8 nhân vật hiệu ứng trên
+ *   pack_all     (129.000 ₫) – Trọn gói: 8 nhân vật hiệu ứng + Xưởng tự tạo + nhân vật hiệu ứng ra sau này
+ *   studio        (49.000 ₫) – Chỉ Xưởng, CHỈ chào bán cho ai đã có Bộ Nguyên Tố (79k + 49k ≈ trọn gói, không bị thiệt)
+ * Bảng giá 3 bậc (từ 2.0): lẻ 19k → Bộ Nguyên Tố 79k → Trọn gói 129k.
  * Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí (từ 1.5.2). Mã cũ hero_all / hero_granny… không bán nữa,
  * nhưng ai đã mua hero_all vẫn giữ Hắc Tinh.
  *
@@ -38,6 +41,8 @@ import com.android.billingclient.api.QueryPurchasesParams
 object Store {
     const val ALL = "hero_all"
     const val STUDIO = "studio"
+    const val PACK = "pack_elements"
+    const val ALL_IN = "pack_all"
 
     const val GRAVITY = "hero_gravity"
     const val ZAP = "hero_zap"
@@ -53,10 +58,14 @@ object Store {
         heroId == Hero.EARTH || heroId == Hero.LIGHT || heroId == Hero.DARK || heroId == Hero.CUSTOM
 
     fun productOf(heroId: String) = if (heroId == Hero.CUSTOM) STUDIO else "hero_$heroId"
-    val PRODUCTS: List<String> get() = listOf(GRAVITY, ZAP, WATER, FIRE, WIND, EARTH, LIGHT, DARK, STUDIO)
+    val EFFECTS = listOf(GRAVITY, ZAP, WATER, FIRE, WIND, EARTH, LIGHT, DARK)
+    val PRODUCTS: List<String> get() = EFFECTS + listOf(PACK, ALL_IN, STUDIO)
 
     /** Giá gợi ý khi chưa lấy được giá thật từ Google Play. */
-    fun fallbackPrice(product: String) = when (product) { STUDIO -> "99.000 ₫"; else -> "19.000 ₫" }
+    fun fallbackPrice(product: String) = when (product) { ALL_IN -> "129.000 ₫"; PACK -> "79.000 ₫"; STUDIO -> "49.000 ₫"; else -> "19.000 ₫" }
+
+    /** Giá mua lẻ cả 8 nhân vật hiệu ứng, để so với Bộ Nguyên Tố. */
+    const val EFFECTS_TOTAL = "152.000 ₫"
 
     private const val KEY = "owned_products"
     @Volatile private var cache: Set<String>? = null
@@ -72,9 +81,18 @@ object Store {
     fun owns(ctx: Context, heroId: String): Boolean {
         if (!isPaid(heroId)) return true
         val o = owned(ctx)
-        if (heroId == Hero.CUSTOM) return STUDIO in o
-        return (heroId == Hero.GRAVITY && ALL in o) || productOf(heroId) in o
+        if (heroId == Hero.CUSTOM) return STUDIO in o || ALL_IN in o
+        return PACK in o || ALL_IN in o || (heroId == Hero.GRAVITY && ALL in o) || productOf(heroId) in o
     }
+
+    /** Đã có cả 8 nhân vật hiệu ứng (qua gói hoặc mua lẻ đủ). */
+    fun ownsAllEffects(ctx: Context) = Hero.ALL.filter { isPaid(it.id) }.all { owns(ctx, it.id) }
+
+    /** Đã có hết: mọi nhân vật hiệu ứng + Xưởng. */
+    fun ownsEverything(ctx: Context) = ownsAllEffects(ctx) && owns(ctx, Hero.CUSTOM)
+
+    /** Có Bộ Nguyên Tố (hoặc đủ 8 nhân vật lẻ) thì Xưởng bán riêng 49k thay vì phải mua Trọn gói. */
+    fun studioProduct(ctx: Context) = if (ownsAllEffects(ctx) && ALL_IN !in owned(ctx)) STUDIO else ALL_IN
 
     /** Nhân vật đang dùng; nhân vật chưa mua (hoặc đã hoàn tiền) thì quay về Măm. */
     fun currentHero(ctx: Context): Hero {
@@ -190,7 +208,12 @@ object Store {
                     saveOwned(ctx, owned(ctx) + p.products)
                     acknowledge(p)
                     listener.onStoreChanged()
-                    listener.onStoreMessage(if (STUDIO in p.products) "🎉 Đã mở khoá Xưởng nhân vật!" else "🎉 Mua thành công! Nhân vật đã mở khoá")
+                    listener.onStoreMessage(when {
+                        ALL_IN in p.products -> "🎉 Đã mở Trọn gói: mọi nhân vật hiệu ứng + Xưởng!"
+                        PACK in p.products -> "🎉 Đã mở cả Bộ Nguyên Tố: 8 nhân vật hiệu ứng!"
+                        STUDIO in p.products -> "🎉 Đã mở khoá Xưởng nhân vật!"
+                        else -> "🎉 Mua thành công! Nhân vật đã mở khoá"
+                    })
                 }
                 Purchase.PurchaseState.PENDING ->
                     listener.onStoreMessage("Đang chờ thanh toán ⏳ Thanh toán xong nhân vật sẽ tự mở khoá")

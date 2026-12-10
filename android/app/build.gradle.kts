@@ -15,8 +15,8 @@ android {
         targetSdk = 35
         // Thư viện AI tách nền chỉ cần cho các loại chip điện thoại phổ biến (x86_64 để chạy máy ảo).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        versionCode = 30
-        versionName = "2.0"
+        versionCode = 31
+        versionName = "2.1"
     }
 
     // Khoá ký app (upload key) cho Google Play: đọc từ keystore.properties (KHÔNG chia sẻ file này).
