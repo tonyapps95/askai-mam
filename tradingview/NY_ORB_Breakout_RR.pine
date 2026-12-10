@@ -1,5 +1,5 @@
 //@version=6
-// NY Session ORB Breakout – vào lệnh khi nến (15m) đóng thân ngoài vùng ORB
+// NY Session ORB Breakout – ORB & breakout luôn tính trên nến M15 (chart 1m/3m/5m/15m đều được)
 // SL = cạnh đối diện của ORB, TP = Risk:Reward (mặc định 1:1)
 strategy("NY ORB Breakout RR", overlay = true,
      initial_capital = 1000, default_qty_type = strategy.cash, default_qty_value = 5,
@@ -14,7 +14,7 @@ strategy("NY ORB Breakout RR", overlay = true,
 string G_SESS = "Session New York (giờ Việt Nam)"
 string sessInput   = input.session("2000-0500", "Giờ session NY", group = G_SESS, tooltip = "Mặc định 20:00 - 05:00 giờ Việt Nam (= 13:00 - 22:00 UTC)")
 string tzInput     = input.string("Asia/Ho_Chi_Minh", "Timezone", group = G_SESS, tooltip = "Asia/Ho_Chi_Minh = UTC+7, không đổi giờ mùa hè/đông")
-int    orbCandles  = input.int(2, "Số nến ORB", minval = 1, group = G_SESS, tooltip = "Số cây nến đầu tiên của session NY dùng để tính ORB (tính cả râu nến).\n2 = 2 cây nến 15m đầu tiên trên chart 15m.")
+int    orbCandles  = input.int(2, "Số nến ORB", minval = 1, group = G_SESS, tooltip = "Số cây nến đầu tiên của session NY dùng để tính ORB (tính cả râu nến).\nLuôn tính trên nến M15 dù chart ở khung nào (2 = nến 20:00 và 20:15).")
 
 string G_TRADE = "Lệnh"
 string bodyMode    = input.string("Close ngoài vùng", "Điều kiện breakout", options = ["Close ngoài vùng", "Cả thân nến ngoài vùng"], group = G_TRADE,
@@ -50,12 +50,40 @@ bool   showStats   = input.bool(true, "Bảng thống kê", group = G_VIS)
 bool   showReason  = input.bool(true, "Hiện lý do không vào lệnh", group = G_VIS)
 
 //---------------------------------------------------------------------------------------------------------------------
-// Session state
+// Nến M15 – ORB và breakout LUÔN tính trên nến 15 phút, dù chart đang ở khung 1m / 3m / 5m / 15m
 //---------------------------------------------------------------------------------------------------------------------
-bool inSess    = not na(time(timeframe.period, sessInput, tzInput))
-bool sessStart = inSess and not inSess[1]
-bool sessEnd   = not inSess and inSess[1]
+if timeframe.in_seconds() > 15 * 60
+    runtime.error("NY ORB: hãy dùng khung 15m hoặc nhỏ hơn (1m, 3m, 5m...).")
 
+int M15_MS = 15 * 60 * 1000
+int bucket = math.floor(time / M15_MS) * M15_MS   // giờ mở của nến M15 chứa bar hiện tại
+
+var int   m15Time = na
+var int   m15Bar  = na   // bar_index đầu tiên của nến M15 hiện tại (để vẽ line)
+var float m15O    = na
+var float m15H    = na
+var float m15L    = na
+if bucket != m15Time
+    m15Time := bucket
+    m15Bar  := bar_index
+    m15O    := open
+    m15H    := high
+    m15L    := low
+else
+    m15H := math.max(m15H, high)
+    m15L := math.min(m15L, low)
+float m15C = close
+
+// Bar hiện tại là bar cuối cùng của nến M15 -> nến M15 vừa ĐÓNG tại close của bar này
+bool m15Closed = barstate.isconfirmed and time_close >= m15Time + M15_MS
+
+//---------------------------------------------------------------------------------------------------------------------
+// Session state (cập nhật theo từng nến M15 đã đóng)
+//---------------------------------------------------------------------------------------------------------------------
+bool inSess  = not na(time(timeframe.period, sessInput, tzInput))
+bool sessEnd = not inSess and inSess[1]
+
+var bool  prevIn15    = false
 var float orbH        = na
 var float orbL        = na
 var int   orbCount    = 0
@@ -64,43 +92,48 @@ var bool  tradedToday = false
 var line  hLine       = na
 var line  lLine       = na
 
-if sessStart
-    orbH        := high
-    orbL        := low
-    orbCount    := 1
-    orbReady    := false
-    tradedToday := false
-    hLine       := line.new(bar_index, high, bar_index, high, color = highColor, width = 2)
-    lLine       := line.new(bar_index, low, bar_index, low, color = lowColor, width = 2)
-else if inSess and not orbReady
-    // Nến tiếp theo của ORB: lấy HIGH/LOW (tính cả râu nến), không dùng body
-    orbCount += 1
-    orbH     := math.max(orbH, high)
-    orbL     := math.min(orbL, low)
-
-// ORB hoàn tất khi đã đủ số nến
-bool orbJustDone = inSess and not orbReady and orbCount >= orbCandles
-if orbJustDone
-    orbReady := true
+bool orbJustDone = false
+bool m15InSess   = false
+if m15Closed
+    m15InSess := inSess
+    bool sessStart = inSess and not prevIn15
+    if sessStart
+        orbH        := m15H
+        orbL        := m15L
+        orbCount    := 1
+        orbReady    := false
+        tradedToday := false
+        hLine       := line.new(m15Bar, m15H, bar_index, m15H, color = highColor, width = 2)
+        lLine       := line.new(m15Bar, m15L, bar_index, m15L, color = lowColor, width = 2)
+    else if inSess and not orbReady
+        // Nến M15 tiếp theo của ORB: lấy HIGH/LOW (tính cả râu nến)
+        orbCount += 1
+        orbH     := math.max(orbH, m15H)
+        orbL     := math.min(orbL, m15L)
+    // ORB hoàn tất khi đã đủ số nến M15
+    if inSess and not orbReady and orbCount >= orbCandles
+        orbReady    := true
+        orbJustDone := true
+    prevIn15 := inSess
 
 if inSess and not na(hLine)
     hLine.set_y1(orbH), hLine.set_y2(orbH), hLine.set_x2(bar_index)
     lLine.set_y1(orbL), lLine.set_y2(orbL), lLine.set_x2(bar_index)
 
 //---------------------------------------------------------------------------------------------------------------------
-// Breakout & entry (chỉ xét các nến SAU khi ORB đã hoàn tất, 1 lệnh / session)
+// Breakout & entry: chỉ xét khi nến M15 ĐÓNG, sau khi ORB đã hoàn tất, 1 lệnh / session
 //---------------------------------------------------------------------------------------------------------------------
-bool canCheck = inSess and orbReady and not orbJustDone and not tradedToday and barstate.isconfirmed and strategy.position_size == 0
+bool canCheck = m15Closed and m15InSess and orbReady and not orbJustDone and not tradedToday and strategy.position_size == 0
 
-float bodyTop = math.max(open, close)
-float bodyBot = math.min(open, close)
+float bodyTop = math.max(m15O, m15C)
+float bodyBot = math.min(m15O, m15C)
 bool strict   = bodyMode == "Cả thân nến ngoài vùng"
 
-bool bullBreak = canCheck and close > orbH and (not strict or bodyBot > orbH)
-bool bearBreak = canCheck and close < orbL and (not strict or bodyTop < orbL)
+bool bullBreak = canCheck and m15C > orbH and (not strict or bodyBot > orbH)
+bool bearBreak = canCheck and m15C < orbL and (not strict or bodyTop < orbL)
 
 drawTrade(bool isLong, float entry, float sl, float tp) =>
-    int x2 = bar_index + 20
+    int x2 = bar_index + math.min(400, math.round(20 * 15 * 60 / timeframe.in_seconds()))   // ~5 giờ
     box.new(bar_index, isLong ? tp : entry, x2, isLong ? entry : tp, border_color = na, bgcolor = color.new(color.green, 85))
     box.new(bar_index, isLong ? entry : sl, x2, isLong ? sl : entry, border_color = na, bgcolor = color.new(color.red, 85))
     label.new(bar_index, entry, (isLong ? "BUY " : "SELL ") + str.tostring(entry, format.mintick),
