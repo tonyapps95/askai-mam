@@ -575,7 +575,7 @@ class MainActivity : Activity() {
             charCard.addView(pill("🔓 Mở khoá ${cur.name} · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
                 st?.buy(this, one) ?: toast("Đang kết nối Google Play…")
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(12) })
-            charCard.addView(pill("🎁 Cả Bộ Nguyên Tố (8 nhân vật) · ${st?.price(Store.PACK) ?: Store.fallbackPrice(Store.PACK)}", filled = false) {
+            charCard.addView(pill("🎁 Cả bộ 8 nhân vật · ${st?.price(Store.PACK) ?: Store.fallbackPrice(Store.PACK)}", filled = false) {
                 st?.buy(this, Store.PACK) ?: toast("Đang kết nối Google Play…")
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(8) })
             charCard.addView(text("Mua một lần, dùng mãi: " + (when (cur.style) { Hero.Style.ZAP -> "sét giật dây chuyền gom nhiều món một lượt"; Hero.Style.WATER -> "lốc xoáy nước cuốn hết mọi thứ từ chỗ thả xuống"; Hero.Style.FIRE -> "lửa thiêu món thành tàn tro bay lên"; Hero.Style.WIND -> "gió lốc mắt sáng cuốn hết mọi thứ từ chỗ thả lên"; Hero.Style.EARTH -> "đất nứt, món hoá đá vỡ thành tảng lăn về"; Hero.Style.LIGHT -> "luồng sáng làm món tan thành hạt sáng lấp lánh"; Hero.Style.DARK -> "bóng tối loang ra nuốt chửng món, hoá khói tím"; else -> "hố đen hút sạch cả màn hình" }) + ", có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
