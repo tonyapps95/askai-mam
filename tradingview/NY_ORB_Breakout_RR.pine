@@ -43,6 +43,16 @@ string stakeMode   = input.string("Rủi ro tới SL (USD)", "Vốn lệnh tính
 float  leverage    = input.float(1.0, "Đòn bẩy (x) – cho kiểu Giá trị lệnh", minval = 1, step = 1, group = G_MG,
      tooltip = "Vốn lệnh 5$ x đòn bẩy 20 = vị thế 100$. Chỉ áp dụng khi tính theo Giá trị lệnh (USD).")
 
+string G_MACD = "Xác nhận MACD (quả đồi)"
+string signalMode  = input.string("Breakout ngay", "Kiểu vào lệnh", options = ["Breakout ngay", "Chờ quả đồi MACD"], group = G_MACD,
+     tooltip = "Breakout ngay: bản cũ – nến M15 đóng ngoài vùng là vào lệnh.\n\nChờ quả đồi MACD:\n• Break xuống dưới L -> chờ 1 quả đồi XANH (histogram > 0). Khi đồi xanh vừa chuyển sang ĐỎ, nếu đỉnh cao nhất của quả đồi xanh vẫn nằm DƯỚI thanh L -> SELL.\n• Break lên trên H -> chờ 1 quả đồi ĐỎ (histogram <= 0). Khi đồi đỏ vừa chuyển sang XANH, nếu đáy thấp nhất của quả đồi đỏ vẫn nằm TRÊN thanh H -> BUY.\n• Quả đồi không đạt thì chờ quả đồi tiếp theo. Nếu nến M15 đóng break sang cạnh bên kia thì đổi hướng chờ.\nSL / TP / Martingale giữ như cũ.")
+string macdTF      = input.timeframe("", "Khung MACD (trống = theo chart)", group = G_MACD)
+int    macdFast    = input.int(12, "Fast", minval = 1, group = G_MACD, inline = "m")
+int    macdSlow    = input.int(26, "Slow", minval = 1, group = G_MACD, inline = "m")
+int    macdSig     = input.int(9, "Signal", minval = 1, group = G_MACD, inline = "m")
+string hillPrice   = input.string("Body", "Đo đỉnh/đáy quả đồi bằng", options = ["Body", "Râu (High/Low)"], group = G_MACD,
+     tooltip = "Body: dùng thân nến (max/min của open, close) – cả thân phải nằm ngoài thanh.\nRâu: dùng high/low – chặt hơn, râu cũng không được chạm thanh.")
+
 string G_VIS = "Hiển thị"
 color  highColor   = input.color(color.green, "ORB High", group = G_VIS, inline = "c")
 color  lowColor    = input.color(color.red, "ORB Low", group = G_VIS, inline = "c")
@@ -91,6 +101,9 @@ var bool  orbReady    = false
 var bool  tradedToday = false
 var line  hLine       = na
 var line  lLine       = na
+var int   armDir      = 0      // MACD mode: 1 = đã break lên (chờ đồi đỏ), -1 = đã break xuống (chờ đồi xanh)
+var bool  hillOn      = false
+var float hillExt     = na
 
 bool orbJustDone = false
 bool m15InSess   = false
@@ -103,6 +116,8 @@ if m15Closed
         orbCount    := 1
         orbReady    := false
         tradedToday := false
+        armDir      := 0
+        hillOn      := false
         hLine       := line.new(m15Bar, m15H, bar_index, m15H, color = highColor, width = 2)
         lLine       := line.new(m15Bar, m15L, bar_index, m15L, color = lowColor, width = 2)
     else if inSess and not orbReady
@@ -208,25 +223,71 @@ if pendLong or pendShort
         pendLong  := false
         pendShort := false
 
-if bullBreak and allowLong
+//---------------------------------------------------------------------------------------------------------------------
+// Chế độ "Chờ quả đồi MACD" (giống CM_MacD_Ult: histogram > 0 = đồi xanh, <= 0 = đồi đỏ)
+//---------------------------------------------------------------------------------------------------------------------
+bool useMacd = signalMode == "Chờ quả đồi MACD"
+
+macdHist() =>
+    float m = ta.ema(close, macdFast) - ta.ema(close, macdSlow)
+    m - ta.sma(m, macdSig)
+
+float hist    = request.security(syminfo.tickerid, macdTF, macdHist(), lookahead = barmerge.lookahead_off)
+bool  green   = hist > 0
+bool  goLong  = not useMacd and bullBreak
+bool  goShort = not useMacd and bearBreak
+
+if useMacd
+    // 1) Nến M15 đóng ngoài vùng -> "lên đạn" theo hướng đó (break sang cạnh kia thì đổi hướng)
+    if bullBreak and armDir != 1
+        armDir  := 1
+        hillOn  := false
+        if showReason
+            label.new(bar_index, high, "Break H – chờ đồi đỏ", color = color.new(color.green, 40), textcolor = color.white, size = size.tiny)
+    else if bearBreak and armDir != -1
+        armDir  := -1
+        hillOn  := false
+        if showReason
+            label.new(bar_index, low, "Break L – chờ đồi xanh", color = color.new(color.red, 40), textcolor = color.white, size = size.tiny, style = label.style_label_up)
+
+    // 2) Theo dõi quả đồi trên từng bar của chart
+    if inSess and armDir != 0 and not tradedToday and strategy.position_size == 0 and not na(hist)
+        float pTop = hillPrice == "Body" ? math.max(open, close) : high
+        float pBot = hillPrice == "Body" ? math.min(open, close) : low
+        bool inHill = armDir == -1 ? green : not green
+        if inHill
+            hillExt := hillOn ? (armDir == -1 ? math.max(hillExt, pTop) : math.min(hillExt, pBot)) : (armDir == -1 ? pTop : pBot)
+            hillOn  := true
+        else if hillOn
+            // Quả đồi vừa kết thúc (đổi màu) -> kiểm tra
+            hillOn := false
+            bool ok = armDir == -1 ? hillExt < orbL : hillExt > orbH
+            if ok
+                goShort := armDir == -1
+                goLong  := armDir == 1
+            else if showReason
+                label.new(bar_index, close, (armDir == -1 ? "Đồi xanh chạm L" : "Đồi đỏ chạm H") + " – chờ đồi tiếp",
+                     color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
+
+if goLong and allowLong
     [placed, tp] = placeTrade(true)
     if placed and useLimit
         pendLong := true
         pendTP   := tp
 
-if bearBreak and allowShort
+if goShort and allowShort
     [placed, tp] = placeTrade(false)
     if placed and useLimit
         pendShort := true
         pendTP    := tp
 
 // Cạnh nào bị break trước thì lấy cạnh đó – sau đó khóa, không vào thêm trong session
-if bullBreak or bearBreak
+if goLong or goShort
     tradedToday := true
 
 // Hết session mà không có nến nào đóng ngoài vùng ORB
 if sessEnd and not tradedToday and showReason
-    label.new(bar_index - 1, high[1], "Không có breakout", color = color.new(color.gray, 20), textcolor = color.white, size = size.small, style = label.style_label_down)
+    label.new(bar_index - 1, high[1], useMacd and armDir != 0 ? "Có break, không có đồi MACD hợp lệ" : "Không có breakout", color = color.new(color.gray, 20), textcolor = color.white, size = size.small, style = label.style_label_down)
 
 // Hết session NY mà lệnh vẫn còn mở
 if sessEnd and closeAtEnd and strategy.position_size != 0
