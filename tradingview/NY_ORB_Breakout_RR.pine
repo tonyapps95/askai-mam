@@ -277,20 +277,25 @@ if useMacd
                 label.new(bar_index, close, (armDir == -1 ? "Đồi xanh chạm L" : "Đồi đỏ chạm H") + " – chờ đồi tiếp",
                      color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
 
+bool placedNow = false
+
 if goLong and allowLong
     [placed, tp] = placeTrade(true)
+    placedNow := placed
     if placed and useLimit
         pendLong := true
         pendTP   := tp
 
 if goShort and allowShort
     [placed, tp] = placeTrade(false)
+    placedNow := placed
     if placed and useLimit
         pendShort := true
         pendTP    := tp
 
-// Cạnh nào bị break trước thì lấy cạnh đó – sau đó khóa, không vào thêm trong session
-if goLong or goShort
+// Breakout ngay: cạnh nào bị break trước thì lấy cạnh đó – sau đó khóa session (kể cả khi bỏ qua vì vượt TP).
+// Quả đồi MACD: chỉ khóa khi ĐÃ vào lệnh; bị bỏ qua (đóng vượt TP) thì vẫn chờ quả đồi tiếp theo.
+if useMacd ? placedNow : (goLong or goShort)
     tradedToday := true
 
 // Hết session mà không có nến nào đóng ngoài vùng ORB
