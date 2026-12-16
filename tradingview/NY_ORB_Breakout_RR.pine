@@ -55,6 +55,8 @@ int    macdSlow    = input.int(26, "Slow", minval = 1, group = G_MACD, inline = 
 int    macdSig     = input.int(9, "Signal", minval = 1, group = G_MACD, inline = "m")
 string hillPrice   = input.string("Giá đóng cửa (Close)", "Đo đỉnh/đáy quả đồi bằng", options = ["Giá đóng cửa (Close)", "Body", "Râu (High/Low)"], group = G_MACD,
      tooltip = "Giá đóng cửa: chỉ xét close của các nến trong quả đồi – nến mở trên L nhưng đóng dưới L vẫn được tính (lỏng nhất).\nBody: dùng thân nến (max/min của open, close).\nRâu: dùng high/low – chặt nhất, râu cũng không được chạm thanh.")
+float  hillTolPct  = input.float(5.0, "Dung sai vượt thanh (% độ rộng ORB)", minval = 0, step = 1, group = G_MACD,
+     tooltip = "Cho phép đỉnh đồi xanh vượt lên trên L (hoặc đáy đồi đỏ xuống dưới H) tối đa bao nhiêu % độ rộng ORB mà vẫn tính là đạt.\nVí dụ ORB rộng 0.033, dung sai 5% = 0.00165.\n0 = chặt: phải nằm hẳn bên kia thanh.")
 
 bool useFibTP = tpMode == "Fibonacci" or (tpMode == "Theo kiểu vào lệnh" and signalMode == "Chờ quả đồi MACD")
 
@@ -273,14 +275,15 @@ if useMacd
         else if hillOn
             // Quả đồi vừa kết thúc (đổi màu) -> kiểm tra
             hillOn := false
-            bool ok = armDir == -1 ? hillExt < orbL : hillExt > orbH
+            float tol = (orbH - orbL) * hillTolPct / 100
+            bool ok = armDir == -1 ? hillExt < orbL + tol : hillExt > orbH - tol
             if ok
                 goShort := armDir == -1
                 goLong  := armDir == 1
             else if showReason
                 string lvlTxt = armDir == -1 ? "L " + str.tostring(orbL, format.mintick) : "H " + str.tostring(orbH, format.mintick)
                 label.new(bar_index, close, (armDir == -1 ? "Đồi xanh chạm L" : "Đồi đỏ chạm H") + " – chờ đồi tiếp\n"
-                     + (armDir == -1 ? "Đỉnh đồi " : "Đáy đồi ") + str.tostring(hillExt, format.mintick) + (armDir == -1 ? " ≥ " : " ≤ ") + lvlTxt,
+                     + (armDir == -1 ? "Đỉnh đồi " : "Đáy đồi ") + str.tostring(hillExt, format.mintick) + (armDir == -1 ? " ≥ " : " ≤ ") + lvlTxt + (tol > 0 ? (armDir == -1 ? " + " : " - ") + str.tostring(tol, format.mintick) + " (dung sai)" : ""),
                      color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
                 // đánh dấu cây nến làm quả đồi bị loại
                 label.new(hillExtBar, hillExt, "✕", style = label.style_none, textcolor = color.orange, size = size.normal)
