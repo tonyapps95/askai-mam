@@ -53,8 +53,8 @@ string macdTF      = input.timeframe("", "Khung MACD (trống = theo chart)", gr
 int    macdFast    = input.int(12, "Fast", minval = 1, group = G_MACD, inline = "m")
 int    macdSlow    = input.int(26, "Slow", minval = 1, group = G_MACD, inline = "m")
 int    macdSig     = input.int(9, "Signal", minval = 1, group = G_MACD, inline = "m")
-string hillPrice   = input.string("Body", "Đo đỉnh/đáy quả đồi bằng", options = ["Body", "Râu (High/Low)"], group = G_MACD,
-     tooltip = "Body: dùng thân nến (max/min của open, close) – cả thân phải nằm ngoài thanh.\nRâu: dùng high/low – chặt hơn, râu cũng không được chạm thanh.")
+string hillPrice   = input.string("Giá đóng cửa (Close)", "Đo đỉnh/đáy quả đồi bằng", options = ["Giá đóng cửa (Close)", "Body", "Râu (High/Low)"], group = G_MACD,
+     tooltip = "Giá đóng cửa: chỉ xét close của các nến trong quả đồi – nến mở trên L nhưng đóng dưới L vẫn được tính (lỏng nhất).\nBody: dùng thân nến (max/min của open, close).\nRâu: dùng high/low – chặt nhất, râu cũng không được chạm thanh.")
 
 bool useFibTP = tpMode == "Fibonacci" or (tpMode == "Theo kiểu vào lệnh" and signalMode == "Chờ quả đồi MACD")
 
@@ -260,8 +260,8 @@ if useMacd
 
     // 2) Theo dõi quả đồi trên từng bar của chart
     if inSess and armDir != 0 and not tradedToday and strategy.position_size == 0 and not na(hist)
-        float pTop = hillPrice == "Body" ? math.max(open, close) : high
-        float pBot = hillPrice == "Body" ? math.min(open, close) : low
+        float pTop = hillPrice == "Giá đóng cửa (Close)" ? close : hillPrice == "Body" ? math.max(open, close) : high
+        float pBot = hillPrice == "Giá đóng cửa (Close)" ? close : hillPrice == "Body" ? math.min(open, close) : low
         bool inHill = armDir == -1 ? green : not green
         if inHill
             hillExt := hillOn ? (armDir == -1 ? math.max(hillExt, pTop) : math.min(hillExt, pBot)) : (armDir == -1 ? pTop : pBot)
