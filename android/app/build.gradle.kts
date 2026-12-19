@@ -15,8 +15,8 @@ android {
         targetSdk = 36
         // Thư viện AI tách nền chỉ cần cho các loại chip điện thoại phổ biến (x86_64 để chạy máy ảo).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        versionCode = 33
-        versionName = "2.2"
+        versionCode = 34
+        versionName = "2.2.1"
         // Public support email for Feedback / Report (leave empty to use the Play Store page instead)
         buildConfigField("String", "FEEDBACK_EMAIL", "\"\"")
     }

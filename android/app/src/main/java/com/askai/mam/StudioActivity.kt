@@ -288,17 +288,14 @@ class StudioActivity : Activity() {
             actions.addView(pill(tr("💾 Lưu & dùng nhân vật này"), filled = true) { saveAndUse() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
         } else {
-            actions.addView(text(tr("🔓 Mở khoá Xưởng nhân vật"), 16f, bold = true))
-            actions.addView(text(if (product == Store.ALL_IN)
-                    trf("Thiết kế và xem thử miễn phí. Mở bằng Trọn gói một lần ({0}): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom, kèm luôn cả 8 nhân vật hiệu ứng (Hắc Tinh, Lôi, Thuỷ, Hoả, Phong, Thổ, Quang, Ám) và nhân vật mới sau này. Sửa lại bao nhiêu lần cũng được.", price)
-                else trf("Bạn đã có Bộ Nguyên Tố nên chỉ cần thêm Xưởng ({0}): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom. Sửa lại bao nhiêu lần cũng được.", price),
-                13.5f, color = t.muted), lp(top = 4))
-            actions.addView(pill(trf("Mở khoá & dùng · {0}", price), filled = true) {
+            actions.addView(text(tr("Thiết kế và xem thử thoải mái. Muốn đưa nhân vật ra màn hình thì mở khoá Xưởng một lần."), 13.5f, color = t.muted))
+            actions.addView(pill(tr("Lưu bản nháp"), filled = true) { Studio.save(this, draft()); toast(tr("Đã lưu bản nháp ✓")) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
+            actions.addView(pill(if (product == Store.ALL_IN) trf("Mở khoá bằng Trọn gói · {0}", price) else trf("Mở khoá Xưởng · {0}", price), filled = false) {
                 Studio.save(this, draft()); useAfterBuy = true
                 st?.buy(this, product) ?: toast(tr("Đang kết nối Google Play…"))
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
-            actions.addView(pill(tr("Lưu bản nháp"), filled = false) { Studio.save(this, draft()); toast(tr("Đã lưu bản nháp ✓")) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) })
+            if (product == Store.ALL_IN) actions.addView(text(tr("Trọn gói gồm Xưởng, cả 8 nhân vật hiệu ứng và nhân vật mới sau này."), 12f, color = t.muted), lp(top = 6))
             val foot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             foot.addView(text(when (st?.state) {
                 Store.State.READY -> tr("Thanh toán qua Google Play.")

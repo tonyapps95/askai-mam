@@ -46,6 +46,7 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 | 2.1 | **Bảng giá 3 bậc**: lẻ 19k/nhân vật hiệu ứng → `pack_elements` Bộ Nguyên Tố 79k (cả 8) → `pack_all` Trọn gói 129k (8 nhân vật + Xưởng + nhân vật mới sau này). `studio` hạ còn 49k và chỉ chào bán cho ai đã đủ 8 nhân vật (`Store.studioProduct`). `Store.owns` hiểu cả 2 gói; `ownsAllEffects`, `ownsEverything`. Thẻ nhân vật thêm nút "Cả Bộ Nguyên Tố" cạnh nút mua lẻ + khung "💎 Mua theo gói"; Xưởng bán Trọn gói |
 | 2.1.1 | **targetSdk/compileSdk 36** (Google Play bắt buộc API 36). `android:enableOnBackInvokedCallback="false"` để `onBackPressed` (MainActivity, OnboardingActivity) vẫn chạy trên Android 16 |
 | 2.2 | **Đa ngôn ngữ (Tiếng Việt + English)**: chữ trong code vẫn viết tiếng Việt, bọc bằng `tr("…")` / `trf("… {0}", x)` (`L.kt`); bản tiếng Anh tra trong `En.kt` (map theo câu gốc). `L.lang` chọn lúc mở app (`MamApp`): Tự động theo máy (vi → Việt, còn lại → English) hoặc chọn tay ở thẻ Hỏi AI → 🌐 Ngôn ngữ (lưu prefs `lang`, khởi động lại app). Câu lệnh gửi AI (Persona, ClaudeClient) cũng có bản tiếng Anh. Tài nguyên Android: `values` = English, `values-vi` = Việt. **Thêm chữ mới: bọc `tr()` và thêm dòng vào `En.kt`.** Thêm 💌 Góp ý (thẻ Hỏi AI) và 🚩 Báo cáo câu trả lời AI (bảng hỏi, chế độ API) qua `Feedback.kt`: gửi email nếu đặt `FEEDBACK_EMAIL` trong build.gradle, không thì mở trang CH Play |
+| 2.2.1 | **Phần mua bán nhẹ nhàng hơn** (anh yêu cầu: không phô trương chuyện tiền): ô nhân vật chỉ còn 🔒 (bỏ giá, bỏ "Miễn phí/Đã mua"); thẻ nhân vật chưa mua chỉ còn 1 nút viền "Mở khoá · 19.000 ₫" (bỏ nút cả bộ 79k và câu quảng cáo); bỏ khung "💎 Mua theo gói", thay bằng link nhỏ "Gói nhân vật ›" cuối thẻ mở hộp thoại `showPacks()` (Bộ Nguyên Tố, Trọn gói/Xưởng, Khôi phục); chân thẻ "Không quảng cáo, không thuê bao."; Xưởng: nút chính là "Lưu bản nháp", nút mở khoá dạng viền, chữ ngắn gọn |
 | 1.0.1 | Sửa: bài Facebook (chữ trên nền trơn) chỉ ăn được từng chữ → giờ ăn **cả bài**, nhãn "Cả bài", không lan qua dải phân cách giữa 2 bài |
 
 ## Kiến trúc (app/src/main/java/com/askai/mam/)
@@ -66,7 +67,7 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 - Kotlin, giao diện viết bằng code (không XML layout). minSdk 30, target 35, AGP 8.13.2, Kotlin 2.2.21.
 - Build APK tự cài: `gradle assembleFullRelease` → `app/build/outputs/apk/full/release/app-full-release.apk` → copy thành `AskAI-Mam.apk`.
 - Build cho Google Play: `gradle bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab` → copy thành `AskAI-Mam-play.aab`. Ký bằng `askai-mam-upload.jks` + `keystore.properties` (BÍ MẬT, không đưa vào zip mã nguồn / GitHub; anh giữ bản riêng).
-- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 33 / 2.2).
+- Tăng `versionCode`/`versionName` trong `app/build.gradle.kts` mỗi bản (hiện: 34 / 2.2.1).
 - Thử `RegionFinder` nhanh không cần điện thoại: bọc lớp `Bitmap`/`Rect` giả trên JVM rồi chạy với ảnh chụp màn hình anh gửi.
 
 ## Kế hoạch kiếm tiền (đã chốt với anh)
