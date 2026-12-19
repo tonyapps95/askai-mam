@@ -44,3 +44,13 @@ scrcpy là phần mềm miễn phí, mã nguồn mở. Nó hiện màn hình đi
 - **Cửa sổ hiện nhưng bấm không ăn** (báo lỗi `INJECT_EVENTS`): anh chưa bật **Gỡ lỗi USB (Cài đặt bảo mật)** ở Bước 1.
 - **"device unauthorized"**: rút cáp ra cắm lại, rồi bấm **Cho phép** trên điện thoại.
 - **Không thấy thiết bị**: đổi sang cáp khác (cáp chỉ để sạc thì không truyền dữ liệu), hoặc cắm cổng USB khác.
+
+## ⚡ Cập nhật bản mới chỉ 1 cú nhấp (không cần tải trên điện thoại)
+
+1. Tải file `AskAI-Mam.apk` em gửi về thư mục **Downloads** trên PC.
+2. Cắm cáp điện thoại (hoặc đang kết nối không dây).
+3. Nhấp đúp **`4-Cai-ban-moi.bat`** → tự tìm APK mới nhất trong Downloads, cài đè (giữ nguyên dữ liệu, API key), rồi mở Măm lên.
+
+Cách khác: **kéo file APK thả vào cửa sổ scrcpy** cũng tự cài.
+
+> Lần đầu nếu điện thoại đang có bản cài từ Google Play (khác chữ ký), máy sẽ báo lỗi `INSTALL_FAILED_UPDATE_INCOMPATIBLE` → gỡ bản cũ 1 lần rồi chạy lại.
