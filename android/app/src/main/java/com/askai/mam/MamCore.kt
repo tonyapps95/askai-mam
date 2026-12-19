@@ -182,8 +182,8 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         val h = highlight ?: return
         val text = when {
             !collecting || dragActive -> null
-            items.isEmpty() -> "Kéo mình lên các món\nmuốn hỏi chung nha 🍱"
-            else -> "🍱 ${items.size} món · chạm mình\nđể hỏi AI nha!"
+            items.isEmpty() -> tr("Kéo mình lên các món\nmuốn hỏi chung nha 🍱")
+            else -> trf("🍱 {0} món · chạm mình\nđể hỏi AI nha!", items.size)
         }
         h.showTray(if (text != null) Rect(x, y, x + mamSize, y + mamSize) else null, !prefs.dockLeft, text)
     }
@@ -306,7 +306,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                             val (cx, cy) = Pair(e.rawX.toInt(), (e.rawY - 48 * d).toInt())
                             val prev = target
                             target = when (heroStyle) {
-                                Hero.Style.GRAVITY -> Target(screen(), null, true, "🌀 Hút cả màn hình", fixed = true)
+                                Hero.Style.GRAVITY -> Target(screen(), null, true, tr("🌀 Hút cả màn hình"), fixed = true)
                                 Hero.Style.WATER -> waterTarget(cy)
                                 Hero.Style.WIND -> windTarget(cy)
                                 Hero.Style.HUG -> host.findWide(cx, cy)
@@ -316,7 +316,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                             val t = target
                             val eaten = t != null && eatenBounds.any { it == t.bounds }
                             highlight?.target = t?.bounds
-                            highlight?.label = t?.let { if (eaten) "✓ Đã ăn" else it.label ?: if (it.isImage || it.text.isNullOrBlank()) "Hình" else "Chữ" }
+                            highlight?.label = t?.let { if (eaten) tr("✓ Đã ăn") else it.label ?: if (it.isImage || it.text.isNullOrBlank()) tr("Hình") else tr("Chữ") }
                             // Rung nhẹ khi Măm vừa "ngửi" thấy món mới.
                             if (t != null && t.bounds != prev?.bounds) haptic(android.view.HapticFeedbackConstants.CLOCK_TICK)
                             if (t?.bounds != dwellBounds) { dwellBounds = t?.bounds?.let { Rect(it) }; dwellStart = SystemClock.uptimeMillis(); highlight?.progress = 0f }
@@ -396,7 +396,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
             haptic(android.view.HapticFeedbackConstants.CONFIRM)
             val r = Rect(x0.toInt(), y0.toInt(), x1.toInt(), y1.toInt()).apply { intersect(screen()) }
             eatenBounds += Rect(r); ateThisDrag++
-            main.postDelayed({ eat(Target(r, null, true, "Mẻ lưới", fixed = true)) }, 220)
+            main.postDelayed({ eat(Target(r, null, true, tr("Mẻ lưới"), fixed = true)) }, 220)
         }
 
         private fun endDrag() {
@@ -430,7 +430,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         applyVisibility()
         MamTile.refresh(ctx)
         host.onVisibilityChanged()
-        Toast.makeText(ctx, "Đã ẩn Măm 🙈\nMuốn gọi lại: kéo thanh thông báo xuống → \"Hiện Măm\"", Toast.LENGTH_LONG).show()
+        Toast.makeText(ctx, tr("Đã ẩn Măm 🙈\nMuốn gọi lại: kéo thanh thông báo xuống → \"Hiện Măm\""), Toast.LENGTH_LONG).show()
     }
 
     private fun onMamTapped() {
@@ -441,7 +441,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         }
         val p = panel
         if (p != null) { p.visibility = if (p.visibility == android.view.View.VISIBLE) android.view.View.GONE else android.view.View.VISIBLE; return }
-        Toast.makeText(ctx, "Kéo Măm thả lên hình hoặc chữ để hỏi AI 😋\nNhấn giữ Măm để mở cài đặt.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, tr("Kéo Măm thả lên hình hoặc chữ để hỏi AI 😋\nNhấn giữ Măm để mở cài đặt."), Toast.LENGTH_SHORT).show()
     }
 
     // ------------------------------------------------------------------ ăn
@@ -481,7 +481,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
             return
         }
         host.capture(t, mx, my) { crop, bounds, err ->
-            if (crop == null) { failEat(err ?: "Không cắt được ảnh 😕"); return@capture }
+            if (crop == null) { failEat(err ?: tr("Không cắt được ảnh 😕")); return@capture }
             playEatSound(style)
             if (style == Hero.Style.GRAVITY) haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
             highlight?.fly(bounds, crop, toX, toY, style) { swallow(Eaten.Image(crop)) }
@@ -494,14 +494,14 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
     private fun windTarget(y: Int): Target {
         val s = screen()
         val bottom = y.coerceIn(s.top + (90 * d).toInt(), s.bottom)
-        return Target(Rect(s.left, s.top, s.right, bottom), null, true, "🌪️ Cuốn từ đây lên", fixed = true)
+        return Target(Rect(s.left, s.top, s.right, bottom), null, true, tr("🌪️ Cuốn từ đây lên"), fixed = true)
     }
 
     /** Thuỷ Cầu: vùng từ chỗ thả xuống tới đáy màn hình (ít nhất 90dp). */
     private fun waterTarget(y: Int): Target {
         val s = screen()
         val top = y.coerceIn(s.top, s.bottom - (90 * d).toInt())
-        return Target(Rect(s.left, top, s.right, s.bottom), null, true, "🌊 Cuốn từ đây xuống", fixed = true)
+        return Target(Rect(s.left, top, s.right, s.bottom), null, true, tr("🌊 Cuốn từ đây xuống"), fixed = true)
     }
 
     // ------------------------------------------------------------------ Lôi Cầu: sét giật dây chuyền
@@ -562,7 +562,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
                 return
             }
             val missed = chain.size - got.size
-            if (got.isEmpty()) { pendingEats -= chain.size - 1; failEat(lastErr ?: "Không cắt được ảnh 😕"); return }
+            if (got.isEmpty()) { pendingEats -= chain.size - 1; failEat(lastErr ?: tr("Không cắt được ảnh 😕")); return }
             pendingEats -= missed
             playEatSound(Hero.Style.ZAP)
             haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
@@ -669,7 +669,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
 
         p.showChewing(items.size)
         val client = client() ?: run {
-            p.showError("Chưa có API key Claude. Nhấn giữ Măm để mở cài đặt và nhập key.")
+            p.showError(tr("Chưa có API key Claude. Nhấn giữ Măm để mở cài đặt và nhập key."))
             mam.mood = MamView.Mood.SAD
             return
         }
@@ -732,10 +732,10 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         val ok = runCatching { AiApps.send(ctx, sel.takeIf { it != "*" }, items.toList(), MyAsks.withContext(ctx, prompt)) }
             .getOrElse { android.util.Log.w("Mam", "share failed", it); false }
         if (!ok) {
-            Toast.makeText(ctx, "Không mở được app AI 😕 Câu hỏi đã được copy, bạn tự mở app và dán nhé.", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, tr("Không mở được app AI 😕 Câu hỏi đã được copy, bạn tự mở app và dán nhé."), Toast.LENGTH_LONG).show()
             return
         }
-        Toast.makeText(ctx, "Câu hỏi đã copy sẵn. Nếu ô nhập còn trống: nhấn giữ ô nhập → Dán → Gửi", Toast.LENGTH_LONG).show()
+        Toast.makeText(ctx, tr("Câu hỏi đã copy sẵn. Nếu ô nhập còn trống: nhấn giữ ô nhập → Dán → Gửi"), Toast.LENGTH_LONG).show()
         onClose()
     }
 
@@ -775,7 +775,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         if (!prefs.useApi) { askFree(prompt); return }
         val question = MyAsks.withContext(ctx, prompt)
         val p = panel ?: return
-        val client = client() ?: run { p.showError("Chưa có API key Claude."); return }
+        val client = client() ?: run { p.showError(tr("Chưa có API key Claude.")); return }
         val model = prefs.answerModel
         val modelLabel = ClaudeClient.ANSWER_MODELS[model]?.substringBefore(" (") ?: model
         p.showAsking(label, modelLabel)
@@ -835,8 +835,8 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
 
     override fun onCopy(text: String) {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("Măm", text))
-        Toast.makeText(ctx, "Đã copy, dán vào khung chat nhé", Toast.LENGTH_SHORT).show()
+        cm.setPrimaryClip(ClipData.newPlainText(tr("Măm"), text))
+        Toast.makeText(ctx, tr("Đã copy, dán vào khung chat nhé"), Toast.LENGTH_SHORT).show()
     }
 
     override fun onInputFocusChanged(wantsKeyboard: Boolean) {

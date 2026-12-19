@@ -56,16 +56,16 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
     }
     private val thumbs = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; clipChildren = false; clipToPadding = false }
     private val thumbActions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    private val appLabel = sectionLabel("HỎI BẰNG")
+    private val appLabel = sectionLabel(tr("HỎI BẰNG"))
     private val appRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
     private val appScroll = HorizontalScrollView(context).apply { addView(appRow); isHorizontalScrollBarEnabled = false; visibility = GONE }
-    private val chipsLabel = sectionLabel("HỎI NHANH")
+    private val chipsLabel = sectionLabel(tr("HỎI NHANH"))
     private val chips = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val questionView = tv(15f, t.coral, 800).apply { visibility = GONE }
     private val answer = tv(15.5f).apply { setLineSpacing(0f, 1.25f); setTextIsSelectable(true); visibility = GONE }
     private val actions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; visibility = GONE }
     val input = EditText(context).apply {
-        hint = "💭  Hỏi gì khác nè…"
+        hint = tr("💭  Hỏi gì khác nè…")
         setHintTextColor(t.muted); setTextColor(t.ink); t.style(this, 600)
         textSize = 15f; maxLines = 3
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -76,6 +76,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
     }
     private val scroll: ScrollView
     private var lastAnswer = ""
+    private var lastQuestion = ""
 
     /** Mở từ "Hỏi Măm" (bôi đen chữ / Chia sẻ): không có nút gom thêm món. */
     var standalone = false
@@ -110,7 +111,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         header.addView(MamTheme.squishy(tv(15f, t.muted, 800).apply {
             text = "✕"; gravity = Gravity.CENTER
             background = t.pressable(t.field, 20)
-            contentDescription = "Đóng"
+            contentDescription = tr("Đóng")
             setOnClickListener { cb.onClose() }
         }), LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(8) })
         card.addView(header)
@@ -129,7 +130,9 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         body.addView(chips, lp(top = 2))
         body.addView(questionView, lp(top = 4))
         body.addView(answer, lp(top = 8))
-        body.addView(actions, lp(top = 12))
+        body.addView(HorizontalScrollView(context).apply {
+            addView(actions); isHorizontalScrollBarEnabled = false; clipToPadding = false
+        }, lp(top = 12))
         scroll = MaxHeightScrollView(context, (resources.displayMetrics.heightPixels * 0.42f).toInt()).apply {
             addView(body); isVerticalScrollBarEnabled = true; clipToPadding = false; setPadding(0, 0, 0, dp(2))
         }
@@ -141,7 +144,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         inputRow.addView(MamTheme.squishy(tv(18f, t.onCoral, 900).apply {
             text = "➤"; gravity = Gravity.CENTER
             background = t.pressable(t.gradient(26, t.coral, t.pink))
-            contentDescription = "Gửi"
+            contentDescription = tr("Gửi")
             setOnClickListener { submitInput() }
         }), LinearLayout.LayoutParams(dp(50), dp(50)).apply { leftMargin = dp(8) })
         card.addView(inputRow, lp(top = 14))
@@ -153,8 +156,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         }
         input.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_SEND) { submitInput(); true } else false }
 
-        actions.addView(pill("📋  Copy", filled = true) { cb.onCopy(lastAnswer) })
-        actions.addView(pill("💬  Hỏi thêm") { input.performClick() })
+        resetActions()
 
         addView(card, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             setMargins(dp(8), dp(8), dp(8), dp(8))
@@ -194,10 +196,10 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         val imgs = items.count { it is Eaten.Image }
         val txts = items.size - imgs
         title.text = when {
-            items.size > 1 -> "Măm đã ăn ${items.size} món 🍱"
-            imgs == 1 -> "Măm đã ăn 1 hình 📸"
-            txts == 1 -> "Măm đã ăn 1 đoạn chữ 📝"
-            else -> "Măm"
+            items.size > 1 -> trf("Măm đã ăn {0} món 🍱", items.size)
+            imgs == 1 -> tr("Măm đã ăn 1 hình 📸")
+            txts == 1 -> tr("Măm đã ăn 1 đoạn chữ 📝")
+            else -> tr("Măm")
         }
         thumbs.removeAllViews()
         items.forEachIndexed { i, item ->
@@ -223,7 +225,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
                 text = "✕"; gravity = Gravity.CENTER
                 background = t.round(Color.parseColor("#2B2220"), 11)
                 elevation = dp(5).toFloat()
-                contentDescription = "Bỏ món này"
+                contentDescription = tr("Bỏ món này")
             }, LayoutParams(dp(22), dp(22), Gravity.TOP or Gravity.END).apply { topMargin = -dp(6); rightMargin = -dp(6) })
             box.setOnClickListener { cb.onRemoveItem(i) }
             box.rotation = if (i % 2 == 0) -3f else 3f
@@ -232,16 +234,16 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         }
         thumbActions.removeAllViews()
         if (standalone) return
-        thumbActions.addView(pill("＋ Gom thêm món", filled = true) { cb.onCollectMore() }.apply { textSize = 13f })
+        thumbActions.addView(pill(tr("＋ Gom thêm món"), filled = true) { cb.onCollectMore() }.apply { textSize = 13f })
         if (items.lastOrNull() is Eaten.Text) {
-            thumbActions.addView(pill("📷 Lấy dạng ảnh") { cb.onRetakeAsImage() }.apply { textSize = 13f })
+            thumbActions.addView(pill(tr("📷 Lấy dạng ảnh")) { cb.onRetakeAsImage() }.apply { textSize = 13f })
         }
     }
 
     fun showChewing(itemCount: Int) {
         avatar.mood = MamView.Mood.CHEW
         progress.visibility = VISIBLE
-        status.text = if (itemCount > 1) "Nhai $itemCount món một lúc… chờ xíu 🍪" else "Nhai nhai nhai… chờ xíu 🍪"
+        status.text = if (itemCount > 1) trf("Nhai {0} món một lúc… chờ xíu 🍪", itemCount) else tr("Nhai nhai nhai… chờ xíu 🍪")
         chips.removeAllViews(); chipsLabel.visibility = GONE
         questionView.visibility = GONE; answer.visibility = GONE; actions.visibility = GONE
         chips.visibility = VISIBLE
@@ -253,7 +255,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         status.text = when {
             persona.id != Persona.CUTE -> funnyLine()
             s.summary.isNotBlank() -> "${s.kind.replaceFirstChar { it.uppercase() }} · ${s.summary}"
-            else -> "Ngon ghê! Hỏi gì nè? 😋"
+            else -> tr("Ngon ghê! Hỏi gì nè? 😋")
         }
         setChips(asks)
     }
@@ -268,13 +270,13 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         appRow.removeAllViews()
         val chosen = apps.firstOrNull { it.pkg == selected }
         for (a in apps) appRow.addView(appChip(a.label, a.pkg, a.pkg == chosen?.pkg) { cb.onPickApp(a.pkg) })
-        appRow.addView(appChip("App khác", null, chosen == null) { cb.onPickApp("") })
+        appRow.addView(appChip(tr("App khác"), null, chosen == null) { cb.onPickApp("") })
         appLabel.visibility = VISIBLE; appScroll.visibility = VISIBLE
         status.text = when {
-            apps.isEmpty() -> "Ơ, máy chưa có ChatGPT/Gemini/Claude 🥲"
+            apps.isEmpty() -> tr("Ơ, máy chưa có ChatGPT/Gemini/Claude 🥲")
             persona.id != Persona.CUTE -> funnyLine()
-            chosen != null -> "${funnyLine()} Chọn câu hỏi, mình mở ${chosen.label} cho nha"
-            else -> "${funnyLine()} Chọn câu hỏi rồi chọn app nha"
+            chosen != null -> trf("{0} Chọn câu hỏi, mình mở {1} cho nha", funnyLine(), chosen.label)
+            else -> trf("{0} Chọn câu hỏi rồi chọn app nha", funnyLine())
         }
     }
 
@@ -294,9 +296,11 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
     fun showAsking(question: String, modelLabel: String) {
         avatar.mood = MamView.Mood.CHEW
         progress.visibility = VISIBLE
-        status.text = "Đang hỏi $modelLabel… 🧠"
+        status.text = trf("Đang hỏi {0}… 🧠", modelLabel)
         chips.visibility = GONE; chipsLabel.visibility = GONE
         questionView.text = "❓ $question"; questionView.visibility = VISIBLE
+        lastQuestion = question
+        resetActions()
         answer.text = ""; answer.visibility = VISIBLE
         actions.visibility = GONE
     }
@@ -310,10 +314,33 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         avatar.mood = persona.mood
         lastAnswer = text
         progress.visibility = GONE
-        status.text = "Xong rồi nè! ✨"
+        status.text = tr("Xong rồi nè! ✨")
         answer.text = text
         actions.visibility = VISIBLE
         MamTheme.popIn(actions)
+    }
+
+    private fun resetActions() {
+        actions.removeAllViews()
+        actions.addView(pill("📋  Copy", filled = true) { cb.onCopy(lastAnswer) })
+        actions.addView(pill(tr("💬  Hỏi thêm")) { input.performClick() })
+        actions.addView(pill(tr("🚩 Báo cáo")) { showReportReasons() })
+    }
+
+    /** Report an AI answer (Google Play AI-generated content policy): pick a reason, the answer is hidden and sent to the developer. */
+    private fun showReportReasons() {
+        actions.removeAllViews()
+        actions.addView(tv(13f, t.muted, 800).apply {
+            text = tr("Báo cáo câu trả lời này vì:"); gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { rightMargin = dp(8) }
+        })
+        for (r in listOf(tr("Xúc phạm / độc hại"), tr("Sai sự thật"), tr("Không phù hợp"), tr("Lý do khác"))) {
+            actions.addView(pill(r) {
+                Feedback.report(context, r, lastQuestion, lastAnswer)
+                answer.text = tr("🚩 Đã báo cáo và ẩn câu trả lời này. Cảm ơn bạn!")
+                actions.visibility = GONE
+            })
+        }
     }
 
     fun showError(msg: String) {
@@ -333,16 +360,16 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
     private fun emojiFor(q: String): String {
         val s = q.lowercase()
         return when {
-            "so sánh" in s -> "⚖️"
-            "tóm tắt" in s -> "⚡"
-            "dịch" in s || "đọc chữ" in s -> "🌐"
-            "phân tích" in s -> "🔍"
-            "đúng không" in s || "kiểm" in s -> "🕵️"
-            "soạn" in s || "trả lời" in s -> "✍️"
-            "nên làm gì" in s -> "💡"
-            "ý nghĩa" in s -> "📖"
-            "đây là gì" in s || "là gì" in s -> "🤔"
-            "giải thích" in s -> "🧐"
+            tr("so sánh") in s -> "⚖️"
+            tr("tóm tắt") in s -> "⚡"
+            tr("dịch") in s || tr("đọc chữ") in s -> "🌐"
+            tr("phân tích") in s -> "🔍"
+            tr("đúng không") in s || tr("kiểm") in s -> "🕵️"
+            tr("soạn") in s || tr("trả lời") in s -> "✍️"
+            tr("nên làm gì") in s -> "💡"
+            tr("ý nghĩa") in s -> "📖"
+            tr("đây là gì") in s || tr("là gì") in s -> "🤔"
+            tr("giải thích") in s -> "🧐"
             else -> "💬"
         }
     }

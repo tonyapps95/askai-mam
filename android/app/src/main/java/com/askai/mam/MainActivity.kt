@@ -78,12 +78,12 @@ class MainActivity : Activity() {
         heroTop.addView(mamBox, LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(12) })
         val heroTitles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val hi = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        hi.addView(text("Hi, mình là Măm", 21f, bold = true, color = Color.WHITE))
+        hi.addView(text(tr("Hi, mình là Măm"), 21f, bold = true, color = Color.WHITE))
         val waveHand = text("👋", 21f)
         hi.addView(waveHand, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
         waveHand.post { waveHand.pivotX = waveHand.width * 0.8f; waveHand.pivotY = waveHand.height * 0.9f; MamTheme.wave(waveHand) }
         heroTitles.addView(hi)
-        heroTitles.addView(text("Kéo mình thả lên hình hay chữ để hỏi AI liền!", 13f, color = 0xEEFFFFFF.toInt()), lp(top = 4))
+        heroTitles.addView(text(tr("Kéo mình thả lên hình hay chữ để hỏi AI liền!"), 13f, color = 0xEEFFFFFF.toInt()), lp(top = 4))
         heroTop.addView(heroTitles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         hero.addView(heroTop)
 
@@ -97,7 +97,7 @@ class MainActivity : Activity() {
         visibleSwitch = Switch(this).apply {
             thumbTintList = ColorStateList.valueOf(Color.WHITE)
             trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(0x99FFFFFF.toInt(), 0x44000000))
-            contentDescription = "Hiện bong bóng Măm"
+            contentDescription = tr("Hiện bong bóng Măm")
             setOnCheckedChangeListener { _, on ->
                 prefs.mamVisible = on; MamTile.refresh(this@MainActivity); refreshHero()
             }
@@ -109,7 +109,7 @@ class MainActivity : Activity() {
 
         // ---- Trang chủ: tình trạng + lối tắt ----
         val stepsHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM }
-        stepsHeader.addView(section("🛠️  Sẵn sàng chưa?"), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        stepsHeader.addView(section(tr("🛠️  Sẵn sàng chưa?")), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         progressText = text("", 13f, color = t.muted)
         stepsHeader.addView(progressText)
         col.addView(stepsHeader, lp(top = 16))
@@ -119,16 +119,16 @@ class MainActivity : Activity() {
         // Không lặp lại thông tin nhân vật / tính cách / cách hỏi ở trang chủ: đã có thẻ riêng dưới đáy.
         quickGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        col.addView(section("💡  Mẹo hay"), lp(top = 16))
+        col.addView(section(tr("💡  Mẹo hay")), lp(top = 16))
         val tipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), dp(18), dp(6)); clipToPadding = false }
         listOf(
-            "👆" to "Kéo Măm thả lên hình hoặc tin nhắn để Măm ăn",
-            "✍️" to "Bôi đen chữ ở app bất kỳ → chọn \"Hỏi Măm\"",
-            "📤" to "Chia sẻ ảnh/chữ → chọn \"Hỏi Măm\", khỏi cần kéo",
-            "✕" to "Kéo Măm xuống nút ✕ dưới đáy để ẩn nhanh",
-            "📷" to "Lỡ ăn chữ mà muốn cả vùng? Bấm \"Lấy dạng ảnh\"",
-            "👋" to "Chạm Măm để ẩn/hiện bảng, nhấn giữ để vào đây",
-            "😴" to "Để lâu không dùng là Măm ngủ gật đó nha",
+            "👆" to tr("Kéo Măm thả lên hình hoặc tin nhắn để Măm ăn"),
+            "✍️" to tr("Bôi đen chữ ở app bất kỳ → chọn \"Hỏi Măm\""),
+            "📤" to tr("Chia sẻ ảnh/chữ → chọn \"Hỏi Măm\", khỏi cần kéo"),
+            "✕" to tr("Kéo Măm xuống nút ✕ dưới đáy để ẩn nhanh"),
+            "📷" to tr("Lỡ ăn chữ mà muốn cả vùng? Bấm \"Lấy dạng ảnh\""),
+            "👋" to tr("Chạm Măm để ẩn/hiện bảng, nhấn giữ để vào đây"),
+            "😴" to tr("Để lâu không dùng là Măm ngủ gật đó nha"),
         ).forEachIndexed { i, (icon, s) ->
             val (bgc, deep) = t.pastels[i % t.pastels.size]
             val c = LinearLayout(this).apply {
@@ -145,7 +145,7 @@ class MainActivity : Activity() {
             background = t.pressable(t.gradient(22, t.coral, t.pink))
             setPadding(dp(12), dp(10), dp(12), dp(10))
             addView(text("🎓", 20f))
-            addView(text("Xem lại hướng dẫn kéo thử Măm ›", 12.5f, bold = true, color = t.onCoral), lp(top = 4))
+            addView(text(tr("Xem lại hướng dẫn kéo thử Măm ›"), 12.5f, bold = true, color = t.onCoral), lp(top = 4))
             setOnClickListener { OnboardingActivity.start(this@MainActivity) }
             MamTheme.squishy(this)
         }, LinearLayout.LayoutParams(dp(132), dp(108)))
@@ -155,38 +155,49 @@ class MainActivity : Activity() {
 
         // ---- Trang Nhân vật ----
         val charPage = page()
-        charPage.addView(pageTitle("🦸  Nhân vật", "Chọn ai ra trực màn hình và cách gom món"))
+        charPage.addView(pageTitle(tr("🦸  Nhân vật"), tr("Chọn ai ra trực màn hình và cách gom món")))
         charCard = card()
         charPage.addView(charCard, lp(top = 14))
         avatarCard = card()
-        charPage.addView(fold(1, "🐱", "Hình của Măm", avatarCard) {
-            if (Avatar.get(this) != null) "Đang dùng ảnh của bạn" else "Măm gốc · đổi thành ảnh thú cưng"
+        charPage.addView(fold(1, "🐱", tr("Hình của Măm"), avatarCard) {
+            if (Avatar.get(this) != null) tr("Đang dùng ảnh của bạn") else tr("Măm gốc · đổi thành ảnh thú cưng")
         }, lp(top = 12))
 
         // ---- Trang Hỏi AI ----
         val askPage = page()
-        askPage.addView(pageTitle("💬  Hỏi AI", "Măm hỏi ai, hỏi thế nào, giọng ra sao"))
+        askPage.addView(pageTitle(tr("💬  Hỏi AI"), tr("Măm hỏi ai, hỏi thế nào, giọng ra sao")))
         // Mỗi mục là một dòng gọn, chạm để mở (mở mục này thì mục kia tự gập) – không phải cuộn dài.
         modeCards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        askPage.addView(fold(2, "🤖", "Cách hỏi AI", modeCards) {
-            if (prefs.useApi) "⚡ Claude API · trả lời ngay trên màn hình"
-            else "🆓 Miễn phí · " + (AiApps.installed(this).joinToString(", ") { it.label }.ifEmpty { "chưa có app AI" })
+        askPage.addView(fold(2, "🤖", tr("Cách hỏi AI"), modeCards) {
+            if (prefs.useApi) tr("⚡ Claude API · trả lời ngay trên màn hình")
+            else tr("🆓 Miễn phí · ") + (AiApps.installed(this).joinToString(", ") { it.label }.ifEmpty { tr("chưa có app AI") })
         }, lp(top = 14))
         personaCard = card()
-        askPage.addView(fold(2, "🎭", "Tính cách", personaCard) {
+        askPage.addView(fold(2, "🎭", tr("Tính cách"), personaCard) {
             Persona.byId(prefs.persona).let { "${it.emoji} ${it.name}" }
         }, lp(top = 10))
         asksCard = card()
-        askPage.addView(fold(2, "⭐", "Câu hỏi của bạn", asksCard) {
+        askPage.addView(fold(2, "⭐", tr("Câu hỏi của bạn"), asksCard) {
             val n = MyAsks.load(this).size
-            (if (n == 0) "Chưa có câu nào" else "$n câu luôn hiện đầu bảng") + (if (prefs.aboutMe.isNotBlank()) " · có bối cảnh" else "")
+            (if (n == 0) tr("Chưa có câu nào") else trf("{0} câu luôn hiện đầu bảng", n)) + (if (prefs.aboutMe.isNotBlank()) tr(" · có bối cảnh") else "")
         }, lp(top = 10))
         exactCard = card()
         if (BuildConfig.HAS_EXACT) {
-            askPage.addView(fold(2, "🎯", "Chế độ chính xác", exactCard) {
-                if (Prefs.isServiceOn(this)) "Đang bật ✓" else "Tuỳ chọn · đọc chữ chuẩn hơn"
+            askPage.addView(fold(2, "🎯", tr("Chế độ chính xác"), exactCard) {
+                if (Prefs.isServiceOn(this)) tr("Đang bật ✓") else tr("Tuỳ chọn · đọc chữ chuẩn hơn")
             }, lp(top = 10))
         }
+
+        val langCard = card()
+        askPage.addView(fold(2, "🌐", if (L.en) "Language" else "Ngôn ngữ · Language", langCard) {
+            when (L.setting(this)) { L.VI -> "Tiếng Việt"; L.EN -> "English"; else -> tr("Tự động theo máy") + " (" + (if (L.en) "English" else "Tiếng Việt") + ")" }
+        }, lp(top = 10))
+        buildLanguage(langCard)
+        val fbCard = card()
+        askPage.addView(fold(2, "💌", tr("Góp ý"), fbCard) { tr("Gửi góp ý, báo lỗi cho người làm app") }, lp(top = 10))
+        fbCard.addView(text(tr("Măm còn chỗ nào khó dùng, chưa dịch hay bị lỗi? Nói cho tụi mình biết nha, mọi góp ý đều được đọc."), 14f, color = t.muted))
+        fbCard.addView(pill(tr("💌  Gửi góp ý"), true) { Feedback.sendFeedback(this) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
 
         pages = listOf(col, charPage, askPage)
         scroll = ScrollView(this).apply { setBackgroundColor(t.bg); addView(col) }
@@ -216,7 +227,7 @@ class MainActivity : Activity() {
     private lateinit var quickGrid: LinearLayout
     private var pages: List<LinearLayout> = emptyList()
     private var tab = 0
-    private val tabs = listOf("🏠" to "Măm", "🦸" to "Nhân vật", "💬" to "Hỏi AI")
+    private val tabs = listOf("🏠" to tr("Măm"), "🦸" to tr("Nhân vật"), "💬" to tr("Hỏi AI"))
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putInt("tab", tab) }
 
@@ -265,10 +276,10 @@ class MainActivity : Activity() {
         val p = Persona.byId(prefs.persona)
         val asks = MyAsks.load(this).size
         val items = listOf(
-            Triple(t.pastels[0], "Nhân vật", h.emoji + " " + h.name) to -1,
-            Triple(t.pastels[2], "Tính cách", p.emoji + " " + p.name) to 1,
-            Triple(t.pastels[1], "Hỏi AI bằng", if (prefs.useApi) "⚡ Claude API" else "🆓 App AI miễn phí") to 0,
-            Triple(t.pastels[3], "Câu hỏi của bạn", if (asks == 0) "＋ Thêm câu hay hỏi" else "⭐ $asks câu") to 2,
+            Triple(t.pastels[0], tr("Nhân vật"), h.emoji + " " + h.name) to -1,
+            Triple(t.pastels[2], tr("Tính cách"), p.emoji + " " + p.name) to 1,
+            Triple(t.pastels[1], tr("Hỏi AI bằng"), if (prefs.useApi) "⚡ Claude API" else tr("🆓 App AI miễn phí")) to 0,
+            Triple(t.pastels[3], tr("Câu hỏi của bạn"), if (asks == 0) tr("＋ Thêm câu hay hỏi") else trf("⭐ {0} câu", asks)) to 2,
         )
         items.chunked(2).forEachIndexed { r, pair ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -333,10 +344,10 @@ class MainActivity : Activity() {
             else -> MamView.Mood.IDLE
         }
         heroStatus.text = when {
-            !on -> "😴  Măm đang ngủ – bấm \"Cho phép\" ở bước 1 nha"
-            dead -> "😵  Măm chưa chạy – xem bước 1"
-            prefs.mamVisible -> "🟢  Măm đang trực màn hình"
-            else -> "🙈  Măm đang trốn – bật để gọi ra"
+            !on -> tr("😴  Măm đang ngủ – bấm \"Cho phép\" ở bước 1 nha")
+            dead -> tr("😵  Măm chưa chạy – xem bước 1")
+            prefs.mamVisible -> tr("🟢  Măm đang trực màn hình")
+            else -> tr("🙈  Măm đang trốn – bật để gọi ra")
         }
     }
 
@@ -359,7 +370,7 @@ class MainActivity : Activity() {
         if (alive) done++
         if (apps.isNotEmpty() || prefs.useApi) done++
         if (battery) done++
-        progressText.text = if (done == 3) "Xong hết! 🎉" else "Đã xong $done/3"
+        progressText.text = if (done == 3) tr("Xong hết! 🎉") else trf("Đã xong {0}/3", done)
         progressText.background = t.round(if (done == 3) t.pastels[1].first else t.pastels[0].first, 14)
         progressText.setTextColor(if (done == 3) t.pastels[1].second else t.pastels[0].second)
         progressText.setPadding(dp(12), dp(5), dp(12), dp(5))
@@ -369,54 +380,54 @@ class MainActivity : Activity() {
         }
         // Xong hết: thu gọn còn một dòng cho đỡ dài.
         if (done == 3 && !stepsOpen && CrashLog.last(this) == null) {
-            addStep(true, "Măm đã sẵn sàng",
-                (if (prefs.useApi) "Claude API" else "App AI miễn phí") + " · chạy nền không bị tắt", "Xem", force = true) { stepsOpen = true; buildSteps(); fontify(steps) }
+            addStep(true, tr("Măm đã sẵn sàng"),
+                (if (prefs.useApi) "Claude API" else tr("App AI miễn phí")) + tr(" · chạy nền không bị tắt"), "Xem", force = true) { stepsOpen = true; buildSteps(); fontify(steps) }
             return
         }
 
         when {
-            alive -> addStep(true, "Cho Măm hiện trên màn hình",
-                if (MamCore.runningHost == "a11y") "Măm đang chạy (chế độ chính xác)" else "Măm đang chạy", null) {}
-            overlay || serviceOn -> addStep(false, "Măm chưa chạy 😵", "Bấm để gọi Măm dậy", "Bật") {
+            alive -> addStep(true, tr("Cho Măm hiện trên màn hình"),
+                if (MamCore.runningHost == "a11y") tr("Măm đang chạy (chế độ chính xác)") else tr("Măm đang chạy"), null) {}
+            overlay || serviceOn -> addStep(false, tr("Măm chưa chạy 😵"), tr("Bấm để gọi Măm dậy"), tr("Bật")) {
                 prefs.overlayOn = true; MamOverlayService.startIfAllowed(this)
                 root.postDelayed({ buildSteps(); refreshHero() }, 1200)
             }
-            else -> addStep(false, "Cho Măm hiện trên màn hình",
-                "Bật công tắc \"Hiển thị trên ứng dụng khác\" cho AskAI Măm, rồi quay lại đây", "Cho phép") { openOverlaySettings() }
+            else -> addStep(false, tr("Cho Măm hiện trên màn hình"),
+                tr("Bật công tắc \"Hiển thị trên ứng dụng khác\" cho AskAI Măm, rồi quay lại đây"), tr("Cho phép")) { openOverlaySettings() }
         }
 
         when {
-            prefs.useApi -> addStep(prefs.apiKey.isNotBlank(), "Nhập API key Claude",
-                if (prefs.apiKey.isNotBlank()) "Đã có key" else "Mở thẻ \"Claude API\" bên dưới để nhập", null) {}
-            apps.isNotEmpty() -> addStep(true, "Có app AI trên máy", apps.joinToString(", ") { it.label } + " · dùng tài khoản miễn phí của bạn", null) {}
-            else -> addStep(false, "Cài một app AI", "ChatGPT, Gemini hoặc Claude – rồi đăng nhập", "Cài") {
+            prefs.useApi -> addStep(prefs.apiKey.isNotBlank(), tr("Nhập API key Claude"),
+                if (prefs.apiKey.isNotBlank()) tr("Đã có key") else tr("Mở thẻ \"Claude API\" bên dưới để nhập"), null) {}
+            apps.isNotEmpty() -> addStep(true, tr("Có app AI trên máy"), apps.joinToString(", ") { it.label } + tr(" · dùng tài khoản miễn phí của bạn"), null) {}
+            else -> addStep(false, tr("Cài một app AI"), tr("ChatGPT, Gemini hoặc Claude – rồi đăng nhập"), tr("Cài")) {
                 openStore("com.openai.chatgpt")
             }
         }
 
         addStep(
-            battery, "Cho Măm chạy nền",
-            if (battery) "Pin: không hạn chế" else
-                if (isXiaomi()) "Xiaomi hay tắt Măm: bật \"Tự khởi chạy\" và chọn Pin → \"Không hạn chế\""
-                else "Chọn Pin → \"Không hạn chế\" để Măm không bị tắt",
-            if (battery) null else "Mở"
+            battery, tr("Cho Măm chạy nền"),
+            if (battery) tr("Pin: không hạn chế") else
+                if (isXiaomi()) tr("Xiaomi hay tắt Măm: bật \"Tự khởi chạy\" và chọn Pin → \"Không hạn chế\"")
+                else tr("Chọn Pin → \"Không hạn chế\" để Măm không bị tắt"),
+            if (battery) null else tr("Mở")
         ) { openAppDetails() }
         if (isXiaomi()) {
-            addHint("Xiaomi: bật thêm \"Tự khởi chạy\" cho AskAI Măm, nếu không máy tắt Măm là Măm không tự sống lại.", "Mở") { openAutostart() }
+            addHint(tr("Xiaomi: bật thêm \"Tự khởi chạy\" cho AskAI Măm, nếu không máy tắt Măm là Măm không tự sống lại."), tr("Mở")) { openAutostart() }
         }
 
         CrashLog.last(this)?.let { log ->
             val time = log.substringBefore(" ·")
-            addStep(false, "Măm bị lỗi lúc $time 🐞", "Gửi lỗi này cho người làm app để sửa nha. Bấm Gửi rồi chọn Zalo/Messenger.", "Gửi") {
+            addStep(false, trf("Măm bị lỗi lúc {0} 🐞", time), tr("Gửi lỗi này cho người làm app để sửa nha. Bấm Gửi rồi chọn Zalo/Messenger."), tr("Gửi")) {
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, "Lỗi Măm:\n$log"), "Gửi lỗi Măm"))
+                    .putExtra(Intent.EXTRA_TEXT, trf("Lỗi Măm:\n{0}", log)), tr("Gửi lỗi Măm")))
                 CrashLog.clear(this)
             }
         }
 
-        addStep(null, "Ô Măm trên thanh thông báo", "Tuỳ chọn: giấu/hiện Măm nhanh không cần mở app", "Thêm") { addTile() }
+        addStep(null, tr("Ô Măm trên thanh thông báo"), tr("Tuỳ chọn: giấu/hiện Măm nhanh không cần mở app"), tr("Thêm")) { addTile() }
         if (!stepsOpen && hiddenSteps > 0) {
-            steps.addView(text("Xem cả các bước đã xong ›", 13f, bold = true, color = t.coral).apply {
+            steps.addView(text(tr("Xem cả các bước đã xong ›"), 13f, bold = true, color = t.coral).apply {
                 gravity = Gravity.CENTER; setPadding(dp(12), dp(10), dp(12), dp(10))
                 setOnClickListener { stepsOpen = true; buildSteps(); fontify(steps) }
             })
@@ -470,7 +481,7 @@ class MainActivity : Activity() {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val preview = MamView(this).apply {
             mood = MamView.Mood.HAPPY; facingLeft = false
-            contentDescription = "Xem thử Măm ăn"
+            contentDescription = tr("Xem thử Măm ăn")
             setOnClickListener {
                 mood = MamView.Mood.CHOMP
                 postDelayed({ mood = MamView.Mood.HAPPY }, 1600)
@@ -478,9 +489,9 @@ class MainActivity : Activity() {
         }
         top.addView(preview, LinearLayout.LayoutParams(dp(72), dp(72)).apply { rightMargin = dp(14) })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(text(if (custom) "Ảnh của bạn" else "Măm gốc", 16f, bold = true))
+        titles.addView(text(if (custom) tr("Ảnh của bạn") else tr("Măm gốc"), 16f, bold = true))
         titles.addView(text(
-            if (custom) "Chạm vào hình để xem thử Măm ăn" else "Đổi Măm thành bé mèo, cún cưng của bạn: Măm tự tìm bé trong ảnh, tách nền và cho bé há miệng ăn",
+            if (custom) tr("Chạm vào hình để xem thử Măm ăn") else tr("Đổi Măm thành bé mèo, cún cưng của bạn: Măm tự tìm bé trong ảnh, tách nền và cho bé há miệng ăn"),
             13.5f, color = t.muted
         ), lp(top = 2))
         top.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -488,10 +499,10 @@ class MainActivity : Activity() {
 
         if (custom) {
             val rig = Avatar.rig(this) != null
-            avatarCard.addView(text("Kiểu ăn", 14f, bold = true), lp(top = 16))
+            avatarCard.addView(text(tr("Kiểu ăn"), 14f, bold = true), lp(top = 16))
             val styles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            val options = if (rig) listOf(Prefs.STYLE_JAW to "Há miệng thật", Prefs.STYLE_WHOLE to "Nguyên hình")
-                          else listOf(Prefs.STYLE_WHOLE to "Nguyên hình", Prefs.STYLE_WEDGE to "Há miệng đớp")
+            val options = if (rig) listOf(Prefs.STYLE_JAW to tr("Há miệng thật"), Prefs.STYLE_WHOLE to tr("Nguyên hình"))
+                          else listOf(Prefs.STYLE_WHOLE to tr("Nguyên hình"), Prefs.STYLE_WEDGE to tr("Há miệng đớp"))
             val current = prefs.avatarStyle.takeIf { st -> options.any { it.first == st } } ?: options.first().first
             options.forEachIndexed { i, (style, label) ->
                 val on = style == current
@@ -507,20 +518,20 @@ class MainActivity : Activity() {
             avatarCard.addView(styles, lp(top = 8))
             avatarCard.addView(text(
                 when (current) {
-                    Prefs.STYLE_JAW -> "Cằm bé hạ xuống, lộ miệng và lưỡi mỗi khi Măm ăn."
-                    Prefs.STYLE_WEDGE -> "Ảnh bị khoét miệng hình nêm, đớp y như Măm gốc."
-                    else -> "Giữ nguyên ảnh, Măm ăn bằng cách phồng lên, lắc lư."
+                    Prefs.STYLE_JAW -> tr("Cằm bé hạ xuống, lộ miệng và lưỡi mỗi khi Măm ăn.")
+                    Prefs.STYLE_WEDGE -> tr("Ảnh bị khoét miệng hình nêm, đớp y như Măm gốc.")
+                    else -> tr("Giữ nguyên ảnh, Măm ăn bằng cách phồng lên, lắc lư.")
                 },
                 12.5f, color = t.muted
             ), lp(top = 6))
-            if (!rig) avatarCard.addView(text("Mẹo: chọn lại ảnh và bật \"Tách nền + há miệng\" để bé há miệng thật khi ăn.", 12.5f, color = t.muted), lp(top = 4))
+            if (!rig) avatarCard.addView(text(tr("Mẹo: chọn lại ảnh và bật \"Tách nền + há miệng\" để bé há miệng thật khi ăn."), 12.5f, color = t.muted), lp(top = 4))
         }
 
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btns.addView(pill(if (custom) "Chọn ảnh khác" else "Chọn ảnh từ máy", filled = true) { pickPhoto() },
+        btns.addView(pill(if (custom) tr("Chọn ảnh khác") else tr("Chọn ảnh từ máy"), filled = true) { pickPhoto() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
-        if (custom) btns.addView(pill("Dùng Măm gốc", filled = false) {
-            Avatar.clear(this); buildAvatar(); toast("Đã dùng lại Măm gốc")
+        if (custom) btns.addView(pill(tr("Dùng Măm gốc"), filled = false) {
+            Avatar.clear(this); buildAvatar(); toast(tr("Đã dùng lại Măm gốc"))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { leftMargin = dp(8) })
         avatarCard.addView(btns, lp(top = 16))
     }
@@ -558,27 +569,27 @@ class MainActivity : Activity() {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val preview = MamView(this).apply {
             facingLeft = false; heroOverride = cur.id
-            contentDescription = "Xem thử nhân vật"
+            contentDescription = tr("Xem thử nhân vật")
             setOnClickListener { demoGather(this, cur) }
         }
         top.addView(preview, LinearLayout.LayoutParams(dp(84), dp(84)).apply { rightMargin = dp(12) })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(text("${cur.emoji}  ${cur.name}" + if (!curOwned) "  🔒" else "", 16f, bold = true))
         titles.addView(text(cur.desc, 13.5f, color = t.muted), lp(top = 2))
-        titles.addView(text("👆 Chạm vào nhân vật để xem thử (miễn phí)", 12f, color = t.coral), lp(top = 4))
+        titles.addView(text(tr("👆 Chạm vào nhân vật để xem thử (miễn phí)"), 12f, color = t.coral), lp(top = 4))
         top.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         charCard.addView(top)
 
         // Chưa mua (chỉ Hắc Tinh phải mua): nút mở khoá.
         if (!curOwned && !cur.isCustom) {
             val one = Store.productOf(cur.id)
-            charCard.addView(pill("🔓 Mở khoá ${cur.name} · ${st?.price(one) ?: Store.fallbackPrice(one)}", filled = true) {
-                st?.buy(this, one) ?: toast("Đang kết nối Google Play…")
+            charCard.addView(pill(trf("🔓 Mở khoá {0} · {1}", cur.name, st?.price(one) ?: Store.fallbackPrice(one)), filled = true) {
+                st?.buy(this, one) ?: toast(tr("Đang kết nối Google Play…"))
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(12) })
-            charCard.addView(pill("🎁 Cả bộ 8 nhân vật · ${st?.price(Store.PACK) ?: Store.fallbackPrice(Store.PACK)}", filled = false) {
-                st?.buy(this, Store.PACK) ?: toast("Đang kết nối Google Play…")
+            charCard.addView(pill(trf("🎁 Cả bộ 8 nhân vật · {0}", st?.price(Store.PACK) ?: Store.fallbackPrice(Store.PACK)), filled = false) {
+                st?.buy(this, Store.PACK) ?: toast(tr("Đang kết nối Google Play…"))
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(8) })
-            charCard.addView(text("Mua một lần, dùng mãi: " + (when (cur.style) { Hero.Style.ZAP -> "sét giật dây chuyền gom nhiều món một lượt"; Hero.Style.WATER -> "lốc xoáy nước cuốn hết mọi thứ từ chỗ thả xuống"; Hero.Style.FIRE -> "lửa thiêu món thành tàn tro bay lên"; Hero.Style.WIND -> "gió lốc mắt sáng cuốn hết mọi thứ từ chỗ thả lên"; Hero.Style.EARTH -> "đất nứt, món hoá đá vỡ thành tảng lăn về"; Hero.Style.LIGHT -> "luồng sáng làm món tan thành hạt sáng lấp lánh"; Hero.Style.DARK -> "bóng tối loang ra nuốt chửng món, hoá khói tím"; else -> "hố đen hút sạch cả màn hình" }) + ", có rung và âm thanh.", 12.5f, color = t.muted), lp(top = 6))
+            charCard.addView(text(tr("Mua một lần, dùng mãi: ") + (when (cur.style) { Hero.Style.ZAP -> tr("sét giật dây chuyền gom nhiều món một lượt"); Hero.Style.WATER -> tr("lốc xoáy nước cuốn hết mọi thứ từ chỗ thả xuống"); Hero.Style.FIRE -> tr("lửa thiêu món thành tàn tro bay lên"); Hero.Style.WIND -> tr("gió lốc mắt sáng cuốn hết mọi thứ từ chỗ thả lên"); Hero.Style.EARTH -> tr("đất nứt, món hoá đá vỡ thành tảng lăn về"); Hero.Style.LIGHT -> tr("luồng sáng làm món tan thành hạt sáng lấp lánh"); Hero.Style.DARK -> tr("bóng tối loang ra nuốt chửng món, hoá khói tím"); else -> tr("hố đen hút sạch cả màn hình") }) + tr(", có rung và âm thanh."), 12.5f, color = t.muted), lp(top = 6))
         }
 
         // Lưới 3 cột: 5 nhân vật + Xưởng tự tạo.
@@ -602,16 +613,16 @@ class MainActivity : Activity() {
                     setPadding(dp(4), dp(8), dp(4), dp(8))
                     addView(MamView(this@MainActivity).apply { facingLeft = false; heroOverride = id; mood = MamView.Mood.HAPPY },
                         LinearLayout.LayoutParams(dp(54), dp(54)))
-                    val name = when { studio && !Studio.hasDesign(this@MainActivity) -> "Tự tạo"; else -> h.name }
+                    val name = when { studio && !Studio.hasDesign(this@MainActivity) -> tr("Tự tạo"); else -> h.name }
                     addView(text(name, 12.5f, bold = true, color = if (on) Color.WHITE else t.ink).apply {
                         gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
                     }, lp(top = 4))
                     val status = when {
-                        on -> "✓ Đang dùng"
-                        studio -> if (owned) "Sửa ›" else "🎨 Thiết kế ›"
+                        on -> tr("✓ Đang dùng")
+                        studio -> if (owned) tr("Sửa ›") else tr("🎨 Thiết kế ›")
                         !owned -> "🔒 " + (st?.price(Store.productOf(id)) ?: Store.fallbackPrice(Store.productOf(id)))
-                        !Store.isPaid(id) -> "Miễn phí"
-                        else -> "Đã mua"
+                        !Store.isPaid(id) -> tr("Miễn phí")
+                        else -> tr("Đã mua")
                     }
                     addView(text(status, 11.5f, bold = !owned || on || studio, color = when { on -> 0xE6FFFFFF.toInt(); !owned || studio -> t.coral; else -> t.muted }).apply {
                         gravity = Gravity.CENTER; maxLines = 1
@@ -621,7 +632,7 @@ class MainActivity : Activity() {
                             studio -> startActivity(Intent(this@MainActivity, StudioActivity::class.java))
                             owned -> {
                                 viewingHero = null
-                                if (!on) { prefs.hero = id; toast("${h.emoji} Đã đổi sang ${h.name}: ${h.skill.lowercase()}") }
+                                if (!on) { prefs.hero = id; toast(trf("{0} Đã đổi sang {1}: {2}", h.emoji, h.name, h.skill.lowercase())) }
                                 buildCharacters(); buildQuick(); fontify(root)
                             }
                             else -> { viewingHero = id; buildCharacters(); fontify(root) }   // chưa mua: đưa lên thẻ để xem thử + mua
@@ -635,21 +646,21 @@ class MainActivity : Activity() {
         }
 
         val how = when (cur.style) {
-            Hero.Style.CHOMP -> "Kéo thả lên món muốn ăn. Giữ yên ~1 giây để ăn liên hoàn."
-            Hero.Style.SWAT -> "Kéo bà lướt qua các món, dừng nửa giây trên món nào là \"bốp\" món đó."
-            Hero.Style.NET -> "Kéo ông đi một vòng quanh thứ muốn lấy rồi về gần chỗ bắt đầu: lưới tự quăng xuống quây cả vùng."
-            Hero.Style.HUG -> "Thả bé lên bài viết hoặc chuỗi tin nhắn: bé ôm trọn cả cụm."
-            Hero.Style.GRAVITY -> "Thả Hắc Tinh ở giữa màn hình: hút sạch cả màn hình. Thả sát mép để huỷ."
-            Hero.Style.WIND -> "Thả Phong Cầu ở chỗ muốn lấy: gió lốc cuốn hết chữ và hình từ chỗ đó lên tới đỉnh màn hình (vd các tin nhắn cũ phía trên)."
-            Hero.Style.EARTH -> "Thả Thổ Cầu lên tin nhắn hay tấm hình: món đó hoá đá vỡ vụn lăn về. Giữ yên ~1 giây trên món để đập liên hoàn nhiều món."
-            Hero.Style.LIGHT -> "Thả Quang Cầu lên tin nhắn hay tấm hình: món đó tan thành hạt sáng bay về. Giữ yên ~1 giây trên món để chiếu liên hoàn nhiều món."
-            Hero.Style.DARK -> "Thả Ám Cầu lên tin nhắn hay tấm hình: bóng tối kéo món đó chìm xuống rồi hoá khói bay về. Giữ yên ~1 giây trên món để nuốt liên hoàn."
-            Hero.Style.FIRE -> "Thả Hoả Cầu lên tin nhắn hay tấm hình: lửa thiêu món đó thành tro bay lên. Giữ yên ~1 giây trên món để đốt liên hoàn nhiều món."
-            Hero.Style.WATER -> "Thả Thuỷ Cầu ở chỗ muốn lấy: lốc xoáy nước cuốn hết chữ và hình từ chỗ đó xuống đáy màn hình (vd loạt tin nhắn mới nhất)."
-            Hero.Style.ZAP -> "Thả Lôi Cầu lên một tin nhắn hay tấm hình: sét giật lan sang các món ngay trên và dưới (tối đa 5 món)."
+            Hero.Style.CHOMP -> tr("Kéo thả lên món muốn ăn. Giữ yên ~1 giây để ăn liên hoàn.")
+            Hero.Style.SWAT -> tr("Kéo bà lướt qua các món, dừng nửa giây trên món nào là \"bốp\" món đó.")
+            Hero.Style.NET -> tr("Kéo ông đi một vòng quanh thứ muốn lấy rồi về gần chỗ bắt đầu: lưới tự quăng xuống quây cả vùng.")
+            Hero.Style.HUG -> tr("Thả bé lên bài viết hoặc chuỗi tin nhắn: bé ôm trọn cả cụm.")
+            Hero.Style.GRAVITY -> tr("Thả Hắc Tinh ở giữa màn hình: hút sạch cả màn hình. Thả sát mép để huỷ.")
+            Hero.Style.WIND -> tr("Thả Phong Cầu ở chỗ muốn lấy: gió lốc cuốn hết chữ và hình từ chỗ đó lên tới đỉnh màn hình (vd các tin nhắn cũ phía trên).")
+            Hero.Style.EARTH -> tr("Thả Thổ Cầu lên tin nhắn hay tấm hình: món đó hoá đá vỡ vụn lăn về. Giữ yên ~1 giây trên món để đập liên hoàn nhiều món.")
+            Hero.Style.LIGHT -> tr("Thả Quang Cầu lên tin nhắn hay tấm hình: món đó tan thành hạt sáng bay về. Giữ yên ~1 giây trên món để chiếu liên hoàn nhiều món.")
+            Hero.Style.DARK -> tr("Thả Ám Cầu lên tin nhắn hay tấm hình: bóng tối kéo món đó chìm xuống rồi hoá khói bay về. Giữ yên ~1 giây trên món để nuốt liên hoàn.")
+            Hero.Style.FIRE -> tr("Thả Hoả Cầu lên tin nhắn hay tấm hình: lửa thiêu món đó thành tro bay lên. Giữ yên ~1 giây trên món để đốt liên hoàn nhiều món.")
+            Hero.Style.WATER -> tr("Thả Thuỷ Cầu ở chỗ muốn lấy: lốc xoáy nước cuốn hết chữ và hình từ chỗ đó xuống đáy màn hình (vd loạt tin nhắn mới nhất).")
+            Hero.Style.ZAP -> tr("Thả Lôi Cầu lên một tin nhắn hay tấm hình: sét giật lan sang các món ngay trên và dưới (tối đa 5 món).")
         }
-        charCard.addView(text("Cách dùng: $how", 13f, color = t.muted), lp(top = 12))
-        if (Avatar.get(this) != null && !cur.isCustom) charCard.addView(text("Bạn đang dùng hình riêng nên trang phục bị ẩn, nhưng cách gom vẫn theo nhân vật đã chọn.", 12.5f, color = t.muted), lp(top = 6))
+        charCard.addView(text(trf("Cách dùng: {0}", how), 13f, color = t.muted), lp(top = 12))
+        if (Avatar.get(this) != null && !cur.isCustom) charCard.addView(text(tr("Bạn đang dùng hình riêng nên trang phục bị ẩn, nhưng cách gom vẫn theo nhân vật đã chọn."), 12.5f, color = t.muted), lp(top = 6))
 
         // Gói tiết kiệm (3 bậc giá: lẻ 19k → Bộ Nguyên Tố 79k → Trọn gói 129k).
         if (!Store.ownsEverything(this)) {
@@ -658,33 +669,33 @@ class MainActivity : Activity() {
                 background = t.gradient(20, 0x22FFB23F, 0x22B57BFF)
                 setPadding(dp(14), dp(12), dp(14), dp(14))
             }
-            box.addView(text("💎 Mua theo gói, tiết kiệm hơn", 15f, bold = true))
+            box.addView(text(tr("💎 Mua theo gói, tiết kiệm hơn"), 15f, bold = true))
             fun price(p: String) = st?.price(p) ?: Store.fallbackPrice(p)
             if (!Store.ownsAllEffects(this)) {
-                box.addView(text("🎁 Bộ Nguyên Tố: cả 8 nhân vật hiệu ứng (Hắc Tinh, Lôi, Thuỷ, Hoả, Phong, Thổ, Quang, Ám). Mua lẻ ${Store.EFFECTS_TOTAL}.", 12.5f, color = t.muted), lp(top = 6))
-                box.addView(pill("🎁 Bộ Nguyên Tố · ${price(Store.PACK)}", filled = false) { st?.buy(this, Store.PACK) ?: toast("Đang kết nối Google Play…") },
+                box.addView(text(trf("🎁 Bộ Nguyên Tố: cả 8 nhân vật hiệu ứng (Hắc Tinh, Lôi, Thuỷ, Hoả, Phong, Thổ, Quang, Ám). Mua lẻ {0}.", Store.EFFECTS_TOTAL), 12.5f, color = t.muted), lp(top = 6))
+                box.addView(pill(trf("🎁 Bộ Nguyên Tố · {0}", price(Store.PACK)), filled = false) { st?.buy(this, Store.PACK) ?: toast(tr("Đang kết nối Google Play…")) },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(6) })
             }
             val sp = Store.studioProduct(this)
-            box.addView(text(if (sp == Store.ALL_IN) "👑 Trọn gói: Bộ Nguyên Tố + Xưởng tự tạo nhân vật (ảnh riêng, trang phục, câu thoại) + mọi nhân vật hiệu ứng ra sau này."
-                             else "🎨 Bạn đã có đủ nhân vật hiệu ứng: thêm Xưởng tự tạo nhân vật (ảnh riêng, trang phục, câu thoại).", 12.5f, color = t.muted), lp(top = 10))
-            box.addView(pill(if (sp == Store.ALL_IN) "👑 Trọn gói · ${price(sp)}" else "🎨 Thêm Xưởng · ${price(sp)}", filled = true) { st?.buy(this, sp) ?: toast("Đang kết nối Google Play…") },
+            box.addView(text(if (sp == Store.ALL_IN) tr("👑 Trọn gói: Bộ Nguyên Tố + Xưởng tự tạo nhân vật (ảnh riêng, trang phục, câu thoại) + mọi nhân vật hiệu ứng ra sau này.")
+                             else tr("🎨 Bạn đã có đủ nhân vật hiệu ứng: thêm Xưởng tự tạo nhân vật (ảnh riêng, trang phục, câu thoại)."), 12.5f, color = t.muted), lp(top = 10))
+            box.addView(pill(if (sp == Store.ALL_IN) trf("👑 Trọn gói · {0}", price(sp)) else trf("🎨 Thêm Xưởng · {0}", price(sp)), filled = true) { st?.buy(this, sp) ?: toast(tr("Đang kết nối Google Play…")) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(6) })
             charCard.addView(box, lp(top = 14))
         }
 
         val soundRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        soundRow.addView(text("🔊  Âm thanh hiệu ứng", 14f, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        soundRow.addView(text(tr("🔊  Âm thanh hiệu ứng"), 14f, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         soundRow.addView(Switch(this).apply { isChecked = prefs.sound; setOnCheckedChangeListener { _, v -> prefs.sound = v } })
         charCard.addView(soundRow, lp(top = 10))
 
         val foot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         foot.addView(text(when (st?.state) {
-            Store.State.READY -> "Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Nhân vật hiệu ứng mua một lần, dùng mãi."
-            Store.State.UNAVAILABLE -> "Mua nhân vật cần cài Măm từ Google Play."
-            else -> "Đang kết nối Google Play…"
+            Store.State.READY -> tr("Măm, Bà Tư, Ông Ba, Bé Mũm miễn phí. Nhân vật hiệu ứng mua một lần, dùng mãi.")
+            Store.State.UNAVAILABLE -> tr("Mua nhân vật cần cài Măm từ Google Play.")
+            else -> tr("Đang kết nối Google Play…")
         }, 12f, color = t.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        foot.addView(text("Khôi phục", 12.5f, bold = true, color = t.coral).apply {
+        foot.addView(text(tr("Khôi phục"), 12.5f, bold = true, color = t.coral).apply {
             setPadding(dp(8), dp(6), 0, dp(6))
             setOnClickListener { st?.refresh(userAsked = true) }
         })
@@ -715,7 +726,7 @@ class MainActivity : Activity() {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val preview = MamView(this).apply {
             facingLeft = false; badge = cur.badge; mood = cur.mood
-            contentDescription = "Xem thử tính cách"
+            contentDescription = tr("Xem thử tính cách")
             setOnClickListener {
                 mood = MamView.Mood.CHOMP
                 postDelayed({ mood = cur.mood }, 1400)
@@ -741,7 +752,7 @@ class MainActivity : Activity() {
                     addView(text(p.emoji, 20f), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(8) })
                     addView(text(p.name, 13.5f, bold = true, color = if (on) Color.WHITE else t.ink).apply { maxLines = 2 })
                     setOnClickListener {
-                        if (!on) { prefs.persona = p.id; buildPersona(); toast("${p.emoji} Măm đã sang chế độ ${p.name}") }
+                        if (!on) { prefs.persona = p.id; buildPersona(); toast(trf("{0} Măm đã sang chế độ {1}", p.emoji, p.name)) }
                     }
                 }
                 MamTheme.squishy(c)
@@ -758,18 +769,18 @@ class MainActivity : Activity() {
     private fun buildExact() {
         exactCard.removeAllViews()
         val on = Prefs.isServiceOn(this)
-        exactCard.addView(text(if (on) "Đang bật ✓" else "Không bắt buộc", 15f, bold = true, color = if (on) t.good else t.ink))
+        exactCard.addView(text(if (on) tr("Đang bật ✓") else tr("Không bắt buộc"), 15f, bold = true, color = if (on) t.good else t.ink))
         exactCard.addView(text(
-            "Bình thường Măm nhìn màn hình như một tấm ảnh (Android hỏi \"chia sẻ màn hình\" một lần mỗi phiên) và gửi ảnh vùng đó cho AI. " +
-                "Bật Trợ năng thì Măm đọc đúng từng chữ, khoanh món chính xác hơn và chụp không cần hỏi.",
+            tr("Bình thường Măm nhìn màn hình như một tấm ảnh (Android hỏi \"chia sẻ màn hình\" một lần mỗi phiên) và gửi ảnh vùng đó cho AI. ") +
+                tr("Bật Trợ năng thì Măm đọc đúng từng chữ, khoanh món chính xác hơn và chụp không cần hỏi."),
             13.5f, color = t.muted), lp(top = 4))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row.addView(pill(if (on) "Tắt trong Trợ năng" else "Bật Trợ năng", filled = false) {
+        row.addView(pill(if (on) tr("Tắt trong Trợ năng") else tr("Bật Trợ năng"), filled = false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)))
         exactCard.addView(row, lp(top = 12))
         if (!on && Build.VERSION.SDK_INT >= 33) {
-            exactCard.addView(text("Nút bật bị mờ / báo \"Cài đặt bị hạn chế\"? Mở thông tin app → menu ⋮ → \"Cho phép cài đặt bị hạn chế\".", 12.5f, color = t.muted), lp(top = 8))
+            exactCard.addView(text(tr("Nút bật bị mờ / báo \"Cài đặt bị hạn chế\"? Mở thông tin app → menu ⋮ → \"Cho phép cài đặt bị hạn chế\"."), 12.5f, color = t.muted), lp(top = 8))
         }
     }
 
@@ -777,11 +788,11 @@ class MainActivity : Activity() {
 
     private fun buildAsks() {
         asksCard.removeAllViews()
-        asksCard.addView(text("Những câu bạn hay hỏi, luôn hiện đầu bảng (có ⭐) mỗi lần Măm ăn.", 13.5f, color = t.muted))
+        asksCard.addView(text(tr("Những câu bạn hay hỏi, luôn hiện đầu bảng (có ⭐) mỗi lần Măm ăn."), 13.5f, color = t.muted))
 
         val mine = MyAsks.load(this)
         if (mine.isEmpty()) {
-            asksCard.addView(text("Chưa có câu nào. Thêm nhanh:", 13.5f, bold = true), lp(top = 12))
+            asksCard.addView(text(tr("Chưa có câu nào. Thêm nhanh:"), 13.5f, bold = true), lp(top = 12))
         }
         mine.forEachIndexed { i, a ->
             val (bgc, deep) = t.pastels[i % t.pastels.size]
@@ -796,7 +807,7 @@ class MainActivity : Activity() {
             if (a.prompt != a.label) texts.addView(text(a.prompt, 12.5f, color = t.muted).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(top = 2))
             row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(text("✕", 16f, bold = true, color = t.muted).apply {
-                gravity = Gravity.CENTER; contentDescription = "Xoá"
+                gravity = Gravity.CENTER; contentDescription = tr("Xoá")
                 background = t.pressable(0, 18)
                 setOnClickListener { MyAsks.remove(this@MainActivity, a.label); buildAsks() }
             }, LinearLayout.LayoutParams(dp(36), dp(36)))
@@ -806,7 +817,7 @@ class MainActivity : Activity() {
         // Gợi ý thêm nhanh (những câu chưa có)
         val samples = MyAsks.SAMPLES.filter { s -> mine.none { it.label == s.label } }
         if (samples.isNotEmpty()) {
-            if (mine.isNotEmpty()) asksCard.addView(text("Thêm nhanh:", 13f, bold = true, color = t.muted), lp(top = 14))
+            if (mine.isNotEmpty()) asksCard.addView(text(tr("Thêm nhanh:"), 13f, bold = true, color = t.muted), lp(top = 14))
             val flow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, dp(18), 0) }
             samples.forEach { s ->
                 flow.addView(text("＋ ${s.label}", 13.5f, bold = true, color = t.coral).apply {
@@ -820,15 +831,15 @@ class MainActivity : Activity() {
             asksCard.addView(android.widget.HorizontalScrollView(this).apply { addView(flow); isHorizontalScrollBarEnabled = false }, lp(top = 8))
         }
 
-        asksCard.addView(pill("＋  Tự đặt câu hỏi", filled = true) { editAsk(null) },
+        asksCard.addView(pill(tr("＋  Tự đặt câu hỏi"), filled = true) { editAsk(null) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { topMargin = dp(14) })
 
         // Bối cảnh chung
         asksCard.addView(View(this).apply { setBackgroundColor(t.line) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(18) })
-        asksCard.addView(text("🧑  Bối cảnh về bạn (tuỳ chọn)", 14.5f, bold = true), lp(top = 14))
-        asksCard.addView(text("Gửi kèm mọi câu hỏi để AI trả lời sát hơn. Vd: \"Tôi là sinh viên năm 2, trả lời ngắn gọn, dễ hiểu\"", 12.5f, color = t.muted), lp(top = 2))
+        asksCard.addView(text(tr("🧑  Bối cảnh về bạn (tuỳ chọn)"), 14.5f, bold = true), lp(top = 14))
+        asksCard.addView(text(tr("Gửi kèm mọi câu hỏi để AI trả lời sát hơn. Vd: \"Tôi là sinh viên năm 2, trả lời ngắn gọn, dễ hiểu\""), 12.5f, color = t.muted), lp(top = 2))
         val about = EditText(this).apply {
-            hint = "Tôi là…"; setHintTextColor(t.muted); setTextColor(t.ink); textSize = 14.5f
+            hint = tr("Tôi là…"); setHintTextColor(t.muted); setTextColor(t.ink); textSize = 14.5f
             setText(prefs.aboutMe); maxLines = 4
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             background = t.round(t.field, 14); setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -850,23 +861,23 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or (if (lines > 1) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0)
             background = t.round(t.field, 14); setPadding(dp(14), dp(12), dp(14), dp(12))
         }
-        box.addView(text("Chữ trên nút", 13f, bold = true, color = t.muted))
-        val label = field("Vd: Điều này có thật không?", old?.label ?: "", 2)
+        box.addView(text(tr("Chữ trên nút"), 13f, bold = true, color = t.muted))
+        val label = field(tr("Vd: Điều này có thật không?"), old?.label ?: "", 2)
         box.addView(label, lp(top = 4))
-        box.addView(text("Ngữ cảnh / yêu cầu chi tiết gửi cho AI (tuỳ chọn)", 13f, bold = true, color = t.muted), lp(top = 12))
-        val prompt = field("Vd: Xác minh giùm tôi: ý nào đúng, sai, dẫn nguồn. Trả lời ngắn gọn.", old?.prompt?.takeIf { it != old.label } ?: "", 5)
+        box.addView(text(tr("Ngữ cảnh / yêu cầu chi tiết gửi cho AI (tuỳ chọn)"), 13f, bold = true, color = t.muted), lp(top = 12))
+        val prompt = field(tr("Vd: Xác minh giùm tôi: ý nào đúng, sai, dẫn nguồn. Trả lời ngắn gọn."), old?.prompt?.takeIf { it != old.label } ?: "", 5)
         box.addView(prompt, lp(top = 4))
         t.fontify(box)
         val dlg = android.app.AlertDialog.Builder(this)
-            .setTitle(if (old == null) "⭐ Câu hỏi mới" else "⭐ Sửa câu hỏi")
+            .setTitle(if (old == null) tr("⭐ Câu hỏi mới") else tr("⭐ Sửa câu hỏi"))
             .setView(box)
-            .setPositiveButton("Lưu", null)
-            .setNegativeButton("Huỷ", null)
+            .setPositiveButton(tr("Lưu"), null)
+            .setNegativeButton(tr("Huỷ"), null)
             .create()
         dlg.setOnShowListener {
             dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val l = label.text.toString().trim()
-                if (l.isEmpty()) { label.error = "Nhập chữ cho nút nhé"; return@setOnClickListener }
+                if (l.isEmpty()) { label.error = tr("Nhập chữ cho nút nhé"); return@setOnClickListener }
                 if (old != null && old.label != l) MyAsks.remove(this, old.label)
                 if (old != null && old.label == l) {
                     MyAsks.save(this, MyAsks.load(this).map { if (it.label == l) Ask(l, prompt.text.toString().trim().ifEmpty { l }, mine = true) else it })
@@ -884,7 +895,7 @@ class MainActivity : Activity() {
         val api = prefs.useApi
         val apps = AiApps.installed(this)
 
-        val free = modeCard(!api, "Miễn phí", "Mở app ChatGPT / Gemini / Claude, gửi kèm nội dung. Bạn chỉ cần bấm Gửi.") {
+        val free = modeCard(!api, tr("Miễn phí"), tr("Mở app ChatGPT / Gemini / Claude, gửi kèm nội dung. Bạn chỉ cần bấm Gửi.")) {
             prefs.useApi = false; buildModes(); buildSteps()
         }
         if (apps.isNotEmpty()) {
@@ -897,7 +908,7 @@ class MainActivity : Activity() {
         }
         modeCards.addView(free)
 
-        val apiCard = modeCard(api, "Claude API", "Trả lời ngay trên màn hình, không rời app đang xem. Cần API key đã nạp credit.") {
+        val apiCard = modeCard(api, "Claude API", tr("Trả lời ngay trên màn hình, không rời app đang xem. Cần API key đã nạp credit.")) {
             prefs.useApi = true; buildModes(); buildSteps()
         }
         if (api) addApiSettings(apiCard)
@@ -934,24 +945,24 @@ class MainActivity : Activity() {
             background = t.round(t.field, 14); setPadding(dp(14), dp(12), dp(14), dp(12))
         }
         box.addView(keyInput, lp(top = 14))
-        box.addView(text("Tạo key tại platform.claude.com → API Keys. Key chỉ lưu trên điện thoại này.", 12.5f, color = t.muted), lp(top = 4))
+        box.addView(text(tr("Tạo key tại platform.claude.com → API Keys. Key chỉ lưu trên điện thoại này."), 12.5f, color = t.muted), lp(top = 4))
         val keyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        keyRow.addView(pill("Lưu key", filled = true) {
-            prefs.apiKey = keyInput.text.toString(); toast("Đã lưu"); buildSteps()
+        keyRow.addView(pill(tr("Lưu key"), filled = true) {
+            prefs.apiKey = keyInput.text.toString(); toast(tr("Đã lưu")); buildSteps()
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)))
-        keyRow.addView(pill("Kiểm tra key", filled = false) {
+        keyRow.addView(pill(tr("Kiểm tra key"), filled = false) {
             prefs.apiKey = keyInput.text.toString()
-            if (prefs.apiKey.isBlank()) { toast("Bạn chưa nhập key"); return@pill }
-            toast("Đang kiểm tra…")
+            if (prefs.apiKey.isBlank()) { toast(tr("Bạn chưa nhập key")); return@pill }
+            toast(tr("Đang kiểm tra…"))
             val key = prefs.apiKey
             Executors.newSingleThreadExecutor().execute {
                 val r = runCatching { ClaudeClient(key).ping() }
-                runOnUiThread { r.onSuccess { toast("Key dùng được ✓  Claude nói: $it") }.onFailure { toast(friendlyError(it)) } }
+                runOnUiThread { r.onSuccess { toast(trf("Key dùng được ✓  Claude nói: {0}", it)) }.onFailure { toast(friendlyError(it)) } }
             }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)).apply { leftMargin = dp(8) })
         box.addView(keyRow, lp(top = 10))
 
-        box.addView(text("Model trả lời", 14f, bold = true), lp(top = 16))
+        box.addView(text(tr("Model trả lời"), 14f, bold = true), lp(top = 16))
         ClaudeClient.ANSWER_MODELS.forEach { (id, label) ->
             val on = id == prefs.answerModel
             box.addView(TextView(this).apply {
@@ -989,19 +1000,19 @@ class MainActivity : Activity() {
     }
 
     private fun addTile() {
-        val howTo = "Vuốt thanh thông báo xuống hết cỡ → bấm biểu tượng ✏️ (Sửa) → kéo ô \"Măm\" lên vùng ô đang dùng."
+        val howTo = tr("Vuốt thanh thông báo xuống hết cỡ → bấm biểu tượng ✏️ (Sửa) → kéo ô \"Măm\" lên vùng ô đang dùng.")
         if (Build.VERSION.SDK_INT >= 33) {
             val sbm = getSystemService(android.app.StatusBarManager::class.java)
             runCatching {
                 sbm.requestAddTileService(
-                    ComponentName(this, MamTile::class.java), "Măm",
+                    ComponentName(this, MamTile::class.java), tr("Măm"),
                     android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile),
                     mainExecutor
                 ) { result ->
                     when (result) {
                         android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
                         android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
-                            toast("Đã có ô Măm trong thanh thông báo ✓")
+                            toast(tr("Đã có ô Măm trong thanh thông báo ✓"))
                         else -> toast(howTo)
                     }
                 }
@@ -1012,6 +1023,21 @@ class MainActivity : Activity() {
     }
 
     // ------------------------------------------------------------ tiện ích
+
+    private fun buildLanguage(box: LinearLayout) {
+        box.addView(text(tr("Chọn ngôn ngữ cho app. App sẽ khởi động lại."), 14f, color = t.muted))
+        val cur = L.setting(this)
+        for ((v, label) in listOf(L.AUTO to tr("📱 Tự động theo máy"), L.VI to "🇻🇳 Tiếng Việt", L.EN to "🇬🇧 English")) {
+            box.addView(pill(if (v == cur) "✓ $label" else label, v == cur) {
+                if (v == L.setting(this)) return@pill
+                L.save(this, v)
+                val i = packageManager.getLaunchIntentForPackage(packageName)!!
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                startActivity(i)
+                Runtime.getRuntime().exit(0)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(10) })
+        }
+    }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
 

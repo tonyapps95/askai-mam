@@ -174,21 +174,21 @@ object Store {
                     purchases.forEach { p -> if (p.purchaseState == Purchase.PurchaseState.PURCHASED) { now += p.products; acknowledge(p) } }
                     saveOwned(ctx, now)
                     listener.onStoreChanged()
-                    if (userAsked) listener.onStoreMessage(if (now.isEmpty()) "Chưa có giao dịch nào để khôi phục" else "Đã khôi phục ${now.size} gói ✓")
-                    else if (now != before && (before - now).isNotEmpty()) listener.onStoreMessage("Một số nhân vật đã được hoàn tiền nên bị khoá lại")
+                    if (userAsked) listener.onStoreMessage(if (now.isEmpty()) tr("Chưa có giao dịch nào để khôi phục") else trf("Đã khôi phục {0} gói ✓", now.size))
+                    else if (now != before && (before - now).isNotEmpty()) listener.onStoreMessage(tr("Một số nhân vật đã được hoàn tiền nên bị khoá lại"))
                 }
             }
         }
 
         fun buy(activity: Activity, product: String) {
             if (state != State.READY) return listener.onStoreMessage(unavailableMsg)
-            val d = details[product] ?: return listener.onStoreMessage("Google Play chưa có gói này. Thử lại sau nha 🙏")
+            val d = details[product] ?: return listener.onStoreMessage(tr("Google Play chưa có gói này. Thử lại sau nha 🙏"))
             val params = BillingFlowParams.newBuilder()
                 .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).build()))
                 .build()
             val r = client.launchBillingFlow(activity, params)
             if (r.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) refresh()
-            else if (r.responseCode != BillingClient.BillingResponseCode.OK) listener.onStoreMessage("Không mở được thanh toán (${r.debugMessage.ifBlank { r.responseCode.toString() }})")
+            else if (r.responseCode != BillingClient.BillingResponseCode.OK) listener.onStoreMessage(trf("Không mở được thanh toán ({0})", r.debugMessage.ifBlank { r.responseCode.toString() }))
         }
 
         override fun onPurchasesUpdated(r: BillingResult, purchases: MutableList<Purchase>?) {
@@ -197,7 +197,7 @@ object Store {
                     BillingClient.BillingResponseCode.OK -> purchases?.forEach { handle(it) }
                     BillingClient.BillingResponseCode.USER_CANCELED -> {}
                     BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refresh()
-                    else -> listener.onStoreMessage("Thanh toán chưa thành công 😕 (${r.debugMessage.ifBlank { r.responseCode.toString() }})")
+                    else -> listener.onStoreMessage(trf("Thanh toán chưa thành công 😕 ({0})", r.debugMessage.ifBlank { r.responseCode.toString() }))
                 }
             }
         }
@@ -209,14 +209,14 @@ object Store {
                     acknowledge(p)
                     listener.onStoreChanged()
                     listener.onStoreMessage(when {
-                        ALL_IN in p.products -> "🎉 Đã mở Trọn gói: mọi nhân vật hiệu ứng + Xưởng!"
-                        PACK in p.products -> "🎉 Đã mở cả Bộ Nguyên Tố: 8 nhân vật hiệu ứng!"
-                        STUDIO in p.products -> "🎉 Đã mở khoá Xưởng nhân vật!"
-                        else -> "🎉 Mua thành công! Nhân vật đã mở khoá"
+                        ALL_IN in p.products -> tr("🎉 Đã mở Trọn gói: mọi nhân vật hiệu ứng + Xưởng!")
+                        PACK in p.products -> tr("🎉 Đã mở cả Bộ Nguyên Tố: 8 nhân vật hiệu ứng!")
+                        STUDIO in p.products -> tr("🎉 Đã mở khoá Xưởng nhân vật!")
+                        else -> tr("🎉 Mua thành công! Nhân vật đã mở khoá")
                     })
                 }
                 Purchase.PurchaseState.PENDING ->
-                    listener.onStoreMessage("Đang chờ thanh toán ⏳ Thanh toán xong nhân vật sẽ tự mở khoá")
+                    listener.onStoreMessage(tr("Đang chờ thanh toán ⏳ Thanh toán xong nhân vật sẽ tự mở khoá"))
                 else -> {}
             }
         }
@@ -227,6 +227,6 @@ object Store {
             client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) {}
         }
 
-        private val unavailableMsg = "Mua nhân vật cần cài Măm từ Google Play và đăng nhập tài khoản Google 🙏"
+        private val unavailableMsg = tr("Mua nhân vật cần cài Măm từ Google Play và đăng nhập tài khoản Google 🙏")
     }
 }

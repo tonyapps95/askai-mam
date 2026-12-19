@@ -14,46 +14,46 @@ object Studio {
     @Volatile private var cache: Hero? = null
 
     val DEFAULT = Hero(
-        Hero.CUSTOM, "🎨", "Nhân vật của tôi", "Tự thiết kế",
-        "Nhân vật do bạn tự tạo: chọn ảnh, cách gom, mũ, mặt và câu thoại.",
-        Hero.Style.HUG, listOf("Của tui hết!", "Măm măm!", "Gom sạch!"),
+        Hero.CUSTOM, "🎨", tr("Nhân vật của tôi"), tr("Tự thiết kế"),
+        tr("Nhân vật do bạn tự tạo: chọn ảnh, cách gom, mũ, mặt và câu thoại."),
+        Hero.Style.HUG, listOf(tr("Của tui hết!"), tr("Măm măm!"), tr("Gom sạch!")),
         Hero.Look(tool = Hero.Style.HUG, hat = "crown", body = "mint", eyes = "star"),
     )
 
     val STYLES = listOf(
-        Hero.Style.CHOMP to "😋 Đớp",
-        Hero.Style.SWAT to "🏸 Vợt",
-        Hero.Style.NET to "🎣 Lưới",
-        Hero.Style.HUG to "🤗 Ôm",
-        Hero.Style.GRAVITY to "🌀 Hố đen",
-        Hero.Style.ZAP to "⚡ Sét",
-        Hero.Style.WATER to "🌊 Nước",
-        Hero.Style.FIRE to "🔥 Lửa",
-        Hero.Style.WIND to "🌪️ Gió",
-        Hero.Style.EARTH to "🪨 Đá",
-        Hero.Style.LIGHT to "☀️ Ánh sáng",
-        Hero.Style.DARK to "🌑 Bóng tối",
+        Hero.Style.CHOMP to tr("😋 Đớp"),
+        Hero.Style.SWAT to tr("🏸 Vợt"),
+        Hero.Style.NET to tr("🎣 Lưới"),
+        Hero.Style.HUG to tr("🤗 Ôm"),
+        Hero.Style.GRAVITY to tr("🌀 Hố đen"),
+        Hero.Style.ZAP to tr("⚡ Sét"),
+        Hero.Style.WATER to tr("🌊 Nước"),
+        Hero.Style.FIRE to tr("🔥 Lửa"),
+        Hero.Style.WIND to tr("🌪️ Gió"),
+        Hero.Style.EARTH to tr("🪨 Đá"),
+        Hero.Style.LIGHT to tr("☀️ Ánh sáng"),
+        Hero.Style.DARK to tr("🌑 Bóng tối"),
     )
-    val HATS = listOf("" to "Không", "crown" to "👑 Vương miện", "nonla" to "🎋 Nón lá", "wizard" to "🧙 Mũ phù thuỷ",
-        "bun" to "👵 Tóc búi", "pigtails" to "🎀 Bím tóc", "cloud" to "⛈️ Mây giông", "droplet" to "💧 Giọt nước", "flame" to "🔥 Tóc lửa", "leaf" to "🍃 Mầm lá",
-        "rocks" to "🪨 Đá chồng", "halo" to "😇 Hào quang", "moon" to "🌙 Trăng khuyết")
-    val FACES = listOf("" to "Không", "glasses" to "👓 Kính tròn", "sunglasses" to "🕶️ Kính râm", "beard" to "🧔 Râu bạc", "glow" to "✨ Mắt phát sáng")
-    val EYES = listOf("" to "● Tròn xoe", "smile" to "^^ Cười tít", "star" to "⭐ Long lanh", "heart" to "💗 Mắt tim")
+    val HATS = listOf("" to tr("Không"), "crown" to tr("👑 Vương miện"), "nonla" to tr("🎋 Nón lá"), "wizard" to tr("🧙 Mũ phù thuỷ"),
+        "bun" to tr("👵 Tóc búi"), "pigtails" to tr("🎀 Bím tóc"), "cloud" to tr("⛈️ Mây giông"), "droplet" to tr("💧 Giọt nước"), "flame" to tr("🔥 Tóc lửa"), "leaf" to tr("🍃 Mầm lá"),
+        "rocks" to tr("🪨 Đá chồng"), "halo" to tr("😇 Hào quang"), "moon" to tr("🌙 Trăng khuyết"))
+    val FACES = listOf("" to tr("Không"), "glasses" to tr("👓 Kính tròn"), "sunglasses" to tr("🕶️ Kính râm"), "beard" to tr("🧔 Râu bạc"), "glow" to tr("✨ Mắt phát sáng"))
+    val EYES = listOf("" to tr("● Tròn xoe"), "smile" to tr("^^ Cười tít"), "star" to "⭐ Long lanh", "heart" to tr("💗 Mắt tim"))
     val EMOJIS = listOf("🎨", "🐱", "🐶", "👩", "👨", "👧", "👦", "👵", "👴", "🦸", "🐼", "🐰", "🤖", "👻", "🐉")
 
     fun skillOf(style: Hero.Style) = when (style) {
-        Hero.Style.CHOMP -> "Đớp từng món"
-        Hero.Style.SWAT -> "Vợt nhanh từng món"
-        Hero.Style.NET -> "Vẽ vòng quây lưới"
-        Hero.Style.HUG -> "Ôm trọn cả bài"
-        Hero.Style.GRAVITY -> "Hố đen hút cả màn hình"
-        Hero.Style.ZAP -> "Sét giật dây chuyền"
-        Hero.Style.WATER -> "Lốc xoáy nước cuốn trôi"
-        Hero.Style.FIRE -> "Thiêu thành tro"
-        Hero.Style.WIND -> "Gió lốc cuốn lên"
-        Hero.Style.EARTH -> "Hoá đá vỡ vụn"
-        Hero.Style.LIGHT -> "Tan thành ánh sáng"
-        Hero.Style.DARK -> "Bóng tối nuốt chửng"
+        Hero.Style.CHOMP -> tr("Đớp từng món")
+        Hero.Style.SWAT -> tr("Vợt nhanh từng món")
+        Hero.Style.NET -> tr("Vẽ vòng quây lưới")
+        Hero.Style.HUG -> tr("Ôm trọn cả bài")
+        Hero.Style.GRAVITY -> tr("Hố đen hút cả màn hình")
+        Hero.Style.ZAP -> tr("Sét giật dây chuyền")
+        Hero.Style.WATER -> tr("Lốc xoáy nước cuốn trôi")
+        Hero.Style.FIRE -> tr("Thiêu thành tro")
+        Hero.Style.WIND -> tr("Gió lốc cuốn lên")
+        Hero.Style.EARTH -> tr("Hoá đá vỡ vụn")
+        Hero.Style.LIGHT -> tr("Tan thành ánh sáng")
+        Hero.Style.DARK -> tr("Bóng tối nuốt chửng")
     }
 
     /** Thiết kế đã lưu (hoặc mẫu gợi ý nếu chưa thiết kế lần nào). */
@@ -76,8 +76,8 @@ object Studio {
     /** Ghép nhân vật từ các lựa chọn trong Xưởng. */
     fun build(name: String, emoji: String, style: Hero.Style, look: Hero.Look, shout: List<String>) = Hero(
         Hero.CUSTOM, emoji, name.trim().ifBlank { DEFAULT.name }.take(24), skillOf(style),
-        "Nhân vật do bạn tự tạo · ${skillOf(style).lowercase()}.",
-        style, shout.map { it.trim().take(30) }.filter { it.isNotEmpty() }.ifEmpty { listOf("Măm măm!") },
+        trf("Nhân vật do bạn tự tạo · {0}.", skillOf(style).lowercase()),
+        style, shout.map { it.trim().take(30) }.filter { it.isNotEmpty() }.ifEmpty { listOf(tr("Măm măm!")) },
         look,
     )
 

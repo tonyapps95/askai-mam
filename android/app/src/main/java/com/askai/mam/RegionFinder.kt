@@ -203,7 +203,7 @@ class RegionFinder(frame: Bitmap, private val density: Float, exclude: List<Rect
         val b = cluster(fg, cx, cy, cells(6f), cells(16f)) ?: return null
         val a = b.width() * b.height()
         if (a > 0.85f * n || b.width() < cells(40f) || b.height() < cells(24f)) return null
-        return target(b.left, b.top, b.right, b.bottom, "Ôm cả cụm")
+        return target(b.left, b.top, b.right, b.bottom, tr("Ôm cả cụm"))
     }
 
     fun find(x: Int, y: Int, wide: Boolean = false): Target? {
@@ -254,11 +254,11 @@ class RegionFinder(frame: Bitmap, private val density: Float, exclude: List<Rect
         for ((rx, ry) in listOf(3.5f to 3.5f, 1.5f to 1.5f)) {
             var b = cluster(fg, cx, cy, cells(rx), cells(ry)) ?: return null
             val texty = fill(fg, b) < 0.43f
-            var label: String? = if (texty) "Chữ" else null
+            var label: String? = if (texty) tr("Chữ") else null
             if (rx > 2f && texty && b.width() >= 0.6f * gw) {
                 cluster(fg, cx, cy, cells(6f), cells(16f))?.let { post ->
                     if (post.width() * post.height() <= maxArea) {
-                        if (post.height() > b.height()) label = "Cả bài"
+                        if (post.height() > b.height()) label = tr("Cả bài")
                         b = post
                     }
                 }
@@ -268,7 +268,7 @@ class RegionFinder(frame: Bitmap, private val density: Float, exclude: List<Rect
         }
         // Không tách được: lấy một vùng vuông quanh điểm.
         val half = (150 * density).toInt()
-        return Target(Rect(x - half, y - half, x + half, y + half).apply { intersect(0, 0, fw, fh) }, null, true, "Vùng này")
+        return Target(Rect(x - half, y - half, x + half, y + half).apply { intersect(0, 0, fw, fh) }, null, true, tr("Vùng này"))
     }
 
     /** Khung bao các ô chữ thuộc cùng cụm (sau khi nở rx×ry ô) với điểm (cx, cy). */
@@ -303,6 +303,6 @@ class RegionFinder(frame: Bitmap, private val density: Float, exclude: List<Rect
         val pad = (2 * density).toInt()
         val r = Rect(x0 * s - pad, y0 * s - pad, x1 * s + pad, y1 * s + pad).apply { intersect(0, 0, fw, fh) }
         // Nhiều màu → hình; ít màu → chữ.
-        return Target(r, null, true, label ?: if (colorBins(x0, y0, x1, y1) > 48) "Hình" else "Chữ")
+        return Target(r, null, true, label ?: if (colorBins(x0, y0, x1, y1) > 48) tr("Hình") else tr("Chữ"))
     }
 }

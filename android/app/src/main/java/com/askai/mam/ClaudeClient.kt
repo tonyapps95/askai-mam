@@ -54,21 +54,21 @@ class ClaudeClient(apiKey: String) {
         const val SUGGEST_MODEL = "claude-haiku-5-5"
 
         val ANSWER_MODELS = linkedMapOf(
-            "claude-opus-5-5" to "Claude Opus 5.5 (thông minh nhất)",
-            "claude-sonnet-5-5" to "Claude Sonnet 5.5 (cân bằng)",
-            "claude-haiku-5-5" to "Claude Haiku 5.5 (nhanh, rẻ)",
+            "claude-opus-5-5" to tr("Claude Opus 5.5 (thông minh nhất)"),
+            "claude-sonnet-5-5" to tr("Claude Sonnet 5.5 (cân bằng)"),
+            "claude-haiku-5-5" to tr("Claude Haiku 5.5 (nhanh, rẻ)"),
         )
 
-        private const val SUGGEST_SYSTEM = """Bạn là "Măm", trợ lý trong một app điện thoại. Người dùng vừa cho Măm "ăn" một hoặc nhiều nội dung (ảnh chụp từ màn hình hoặc đoạn chữ) lấy từ app chat như Zalo/Messenger.
+        private val SUGGEST_SYSTEM = tr("""Bạn là "Măm", trợ lý trong một app điện thoại. Người dùng vừa cho Măm "ăn" một hoặc nhiều nội dung (ảnh chụp từ màn hình hoặc đoạn chữ) lấy từ app chat như Zalo/Messenger.
 Nhiệm vụ: đoán xem người dùng có thể muốn hỏi gì về nội dung đó, rồi gợi ý câu hỏi.
 Chỉ trả về MỘT đối tượng JSON, không kèm chữ nào khác, theo mẫu:
 {"loai": "<loại nội dung, 1-3 từ, vd: món ăn, hóa đơn, tin nhắn, ảnh lỗi, sản phẩm, giấy tờ>", "mo_ta": "<mô tả nội dung trong 1 câu ngắn>", "cau_hoi": ["<câu 1>", "<câu 2>", "<câu 3>", "<câu 4>"]}
-Quy tắc cho cau_hoi: 3 đến 4 câu, tiếng Việt, mỗi câu dưới 12 từ, viết như chính người dùng đang hỏi, sắp xếp từ hữu ích nhất. Câu đầu nên là câu hỏi cơ bản (đây là gì / nói gì), có ít nhất một câu đào sâu hơn. Nếu là tin nhắn tiếng nước ngoài, có câu "Dịch sang tiếng Việt". Nếu là tin nhắn người khác gửi, có thể gợi ý "Soạn giúp tôi câu trả lời"."""
+Quy tắc cho cau_hoi: 3 đến 4 câu, tiếng Việt, mỗi câu dưới 12 từ, viết như chính người dùng đang hỏi, sắp xếp từ hữu ích nhất. Câu đầu nên là câu hỏi cơ bản (đây là gì / nói gì), có ít nhất một câu đào sâu hơn. Nếu là tin nhắn tiếng nước ngoài, có câu "Dịch sang tiếng Việt". Nếu là tin nhắn người khác gửi, có thể gợi ý "Soạn giúp tôi câu trả lời".""")
 
-        private const val ANSWER_SYSTEM = """Bạn là "Măm", trợ lý AI hiện trong một khung nhỏ trên điện thoại. Người dùng đã gửi nội dung (ảnh chụp màn hình hoặc chữ, thường lấy từ app chat như Zalo) kèm câu hỏi.
+        private val ANSWER_SYSTEM = tr("""Bạn là "Măm", trợ lý AI hiện trong một khung nhỏ trên điện thoại. Người dùng đã gửi nội dung (ảnh chụp màn hình hoặc chữ, thường lấy từ app chat như Zalo) kèm câu hỏi.
 Trả lời bằng tiếng Việt (trừ khi được yêu cầu khác), đi thẳng vào ý chính ngay câu đầu, ngắn gọn vừa đủ đọc trên điện thoại.
 Định dạng: văn bản thường. Không dùng markdown (không **, không #, không bảng). Nếu cần liệt kê thì dùng dấu "• " đầu dòng.
-Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ mức độ chắc chắn. Nếu được nhờ soạn câu trả lời tin nhắn, chỉ đưa ra nội dung tin nhắn để người dùng copy."""
+Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ mức độ chắc chắn. Nếu được nhờ soạn câu trả lời tin nhắn, chỉ đưa ra nội dung tin nhắn để người dùng copy.""")
     }
 
     private val client: AnthropicClient = AnthropicOkHttpClient.builder()
@@ -84,7 +84,7 @@ Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ m
             .model(SUGGEST_MODEL)
             .maxTokens(256L)
             .outputConfig(BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.LOW).build())
-            .addUserMessageOfContentBlockParams(listOf(BetaContentBlockParam.ofText("Chào Măm bằng một câu thật ngắn.")))
+            .addUserMessageOfContentBlockParams(listOf(BetaContentBlockParam.ofText(tr("Chào Măm bằng một câu thật ngắn."))))
             .build()
         return client.beta().messages().create(params).content()
             .mapNotNull { b -> b.text().map { it.text() }.orElse(null) }.joinToString("").trim()
@@ -96,7 +96,7 @@ Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ m
 
     private fun blocksFor(items: List<Eaten>): List<BetaContentBlockParam> = items.map { item ->
         when (item) {
-            is Eaten.Text -> BetaContentBlockParam.ofText("Nội dung chữ:\n\"\"\"\n${item.text}\n\"\"\"")
+            is Eaten.Text -> BetaContentBlockParam.ofText(trf("Nội dung chữ:\n\"\"\"\n{0}\n\"\"\"", item.text))
             is Eaten.Image -> BetaContentBlockParam.ofImage(
                 BetaBase64ImageSource.builder()
                     .mediaType(BetaBase64ImageSource.MediaType.IMAGE_JPEG)
@@ -114,7 +114,7 @@ Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ m
             .system(SUGGEST_SYSTEM)
             .outputConfig(BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.LOW).build())
             .addUserMessageOfContentBlockParams(
-                blocksFor(items) + BetaContentBlockParam.ofText("Gợi ý câu hỏi cho nội dung trên.")
+                blocksFor(items) + BetaContentBlockParam.ofText(tr("Gợi ý câu hỏi cho nội dung trên."))
             )
             .build()
         val msg = client.beta().messages().create(params)
@@ -124,8 +124,8 @@ Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ m
 
     private fun parseSuggestions(text: String): Suggestions {
         val fallback = Suggestions(
-            "nội dung", "",
-            listOf("Đây là gì?", "Giải thích chi tiết giúp tôi", "Tôi nên làm gì với cái này?")
+            tr("nội dung"), "",
+            listOf(tr("Đây là gì?"), tr("Giải thích chi tiết giúp tôi"), tr("Tôi nên làm gì với cái này?"))
         )
         val start = text.indexOf('{'); val end = text.lastIndexOf('}')
         if (start < 0 || end <= start) return fallback
@@ -133,7 +133,7 @@ Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ m
             val o = JSONObject(text.substring(start, end + 1))
             val arr = o.optJSONArray("cau_hoi")
             val qs = (0 until (arr?.length() ?: 0)).map { arr!!.getString(it) }.filter { it.isNotBlank() }
-            Suggestions(o.optString("loai", "nội dung"), o.optString("mo_ta", ""), qs.ifEmpty { fallback.questions })
+            Suggestions(o.optString("loai", tr("nội dung")), o.optString("mo_ta", ""), qs.ifEmpty { fallback.questions })
         } catch (e: Exception) {
             fallback
         }
@@ -177,7 +177,7 @@ Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ m
         }
         val message = acc.message()
         if (message.stopReason().orElse(null) == BetaStopReason.REFUSAL) {
-            return "Măm không trả lời được câu này (Claude đã từ chối). Bạn thử hỏi cách khác nhé."
+            return tr("Măm không trả lời được câu này (Claude đã từ chối). Bạn thử hỏi cách khác nhé.")
         }
         val answer = message.content().mapNotNull { b -> b.text().map { it.text() }.orElse(null) }
             .joinToString("").trim()
@@ -190,12 +190,12 @@ Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ m
 
 /** Đổi lỗi API thành câu dễ hiểu. */
 fun friendlyError(e: Throwable): String = logged(e) { when (e) {
-    is UnauthorizedException -> "API key không đúng. Mở app AskAI Măm để nhập lại key."
-    is PermissionDeniedException -> "API key không có quyền dùng model này."
-    is RateLimitException -> "Đang gửi quá nhiều yêu cầu hoặc hết hạn mức. Thử lại sau ít phút."
-    is AnthropicServiceException -> "Claude báo lỗi (${e.statusCode()}): ${e.message}"
-    is AnthropicIoException -> "Không kết nối được tới Claude. Kiểm tra mạng nhé."
-    else -> "Lỗi: ${e.message ?: e.javaClass.simpleName}"
+    is UnauthorizedException -> tr("API key không đúng. Mở app AskAI Măm để nhập lại key.")
+    is PermissionDeniedException -> tr("API key không có quyền dùng model này.")
+    is RateLimitException -> tr("Đang gửi quá nhiều yêu cầu hoặc hết hạn mức. Thử lại sau ít phút.")
+    is AnthropicServiceException -> trf("Claude báo lỗi ({0}): {1}", e.statusCode(), e.message)
+    is AnthropicIoException -> tr("Không kết nối được tới Claude. Kiểm tra mạng nhé.")
+    else -> trf("Lỗi: {0}", e.message ?: e.javaClass.simpleName)
 } }
 
 private inline fun logged(e: Throwable, msg: () -> String): String {

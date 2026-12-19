@@ -40,170 +40,170 @@ data class Persona(
         const val DETECTIVE = "detective"
         const val TUTOR = "tutor"
 
-        private const val NO_TOXIC = "Không chửi tục, không xúc phạm gia đình, ngoại hình, giới tính, vùng miền; không bịa thông tin. Thắng bằng lý lẽ và sự thông minh."
+        private val NO_TOXIC = tr("Không chửi tục, không xúc phạm gia đình, ngoại hình, giới tính, vùng miền; không bịa thông tin. Thắng bằng lý lẽ và sự thông minh.")
 
         /**
          * Câu lệnh gửi AI theo khung rõ ràng: mục đích → giọng văn → các bước → cách trình bày → giới hạn.
          * AI hiểu đúng ý hơn hẳn so với một câu hỏi ngắn.
          */
         fun brief(goal: String, voice: String? = null, steps: List<String> = emptyList(), format: String? = null, limits: String? = null) = buildString {
-            append("MỤC ĐÍCH: ").append(goal)
-            voice?.let { append("\n\nGIỌNG VĂN: ").append(it) }
+            append(tr("MỤC ĐÍCH: ")).append(goal)
+            voice?.let { append(tr("\n\nGIỌNG VĂN: ")).append(it) }
             if (steps.isNotEmpty()) {
-                append("\n\nCÁCH LÀM:")
+                append(tr("\n\nCÁCH LÀM:"))
                 steps.forEachIndexed { k, st -> append("\n").append(k + 1).append(". ").append(st) }
             }
-            format?.let { append("\n\nTRÌNH BÀY: ").append(it) }
-            limits?.let { append("\n\nGIỚI HẠN: ").append(it) }
+            format?.let { append(tr("\n\nTRÌNH BÀY: ")).append(it) }
+            limits?.let { append(tr("\n\nGIỚI HẠN: ")).append(it) }
         }
 
-        private const val READ = "Đọc kỹ nội dung bên dưới (thường là bài đăng, bình luận hoặc tin nhắn đang lan truyền trên mạng) và hiểu người viết đang muốn nói gì, nhằm vào ai."
+        private val READ = tr("Đọc kỹ nội dung bên dưới (thường là bài đăng, bình luận hoặc tin nhắn đang lan truyền trên mạng) và hiểu người viết đang muốn nói gì, nhằm vào ai.")
 
         /** Trả lời kiểu quý tộc Anh: lịch thiệp tuyệt đối mà chua cay, đối phương không cãi được. */
-        val BRITISH = Ask("Đáp trả kiểu quý tộc Anh", emoji = "🎩", prompt = brief(
-            goal = "Tôi muốn đáp trả nội dung bên dưới thật sang trọng mà thật đau: người đọc phải thấy tôi lịch sự, điềm tĩnh, còn người viết thì không thể cãi lại mà không tự làm mình bẽ mặt thêm.",
-            voice = "Như một quý tộc Anh lâu đời: lễ độ tuyệt đối, từ ngữ trau chuốt, bình thản, không bao giờ to tiếng hay dùng dấu chấm than. " +
-                "Sức sát thương nằm ở nói giảm nói tránh (understatement), mỉa mai kín đáo (dry irony), khen mà như chê, " +
-                "giả vờ thông cảm và câu hỏi tu từ khiến họ tự mâu thuẫn. Càng nhã nhặn càng thấm.",
+        val BRITISH = Ask(tr("Đáp trả kiểu quý tộc Anh"), emoji = "🎩", prompt = brief(
+            goal = tr("Tôi muốn đáp trả nội dung bên dưới thật sang trọng mà thật đau: người đọc phải thấy tôi lịch sự, điềm tĩnh, còn người viết thì không thể cãi lại mà không tự làm mình bẽ mặt thêm."),
+            voice = tr("Như một quý tộc Anh lâu đời: lễ độ tuyệt đối, từ ngữ trau chuốt, bình thản, không bao giờ to tiếng hay dùng dấu chấm than. ") +
+                tr("Sức sát thương nằm ở nói giảm nói tránh (understatement), mỉa mai kín đáo (dry irony), khen mà như chê, ") +
+                tr("giả vờ thông cảm và câu hỏi tu từ khiến họ tự mâu thuẫn. Càng nhã nhặn càng thấm."),
             steps = listOf(
                 READ,
-                "Tìm 2–3 điểm yếu CỤ THỂ nhất: chỗ sai sự thật, mâu thuẫn, suy diễn, thiếu dẫn chứng, hay sự thiếu hiểu biết. Mỗi câu đáp trả phải bám vào một điểm yếu thật, không công kích chung chung.",
-                "Viết 3 bản: (A) Một câu \"kết liễu\" ngắn gọn; (B) Một đoạn 3–4 câu; (C) Bản trang trọng nhất, như lá thư tay của một quý ông.",
-                "Viết thêm bản (A) bằng tiếng Anh kiểu Anh (British English).",
+                tr("Tìm 2–3 điểm yếu CỤ THỂ nhất: chỗ sai sự thật, mâu thuẫn, suy diễn, thiếu dẫn chứng, hay sự thiếu hiểu biết. Mỗi câu đáp trả phải bám vào một điểm yếu thật, không công kích chung chung."),
+                tr("Viết 3 bản: (A) Một câu \"kết liễu\" ngắn gọn; (B) Một đoạn 3–4 câu; (C) Bản trang trọng nhất, như lá thư tay của một quý ông."),
+                tr("Viết thêm bản (A) bằng tiếng Anh kiểu Anh (British English)."),
             ),
-            format = "Ghi ngắn các điểm yếu đã tìm (1 dòng mỗi ý), rồi đến các bản A, B, C và bản tiếng Anh, mỗi bản có tiêu đề nhỏ. Không giải thích dài dòng. Viết tiếng Việt tự nhiên như người Việt viết trên mạng, chỉ giọng là quý tộc.",
+            format = tr("Ghi ngắn các điểm yếu đã tìm (1 dòng mỗi ý), rồi đến các bản A, B, C và bản tiếng Anh, mỗi bản có tiêu đề nhỏ. Không giải thích dài dòng. Viết tiếng Việt tự nhiên như người Việt viết trên mạng, chỉ giọng là quý tộc."),
             limits = NO_TOXIC,
         ))
 
         val VERIFY = brief(
-            goal = "Tôi muốn biết nội dung bên dưới có đáng tin không trước khi tin hoặc chia sẻ.",
+            goal = tr("Tôi muốn biết nội dung bên dưới có đáng tin không trước khi tin hoặc chia sẻ."),
             steps = listOf(
-                "Tách nội dung thành từng khẳng định riêng (con số, sự kiện, trích dẫn, tên người/cơ quan).",
-                "Với mỗi khẳng định: Đúng / Sai / Gây hiểu lầm / Chưa kiểm chứng được, kèm lý do và nguồn đáng tin (báo chính thống, cơ quan chức năng, trang kiểm chứng) nếu có.",
-                "Chỉ ra dấu hiệu tin giả nếu có: giật tít, thúc giục chia sẻ, không nguồn, ảnh cắt ghép, ngày tháng cũ.",
+                tr("Tách nội dung thành từng khẳng định riêng (con số, sự kiện, trích dẫn, tên người/cơ quan)."),
+                tr("Với mỗi khẳng định: Đúng / Sai / Gây hiểu lầm / Chưa kiểm chứng được, kèm lý do và nguồn đáng tin (báo chính thống, cơ quan chức năng, trang kiểm chứng) nếu có."),
+                tr("Chỉ ra dấu hiệu tin giả nếu có: giật tít, thúc giục chia sẻ, không nguồn, ảnh cắt ghép, ngày tháng cũ."),
             ),
-            format = "Dòng đầu là kết luận chung: ✅ Đúng / ❌ Sai / ⚠️ Gây hiểu lầm / ❓ Chưa đủ căn cứ. Sau đó gạch đầu dòng từng ý. Cuối cùng 1 câu khuyên nên làm gì (có nên chia sẻ không).",
-            limits = "Không bịa nguồn. Không chắc thì nói rõ là không chắc.",
+            format = tr("Dòng đầu là kết luận chung: ✅ Đúng / ❌ Sai / ⚠️ Gây hiểu lầm / ❓ Chưa đủ căn cứ. Sau đó gạch đầu dòng từng ý. Cuối cùng 1 câu khuyên nên làm gì (có nên chia sẻ không)."),
+            limits = tr("Không bịa nguồn. Không chắc thì nói rõ là không chắc."),
         )
 
         val ALL = listOf(
             Persona(
-                CUTE, "😋", "Dễ thương", "Măm hiền lành, ăn xong cười tít mắt và gợi ý câu hỏi hợp với món vừa ăn.",
+                CUTE, "😋", tr("Dễ thương"), tr("Măm hiền lành, ăn xong cười tít mắt và gợi ý câu hỏi hợp với món vừa ăn."),
                 MamView.Mood.HAPPY, null,
-                listOf("Ngon ghê! 😋", "Măm măm! 🤤", "No căng bụng! 🍪", "Ực, xong! ✨", "Đỉnh nóc! 🔥"),
-                listOf("Măm măm!", "Ngon quá!", "Nom nom!", "Ực!", "Yummy!"),
+                listOf(tr("Ngon ghê! 😋"), tr("Măm măm! 🤤"), tr("No căng bụng! 🍪"), tr("Ực, xong! ✨"), tr("Đỉnh nóc! 🔥")),
+                listOf(tr("Măm măm!"), tr("Ngon quá!"), "Nom nom!", tr("Ực!"), "Yummy!"),
                 emptyList(),
             ),
             Persona(
-                COMBAT, "😤", "Chiến thần combat", "Ăn phải bình luận khó ưa là Măm nổi điên đỏ mặt, hỏi bạn có muốn soạn văn combat lại không.",
+                COMBAT, "😤", tr("Chiến thần combat"), tr("Ăn phải bình luận khó ưa là Măm nổi điên đỏ mặt, hỏi bạn có muốn soạn văn combat lại không."),
                 MamView.Mood.ANGRY, "💢",
                 listOf(
-                    "Đứa nào dám nói vậy?! 😤 Muốn Măm soạn văn combat lại không?",
-                    "Grrr! Láo ghê ta 😡 Combat lại đứa này không bạn?",
-                    "Măm nóng máu rồi đó 🔥 Đáp trả liền không?",
+                    tr("Đứa nào dám nói vậy?! 😤 Muốn Măm soạn văn combat lại không?"),
+                    tr("Grrr! Láo ghê ta 😡 Combat lại đứa này không bạn?"),
+                    tr("Măm nóng máu rồi đó 🔥 Đáp trả liền không?"),
                 ),
-                listOf("Hừm!", "Dám hả?!", "Grrr!", "Láo nha!", "Ăn nói gì vậy?!"),
+                listOf(tr("Hừm!"), tr("Dám hả?!"), "Grrr!", tr("Láo nha!"), tr("Ăn nói gì vậy?!")),
                 listOf(
-                    Ask("Có! Combat lại đứa này", emoji = "🔥", hero = true, prompt = brief(
-                        goal = "Có người vừa đăng/bình luận như bên dưới và tôi muốn đáp trả cho họ cứng họng, để người xem thấy tôi đúng và thông minh hơn.",
-                        voice = "Sắc sảo, đanh thép, tự tin, hơi cà khịa; kiểu người Việt đối đáp trên mạng xã hội, câu ngắn, có nhịp, dễ được người khác thả \"haha\".",
+                    Ask(tr("Có! Combat lại đứa này"), emoji = "🔥", hero = true, prompt = brief(
+                        goal = tr("Có người vừa đăng/bình luận như bên dưới và tôi muốn đáp trả cho họ cứng họng, để người xem thấy tôi đúng và thông minh hơn."),
+                        voice = tr("Sắc sảo, đanh thép, tự tin, hơi cà khịa; kiểu người Việt đối đáp trên mạng xã hội, câu ngắn, có nhịp, dễ được người khác thả \"haha\"."),
                         steps = listOf(
                             READ,
-                            "Chỉ ra điểm yếu lớn nhất trong lời họ (sai, vô lý, nước đôi, tự mâu thuẫn).",
-                            "Viết 3 câu đáp trả khác nhau, mỗi câu 1–3 câu: (1) đanh thép bằng lý lẽ; (2) cà khịa hài hước; (3) ngắn gọn một câu chốt hạ.",
+                            tr("Chỉ ra điểm yếu lớn nhất trong lời họ (sai, vô lý, nước đôi, tự mâu thuẫn)."),
+                            tr("Viết 3 câu đáp trả khác nhau, mỗi câu 1–3 câu: (1) đanh thép bằng lý lẽ; (2) cà khịa hài hước; (3) ngắn gọn một câu chốt hạ."),
                         ),
-                        format = "Đánh số 1, 2, 3; chỉ đưa câu trả lời, không giải thích.",
+                        format = tr("Đánh số 1, 2, 3; chỉ đưa câu trả lời, không giải thích."),
                         limits = NO_TOXIC,
                     )),
                     BRITISH,
-                    Ask("Cà khịa thâm thuý, hài hước", emoji = "😏", prompt = brief(
-                        goal = "Tôi muốn cà khịa lại nội dung bên dưới sao cho người đọc bật cười, còn người viết thì cứng họng nhưng không có cớ bắt bẻ tôi thô lỗ.",
-                        voice = "Thâm thuý, chơi chữ, ẩn ý, so sánh bất ngờ; kiểu \"nói một hiểu mười\".",
-                        steps = listOf(READ, "Viết 3 câu cà khịa khác nhau, mỗi câu tối đa 2 câu, càng ngắn càng thấm."),
-                        format = "Đánh số 1, 2, 3; không giải thích.",
+                    Ask(tr("Cà khịa thâm thuý, hài hước"), emoji = "😏", prompt = brief(
+                        goal = tr("Tôi muốn cà khịa lại nội dung bên dưới sao cho người đọc bật cười, còn người viết thì cứng họng nhưng không có cớ bắt bẻ tôi thô lỗ."),
+                        voice = tr("Thâm thuý, chơi chữ, ẩn ý, so sánh bất ngờ; kiểu \"nói một hiểu mười\"."),
+                        steps = listOf(READ, tr("Viết 3 câu cà khịa khác nhau, mỗi câu tối đa 2 câu, càng ngắn càng thấm.")),
+                        format = tr("Đánh số 1, 2, 3; không giải thích."),
                         limits = NO_TOXIC,
                     )),
-                    Ask("Vạch ra chỗ vô lý, nguỵ biện", emoji = "🧠", prompt = brief(
-                        goal = "Tôi muốn chỉ ra lập luận bên dưới sai ở đâu một cách rõ ràng, có căn cứ.",
+                    Ask(tr("Vạch ra chỗ vô lý, nguỵ biện"), emoji = "🧠", prompt = brief(
+                        goal = tr("Tôi muốn chỉ ra lập luận bên dưới sai ở đâu một cách rõ ràng, có căn cứ."),
                         steps = listOf(
                             READ,
-                            "Liệt kê từng chỗ vô lý, nguỵ biện, thiếu dẫn chứng; gọi đúng tên lỗi nguỵ biện (đánh tráo khái niệm, công kích cá nhân, khái quát vội vàng, người rơm…) và giải thích ngắn vì sao.",
-                            "Viết 1 đoạn phản bác 4–6 câu, mạch lạc, đăng được ngay.",
+                            tr("Liệt kê từng chỗ vô lý, nguỵ biện, thiếu dẫn chứng; gọi đúng tên lỗi nguỵ biện (đánh tráo khái niệm, công kích cá nhân, khái quát vội vàng, người rơm…) và giải thích ngắn vì sao."),
+                            tr("Viết 1 đoạn phản bác 4–6 câu, mạch lạc, đăng được ngay."),
                         ),
-                        format = "Gạch đầu dòng các lỗi, rồi đoạn phản bác có tiêu đề \"Phản bác\".",
+                        format = tr("Gạch đầu dòng các lỗi, rồi đoạn phản bác có tiêu đề \"Phản bác\"."),
                         limits = NO_TOXIC,
                     )),
-                    Ask("Điều này có thật không? Xác minh giùm tôi", emoji = "🕵️", prompt = VERIFY),
-                    Ask("Thôi, trả lời lịch sự mà đanh thép", emoji = "😇", prompt = brief(
-                        goal = "Tôi muốn trả lời nội dung bên dưới mà vẫn giữ hình ảnh đàng hoàng trước mọi người, nhưng không chịu lép vế.",
-                        voice = "Bình tĩnh, lịch sự, rõ ràng, chắc chắn; không mỉa mai lộ liễu.",
-                        steps = listOf(READ, "Viết 2 phiên bản: một bản ngắn 1–2 câu và một bản đầy đủ 3–5 câu."),
-                        format = "Ghi \"Bản ngắn\" và \"Bản đầy đủ\"; không giải thích.",
+                    Ask(tr("Điều này có thật không? Xác minh giùm tôi"), emoji = "🕵️", prompt = VERIFY),
+                    Ask(tr("Thôi, trả lời lịch sự mà đanh thép"), emoji = "😇", prompt = brief(
+                        goal = tr("Tôi muốn trả lời nội dung bên dưới mà vẫn giữ hình ảnh đàng hoàng trước mọi người, nhưng không chịu lép vế."),
+                        voice = tr("Bình tĩnh, lịch sự, rõ ràng, chắc chắn; không mỉa mai lộ liễu."),
+                        steps = listOf(READ, tr("Viết 2 phiên bản: một bản ngắn 1–2 câu và một bản đầy đủ 3–5 câu.")),
+                        format = tr("Ghi \"Bản ngắn\" và \"Bản đầy đủ\"; không giải thích."),
                         limits = NO_TOXIC,
                     )),
                 ),
             ),
             Persona(
-                DETECTIVE, "🕵️", "Thám tử", "Măm nheo mắt soi kỹ mọi thứ: kiểm chứng tin đồn, ảnh chế, tin nhắn lừa đảo.",
+                DETECTIVE, "🕵️", tr("Thám tử"), tr("Măm nheo mắt soi kỹ mọi thứ: kiểm chứng tin đồn, ảnh chế, tin nhắn lừa đảo."),
                 MamView.Mood.SUSPICIOUS, "🔎",
-                listOf("Hmm… có mùi đáng ngờ 🕵️ Kiểm chứng không?", "Khoan đã… để Măm soi kỹ 🔎", "Tin này nghe sai sai 🤨"),
-                listOf("Hmm…", "Khả nghi!", "Để soi!", "Á à!"),
+                listOf(tr("Hmm… có mùi đáng ngờ 🕵️ Kiểm chứng không?"), tr("Khoan đã… để Măm soi kỹ 🔎"), tr("Tin này nghe sai sai 🤨")),
+                listOf("Hmm…", tr("Khả nghi!"), tr("Để soi!"), tr("Á à!")),
                 listOf(
-                    Ask("Điều này có thật không? Xác minh giùm tôi", emoji = "🕵️", hero = true, prompt = VERIFY),
-                    Ask("Đây có phải lừa đảo không?", emoji = "🚨", prompt = brief(
-                        goal = "Tôi nhận được nội dung bên dưới và sợ bị lừa.",
+                    Ask(tr("Điều này có thật không? Xác minh giùm tôi"), emoji = "🕵️", hero = true, prompt = VERIFY),
+                    Ask(tr("Đây có phải lừa đảo không?"), emoji = "🚨", prompt = brief(
+                        goal = tr("Tôi nhận được nội dung bên dưới và sợ bị lừa."),
                         steps = listOf(
-                            "Cho biết khả năng đây là lừa đảo: Cao / Trung bình / Thấp.",
-                            "Chỉ ra từng dấu hiệu đáng ngờ cụ thể (đường link lạ, giục chuyển tiền, giả danh, ưu đãi quá tốt, lỗi chính tả…).",
-                            "Nếu là chiêu lừa phổ biến ở Việt Nam thì gọi tên chiêu đó.",
-                            "Tôi nên làm gì ngay bây giờ (và không nên làm gì).",
+                            tr("Cho biết khả năng đây là lừa đảo: Cao / Trung bình / Thấp."),
+                            tr("Chỉ ra từng dấu hiệu đáng ngờ cụ thể (đường link lạ, giục chuyển tiền, giả danh, ưu đãi quá tốt, lỗi chính tả…)."),
+                            tr("Nếu là chiêu lừa phổ biến ở Việt Nam thì gọi tên chiêu đó."),
+                            tr("Tôi nên làm gì ngay bây giờ (và không nên làm gì)."),
                         ),
-                        format = "Ngắn gọn, gạch đầu dòng, dòng đầu là mức nguy cơ.",
+                        format = tr("Ngắn gọn, gạch đầu dòng, dòng đầu là mức nguy cơ."),
                     )),
-                    Ask("Ảnh này có bị chỉnh / AI tạo không?", emoji = "🖼️", prompt = brief(
-                        goal = "Tôi muốn biết hình này có thật không trước khi tin.",
+                    Ask(tr("Ảnh này có bị chỉnh / AI tạo không?"), emoji = "🖼️", prompt = brief(
+                        goal = tr("Tôi muốn biết hình này có thật không trước khi tin."),
                         steps = listOf(
-                            "Soi các chi tiết: bàn tay, chữ viết, bóng đổ, viền, phản chiếu, nền bị méo, ánh sáng không khớp.",
-                            "Kết luận: có vẻ thật / có dấu hiệu chỉnh sửa / có dấu hiệu do AI tạo, kèm mức độ chắc chắn.",
+                            tr("Soi các chi tiết: bàn tay, chữ viết, bóng đổ, viền, phản chiếu, nền bị méo, ánh sáng không khớp."),
+                            tr("Kết luận: có vẻ thật / có dấu hiệu chỉnh sửa / có dấu hiệu do AI tạo, kèm mức độ chắc chắn."),
                         ),
-                        format = "Dòng đầu là kết luận, sau đó gạch đầu dòng các chi tiết cụ thể.",
-                        limits = "Chỉ nói những gì thấy được trong ảnh; không chắc thì nói không chắc.",
+                        format = tr("Dòng đầu là kết luận, sau đó gạch đầu dòng các chi tiết cụ thể."),
+                        limits = tr("Chỉ nói những gì thấy được trong ảnh; không chắc thì nói không chắc."),
                     )),
-                    Ask("Tìm nguồn gốc thông tin", emoji = "🔗", prompt = brief(
-                        goal = "Tôi muốn biết thông tin bên dưới bắt nguồn từ đâu.",
+                    Ask(tr("Tìm nguồn gốc thông tin"), emoji = "🔗", prompt = brief(
+                        goal = tr("Tôi muốn biết thông tin bên dưới bắt nguồn từ đâu."),
                         steps = listOf(
-                            "Thông tin này xuất hiện lần đầu khi nào, ở đâu (nếu biết).",
-                            "Có báo chí hoặc cơ quan chính thống nào đưa tin không; nội dung gốc có bị cắt xén, đổi ý không.",
+                            tr("Thông tin này xuất hiện lần đầu khi nào, ở đâu (nếu biết)."),
+                            tr("Có báo chí hoặc cơ quan chính thống nào đưa tin không; nội dung gốc có bị cắt xén, đổi ý không."),
                         ),
-                        format = "Gạch đầu dòng, kèm tên nguồn.",
-                        limits = "Không bịa nguồn.",
+                        format = tr("Gạch đầu dòng, kèm tên nguồn."),
+                        limits = tr("Không bịa nguồn."),
                     )),
                 ),
             ),
             Persona(
-                TUTOR, "🎓", "Gia sư", "Măm đeo mũ tốt nghiệp, giảng giải từng bước dễ hiểu, hợp để học bài.",
+                TUTOR, "🎓", tr("Gia sư"), tr("Măm đeo mũ tốt nghiệp, giảng giải từng bước dễ hiểu, hợp để học bài."),
                 MamView.Mood.HAPPY, "🎓",
-                listOf("Để Măm giảng cho nè 🎓", "Bài này dễ ợt, xem nè ✏️", "Học vui ghê! 📚"),
-                listOf("Hiểu rồi!", "Dễ ợt!", "A ha!", "Eureka!"),
+                listOf(tr("Để Măm giảng cho nè 🎓"), tr("Bài này dễ ợt, xem nè ✏️"), tr("Học vui ghê! 📚")),
+                listOf(tr("Hiểu rồi!"), tr("Dễ ợt!"), "A ha!", "Eureka!"),
                 listOf(
-                    Ask("Giải từng bước giúp tôi", emoji = "✏️", hero = true, prompt = brief(
-                        goal = "Tôi muốn hiểu cách làm bài/nội dung bên dưới, không chỉ lấy đáp án.",
-                        voice = "Như một gia sư kiên nhẫn, dùng từ dễ hiểu.",
-                        steps = listOf("Nói ngắn đề bài hỏi gì.", "Giải từng bước, mỗi bước nói rõ vì sao làm vậy.", "Chỉ ra lỗi người học hay mắc."),
-                        format = "Các bước đánh số; dòng cuối \"Đáp án:\" in đậm.",
+                    Ask(tr("Giải từng bước giúp tôi"), emoji = "✏️", hero = true, prompt = brief(
+                        goal = tr("Tôi muốn hiểu cách làm bài/nội dung bên dưới, không chỉ lấy đáp án."),
+                        voice = tr("Như một gia sư kiên nhẫn, dùng từ dễ hiểu."),
+                        steps = listOf(tr("Nói ngắn đề bài hỏi gì."), tr("Giải từng bước, mỗi bước nói rõ vì sao làm vậy."), tr("Chỉ ra lỗi người học hay mắc.")),
+                        format = tr("Các bước đánh số; dòng cuối \"Đáp án:\" in đậm."),
                     )),
-                    Ask("Giải thích như cho học sinh lớp 5", emoji = "🧒", prompt = brief(
-                        goal = "Tôi muốn hiểu nội dung bên dưới thật dễ.",
-                        voice = "Như nói với học sinh lớp 5: câu ngắn, không thuật ngữ, có ví dụ đời thường.",
-                        format = "Tối đa 6 câu, kèm 1 ví dụ.",
+                    Ask(tr("Giải thích như cho học sinh lớp 5"), emoji = "🧒", prompt = brief(
+                        goal = tr("Tôi muốn hiểu nội dung bên dưới thật dễ."),
+                        voice = tr("Như nói với học sinh lớp 5: câu ngắn, không thuật ngữ, có ví dụ đời thường."),
+                        format = tr("Tối đa 6 câu, kèm 1 ví dụ."),
                     )),
-                    Ask("Tóm tắt thành ý chính để học", emoji = "📌", prompt = brief(
-                        goal = "Tôi cần ôn bài nhanh từ nội dung bên dưới.",
-                        format = "5–8 gạch đầu dòng, mỗi dòng một ý, từ khoá quan trọng in đậm.",
+                    Ask(tr("Tóm tắt thành ý chính để học"), emoji = "📌", prompt = brief(
+                        goal = tr("Tôi cần ôn bài nhanh từ nội dung bên dưới."),
+                        format = tr("5–8 gạch đầu dòng, mỗi dòng một ý, từ khoá quan trọng in đậm."),
                     )),
-                    Ask("Ra 3 câu hỏi kiểm tra tôi", emoji = "❓", prompt = brief(
-                        goal = "Tôi muốn tự kiểm tra xem đã hiểu nội dung bên dưới chưa.",
-                        steps = listOf("Ra 3 câu hỏi từ dễ đến khó (có thể trắc nghiệm).", "Đáp án và giải thích ngắn để ở cuối, tách riêng."),
+                    Ask(tr("Ra 3 câu hỏi kiểm tra tôi"), emoji = "❓", prompt = brief(
+                        goal = tr("Tôi muốn tự kiểm tra xem đã hiểu nội dung bên dưới chưa."),
+                        steps = listOf(tr("Ra 3 câu hỏi từ dễ đến khó (có thể trắc nghiệm)."), tr("Đáp án và giải thích ngắn để ở cuối, tách riêng.")),
                     )),
                 ),
             ),
@@ -211,54 +211,54 @@ data class Persona(
 
         /** Câu hỏi gợi ý ngắn (theo loại món) → câu lệnh chi tiết gửi AI. Câu không có ở đây thì gửi nguyên văn. */
         val DETAIL: Map<String, String> by lazy { mapOf(
-            "Thông tin này có đúng không?" to VERIFY,
-            "Giải thích nội dung này giúp tôi" to brief(
-                goal = "Tôi muốn hiểu rõ nội dung bên dưới: nó nói gì, vì sao người ta quan tâm.",
-                steps = listOf("Tóm ý chính trong 1–2 câu.", "Giải thích bối cảnh, thuật ngữ, ẩn ý (nếu có).", "Nếu là chuyện đang gây tranh cãi: nêu ngắn các phía đang nghĩ gì."),
-                format = "Ngắn gọn, dễ hiểu, gạch đầu dòng khi cần.",
+            tr("Thông tin này có đúng không?") to VERIFY,
+            tr("Giải thích nội dung này giúp tôi") to brief(
+                goal = tr("Tôi muốn hiểu rõ nội dung bên dưới: nó nói gì, vì sao người ta quan tâm."),
+                steps = listOf(tr("Tóm ý chính trong 1–2 câu."), tr("Giải thích bối cảnh, thuật ngữ, ẩn ý (nếu có)."), tr("Nếu là chuyện đang gây tranh cãi: nêu ngắn các phía đang nghĩ gì.")),
+                format = tr("Ngắn gọn, dễ hiểu, gạch đầu dòng khi cần."),
             ),
-            "Soạn giúp tôi câu trả lời" to brief(
-                goal = "Tôi cần trả lời nội dung bên dưới (tin nhắn hoặc bình luận người khác gửi).",
-                voice = "Tự nhiên như người Việt nhắn tin, đúng mức thân/lạ theo ngữ cảnh.",
-                steps = listOf("Đoán người gửi muốn gì.", "Viết 3 phiên bản: thân thiện, trung tính, dứt khoát."),
-                format = "Chỉ đưa nội dung tin nhắn để tôi copy, đánh số 1, 2, 3.",
+            tr("Soạn giúp tôi câu trả lời") to brief(
+                goal = tr("Tôi cần trả lời nội dung bên dưới (tin nhắn hoặc bình luận người khác gửi)."),
+                voice = tr("Tự nhiên như người Việt nhắn tin, đúng mức thân/lạ theo ngữ cảnh."),
+                steps = listOf(tr("Đoán người gửi muốn gì."), tr("Viết 3 phiên bản: thân thiện, trung tính, dứt khoát.")),
+                format = tr("Chỉ đưa nội dung tin nhắn để tôi copy, đánh số 1, 2, 3."),
             ),
-            "Tóm tắt ngắn gọn" to brief(
-                goal = "Tôi không có thời gian đọc hết nội dung bên dưới.",
-                format = "1 câu tóm tắt in đậm, sau đó 3–5 gạch đầu dòng ý chính; có số liệu thì giữ nguyên.",
+            tr("Tóm tắt ngắn gọn") to brief(
+                goal = tr("Tôi không có thời gian đọc hết nội dung bên dưới."),
+                format = tr("1 câu tóm tắt in đậm, sau đó 3–5 gạch đầu dòng ý chính; có số liệu thì giữ nguyên."),
             ),
-            "Dịch sang tiếng Việt" to brief(
-                goal = "Tôi muốn hiểu nội dung tiếng nước ngoài bên dưới.",
-                voice = "Tiếng Việt tự nhiên, giữ đúng giọng điệu gốc (trang trọng, đùa, mỉa mai…).",
-                format = "Bản dịch trước; sau đó chú thích ngắn các từ lóng, chơi chữ hoặc ẩn ý (nếu có).",
+            tr("Dịch sang tiếng Việt") to brief(
+                goal = tr("Tôi muốn hiểu nội dung tiếng nước ngoài bên dưới."),
+                voice = tr("Tiếng Việt tự nhiên, giữ đúng giọng điệu gốc (trang trọng, đùa, mỉa mai…)."),
+                format = tr("Bản dịch trước; sau đó chú thích ngắn các từ lóng, chơi chữ hoặc ẩn ý (nếu có)."),
             ),
-            "Giải thích ý nghĩa và ngữ cảnh" to brief(
-                goal = "Tôi muốn hiểu nội dung tiếng nước ngoài bên dưới thật sự có ý gì.",
-                steps = listOf("Dịch ý chính.", "Giải thích ngữ cảnh văn hoá, từ lóng, meme, ẩn ý.", "Giọng người viết: nghiêm túc, đùa hay mỉa mai?"),
+            tr("Giải thích ý nghĩa và ngữ cảnh") to brief(
+                goal = tr("Tôi muốn hiểu nội dung tiếng nước ngoài bên dưới thật sự có ý gì."),
+                steps = listOf(tr("Dịch ý chính."), tr("Giải thích ngữ cảnh văn hoá, từ lóng, meme, ẩn ý."), tr("Giọng người viết: nghiêm túc, đùa hay mỉa mai?")),
             ),
-            "Đây là gì? Giải thích ngắn gọn" to brief(
-                goal = "Tôi muốn biết thứ trong ảnh/nội dung bên dưới là gì.",
-                format = "Câu đầu trả lời thẳng đây là gì; sau đó 2–4 gạch đầu dòng thông tin hữu ích.",
+            tr("Đây là gì? Giải thích ngắn gọn") to brief(
+                goal = tr("Tôi muốn biết thứ trong ảnh/nội dung bên dưới là gì."),
+                format = tr("Câu đầu trả lời thẳng đây là gì; sau đó 2–4 gạch đầu dòng thông tin hữu ích."),
             ),
-            "Phân tích chi tiết hình này giúp tôi" to brief(
-                goal = "Tôi muốn hiểu kỹ hình bên dưới.",
-                steps = listOf("Mô tả hình có gì, chữ trong hình nói gì.", "Điều đáng chú ý hoặc bất thường.", "Hình này có thể đang muốn truyền tải điều gì."),
+            tr("Phân tích chi tiết hình này giúp tôi") to brief(
+                goal = tr("Tôi muốn hiểu kỹ hình bên dưới."),
+                steps = listOf(tr("Mô tả hình có gì, chữ trong hình nói gì."), tr("Điều đáng chú ý hoặc bất thường."), tr("Hình này có thể đang muốn truyền tải điều gì.")),
             ),
-            "Đọc chữ trong hình và dịch sang tiếng Việt" to brief(
-                goal = "Tôi cần đọc và hiểu chữ trong hình.",
-                format = "Chép lại chữ gốc, rồi bản dịch tiếng Việt tự nhiên ngay bên dưới.",
+            tr("Đọc chữ trong hình và dịch sang tiếng Việt") to brief(
+                goal = tr("Tôi cần đọc và hiểu chữ trong hình."),
+                format = tr("Chép lại chữ gốc, rồi bản dịch tiếng Việt tự nhiên ngay bên dưới."),
             ),
-            "Tôi nên làm gì với cái này?" to brief(
-                goal = "Tôi gặp thứ trong hình và không biết nên xử lý thế nào.",
-                steps = listOf("Đây là gì.", "Các việc tôi nên làm, theo thứ tự.", "Điều cần tránh."),
+            tr("Tôi nên làm gì với cái này?") to brief(
+                goal = tr("Tôi gặp thứ trong hình và không biết nên xử lý thế nào."),
+                steps = listOf(tr("Đây là gì."), tr("Các việc tôi nên làm, theo thứ tự."), tr("Điều cần tránh.")),
             ),
-            "So sánh giúp tôi các nội dung này" to brief(
-                goal = "Tôi muốn so sánh các nội dung bên dưới để chọn hoặc hiểu khác biệt.",
-                format = "Điểm giống, điểm khác (gạch đầu dòng), rồi 1 câu kết luận nên chọn/tin cái nào và vì sao.",
+            tr("So sánh giúp tôi các nội dung này") to brief(
+                goal = tr("Tôi muốn so sánh các nội dung bên dưới để chọn hoặc hiểu khác biệt."),
+                format = tr("Điểm giống, điểm khác (gạch đầu dòng), rồi 1 câu kết luận nên chọn/tin cái nào và vì sao."),
             ),
-            "Tóm tắt chung các nội dung này" to brief(
-                goal = "Tôi muốn nắm nhanh nội dung chung của các phần bên dưới.",
-                format = "1 câu tổng kết, rồi gạch đầu dòng ý chính của từng phần.",
+            tr("Tóm tắt chung các nội dung này") to brief(
+                goal = tr("Tôi muốn nắm nhanh nội dung chung của các phần bên dưới."),
+                format = tr("1 câu tổng kết, rồi gạch đầu dòng ý chính của từng phần."),
             ),
         ) }
 
@@ -272,17 +272,17 @@ object MyAsks {
 
     /** Gợi ý để thêm nhanh. */
     val SAMPLES = listOf(
-        Ask("Điều này có thật không? Xác minh giùm tôi",
-            "Điều này có thật không? Xác minh giùm tôi: ý nào đúng, sai hay chưa kiểm chứng được, dựa trên nguồn nào."),
+        Ask(tr("Điều này có thật không? Xác minh giùm tôi"),
+            tr("Điều này có thật không? Xác minh giùm tôi: ý nào đúng, sai hay chưa kiểm chứng được, dựa trên nguồn nào.")),
         Ask(Persona.BRITISH.label, Persona.BRITISH.prompt),
-        Ask("Soạn tin trả lời giúp tôi",
-            "Soạn giúp tôi 2–3 cách trả lời tin nhắn này, giọng tự nhiên, thân thiện."),
-        Ask("Dịch sang tiếng Anh",
-            "Dịch nội dung này sang tiếng Anh tự nhiên, giữ đúng giọng điệu."),
-        Ask("Món này bao nhiêu calo?",
-            "Ước tính lượng calo và dinh dưỡng của món ăn trong hình."),
-        Ask("Viết caption sống ảo",
-            "Viết 5 caption ngắn, bắt trend, hài hước cho hình này để đăng Facebook/Instagram."),
+        Ask(tr("Soạn tin trả lời giúp tôi"),
+            tr("Soạn giúp tôi 2–3 cách trả lời tin nhắn này, giọng tự nhiên, thân thiện.")),
+        Ask(tr("Dịch sang tiếng Anh"),
+            tr("Dịch nội dung này sang tiếng Anh tự nhiên, giữ đúng giọng điệu.")),
+        Ask(tr("Món này bao nhiêu calo?"),
+            tr("Ước tính lượng calo và dinh dưỡng của món ăn trong hình.")),
+        Ask(tr("Viết caption sống ảo"),
+            tr("Viết 5 caption ngắn, bắt trend, hài hước cho hình này để đăng Facebook/Instagram.")),
     )
 
     fun load(context: Context): List<Ask> {
@@ -326,6 +326,6 @@ object MyAsks {
     /** Ghép bối cảnh chung (nếu có) vào trước câu hỏi. */
     fun withContext(context: Context, prompt: String): String {
         val about = Prefs(context).aboutMe.trim()
-        return if (about.isEmpty()) prompt else "Bối cảnh về tôi: $about\n\n$prompt"
+        return if (about.isEmpty()) prompt else trf("Bối cảnh về tôi: {0}\n\n{1}", about, prompt)
     }
 }

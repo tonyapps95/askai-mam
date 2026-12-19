@@ -39,7 +39,7 @@ class AskActivity : Activity(), PanelView.Callbacks {
 
         items += readItems(intent)
         if (items.isEmpty()) {
-            Toast.makeText(this, "Măm không thấy chữ hay hình nào để ăn 🥲", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Măm không thấy chữ hay hình nào để ăn 🥲"), Toast.LENGTH_SHORT).show()
             finish(); return
         }
 
@@ -93,7 +93,7 @@ class AskActivity : Activity(), PanelView.Callbacks {
             panel.showSuggestions(Suggestions("", "", emptyList()), MyAsks.chips(this, emptyList()))
             return
         }
-        val client = client() ?: return panel.showError("Chưa có API key Claude. Mở app Măm để nhập key.")
+        val client = client() ?: return panel.showError(tr("Chưa có API key Claude. Mở app Măm để nhập key."))
         panel.showChewing(items.size)
         val snapshot = items.toList(); val my = session
         worker.execute {
@@ -125,12 +125,12 @@ class AskActivity : Activity(), PanelView.Callbacks {
             val sel = freeSelection(AiApps.installed(this))
             val ok = runCatching { AiApps.send(this, sel.takeIf { it != "*" }, items.toList(), question) }.getOrDefault(false)
             Toast.makeText(this,
-                if (ok) "Câu hỏi đã copy sẵn. Nếu ô nhập còn trống: nhấn giữ ô nhập → Dán → Gửi"
-                else "Không mở được app AI 😕 Câu hỏi đã được copy, bạn tự mở app và dán nhé.", Toast.LENGTH_LONG).show()
+                if (ok) tr("Câu hỏi đã copy sẵn. Nếu ô nhập còn trống: nhấn giữ ô nhập → Dán → Gửi")
+                else tr("Không mở được app AI 😕 Câu hỏi đã được copy, bạn tự mở app và dán nhé."), Toast.LENGTH_LONG).show()
             if (ok) finish()
             return
         }
-        val client = client() ?: return panel.showError("Chưa có API key Claude.")
+        val client = client() ?: return panel.showError(tr("Chưa có API key Claude."))
         val model = prefs.answerModel
         panel.showAsking(label, ClaudeClient.ANSWER_MODELS[model]?.substringBefore(" (") ?: model)
         val snapshot = items.toList(); val my = session
@@ -152,8 +152,8 @@ class AskActivity : Activity(), PanelView.Callbacks {
     override fun onClose() = finish()
 
     override fun onCopy(text: String) {
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Măm", text))
-        Toast.makeText(this, "Đã copy, dán vào khung chat nhé", Toast.LENGTH_SHORT).show()
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(tr("Măm"), text))
+        Toast.makeText(this, tr("Đã copy, dán vào khung chat nhé"), Toast.LENGTH_SHORT).show()
     }
 
     override fun onInputFocusChanged(wantsKeyboard: Boolean) {

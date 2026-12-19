@@ -53,7 +53,7 @@ class OnboardingActivity : Activity() {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         dots = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(dots, LinearLayout.LayoutParams(0, dp(36), 1f))
-        top.addView(text("Bỏ qua", 14f, bold = true, color = t.muted).apply {
+        top.addView(text(tr("Bỏ qua"), 14f, bold = true, color = t.muted).apply {
             gravity = Gravity.CENTER; setPadding(dp(12), 0, dp(4), 0)
             setOnClickListener { finishOnboarding() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
@@ -109,18 +109,18 @@ class OnboardingActivity : Activity() {
         box.addView(MamView(this).apply { mood = MamView.Mood.HAPPY; facingLeft = false }, FrameLayout.LayoutParams(dp(150), dp(150), Gravity.CENTER))
         v.addView(box, LinearLayout.LayoutParams(dp(150), dp(150)))
         val hi = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        hi.addView(text("Hi, mình là Măm", 28f, bold = true).apply { t.style(this, 900) })
+        hi.addView(text(tr("Hi, mình là Măm"), 28f, bold = true).apply { t.style(this, 900) })
         val hand = text("👋", 28f)
         hi.addView(hand, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
         hand.post { hand.pivotX = hand.width * 0.8f; hand.pivotY = hand.height * 0.9f; MamTheme.wave(hand) }
         v.addView(hi, lp(top = 22))
-        v.addView(text("Bé hỏi AI giùm bạn, ngay trên mọi app", 15f, color = t.muted).apply { gravity = Gravity.CENTER }, lp(top = 4))
+        v.addView(text(tr("Bé hỏi AI giùm bạn, ngay trên mọi app"), 15f, color = t.muted).apply { gravity = Gravity.CENTER }, lp(top = 4))
 
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = t.round(t.card, 22, if (t.dark) null else t.line); setPadding(dp(16), dp(8), dp(16), dp(8)) }
         listOf(
-            "👆" to "Kéo Măm thả lên bài viết, ảnh, tin nhắn ở Facebook, Zalo…",
-            "🔎" to "Măm hỏi AI giùm: có thật không, tóm tắt, dịch, giải thích",
-            "🆓" to "Miễn phí: dùng app ChatGPT, Gemini, Claude sẵn có",
+            "👆" to tr("Kéo Măm thả lên bài viết, ảnh, tin nhắn ở Facebook, Zalo…"),
+            "🔎" to tr("Măm hỏi AI giùm: có thật không, tóm tắt, dịch, giải thích"),
+            "🆓" to tr("Miễn phí: dùng app ChatGPT, Gemini, Claude sẵn có"),
         ).forEach { (ic, s) ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
             row.addView(text(ic, 20f).apply { gravity = Gravity.CENTER; background = t.round(t.chip, 12) }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { rightMargin = dp(12) })
@@ -129,7 +129,7 @@ class OnboardingActivity : Activity() {
         }
         v.addView(list, lp(top = 22))
         v.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
-        v.addView(bigButton("Bắt đầu nha 🚀") { show(1) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)))
+        v.addView(bigButton(tr("Bắt đầu nha 🚀")) { show(1) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)))
         return v
     }
 
@@ -140,18 +140,18 @@ class OnboardingActivity : Activity() {
         val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         v.addView(View(this), LinearLayout.LayoutParams(1, 0, 0.5f))
         v.addView(text(if (ok) "✅" else "🪟", 64f).apply { gravity = Gravity.CENTER })
-        v.addView(text(if (ok) "Xong rồi, cảm ơn bạn!" else "Cho Măm nổi trên các app", 25f, bold = true).apply { t.style(this, 900); gravity = Gravity.CENTER }, lp(top = 12))
+        v.addView(text(if (ok) tr("Xong rồi, cảm ơn bạn!") else tr("Cho Măm nổi trên các app"), 25f, bold = true).apply { t.style(this, 900); gravity = Gravity.CENTER }, lp(top = 12))
         v.addView(text(
-            if (ok) "Xong bước này là Măm sẽ ra trực ở mép màn hình. Giờ mình kéo thử một lần nha."
-            else "Để Măm đứng ở mép màn hình khi bạn lướt Facebook, Zalo…, Android cần bạn bật một công tắc.",
+            if (ok) tr("Xong bước này là Măm sẽ ra trực ở mép màn hình. Giờ mình kéo thử một lần nha.")
+            else tr("Để Măm đứng ở mép màn hình khi bạn lướt Facebook, Zalo…, Android cần bạn bật một công tắc."),
             15f, color = t.muted).apply { gravity = Gravity.CENTER }, lp(top = 6))
 
         if (!ok) {
             val how = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = t.round(t.card, 22, if (t.dark) null else t.line); setPadding(dp(16), dp(12), dp(16), dp(12)) }
             listOf(
-                "1" to "Bấm \"Cho phép\" bên dưới",
-                "2" to "Tìm AskAI Măm, bật công tắc \"Cho phép hiển thị trên ứng dụng khác\"",
-                "3" to "Bấm ← quay lại đây",
+                "1" to tr("Bấm \"Cho phép\" bên dưới"),
+                "2" to tr("Tìm AskAI Măm, bật công tắc \"Cho phép hiển thị trên ứng dụng khác\""),
+                "3" to tr("Bấm ← quay lại đây"),
             ).forEach { (n, s) ->
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(6), 0, dp(6)) }
                 row.addView(text(n, 14f, bold = true, color = t.onCoral).apply { gravity = Gravity.CENTER; background = t.round(t.coral, 13) },
@@ -160,18 +160,18 @@ class OnboardingActivity : Activity() {
                 how.addView(row)
             }
             v.addView(how, lp(top = 22))
-            v.addView(text("🔒 Măm chỉ nhìn màn hình khi bạn kéo Măm thả lên một món, và chỉ gửi đúng món đó đi.", 13f, color = t.muted).apply { gravity = Gravity.CENTER }, lp(top = 14))
+            v.addView(text(tr("🔒 Măm chỉ nhìn màn hình khi bạn kéo Măm thả lên một món, và chỉ gửi đúng món đó đi."), 13f, color = t.muted).apply { gravity = Gravity.CENTER }, lp(top = 14))
         }
         v.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         if (ok) {
-            v.addView(bigButton("Kéo thử Măm 😋") { show(2) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)))
+            v.addView(bigButton(tr("Kéo thử Măm 😋")) { show(2) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)))
         } else {
-            v.addView(bigButton("Cho phép") {
+            v.addView(bigButton(tr("Cho phép")) {
                 askNotifications()
                 runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
                     .onFailure { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)))
-            v.addView(text("Để sau, kéo thử trước", 14f, bold = true, color = t.muted).apply {
+            v.addView(text(tr("Để sau, kéo thử trước"), 14f, bold = true, color = t.muted).apply {
                 gravity = Gravity.CENTER; setOnClickListener { show(2) }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(4) })
         }
@@ -193,8 +193,8 @@ class OnboardingActivity : Activity() {
     private fun practice(): View {
         val v = FrameLayout(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(text("Kéo thử Măm nè!", 25f, bold = true).apply { t.style(this, 900) }, lp(top = 8))
-        val sub = text("Giữ Măm ở góc dưới, kéo thả lên bài viết bên dưới", 15f, color = t.muted)
+        col.addView(text(tr("Kéo thử Măm nè!"), 25f, bold = true).apply { t.style(this, 900) }, lp(top = 8))
+        val sub = text(tr("Giữ Măm ở góc dưới, kéo thả lên bài viết bên dưới"), 15f, color = t.muted)
         col.addView(sub, lp(top = 4))
 
         // Bài viết mẫu (kiểu tin cần kiểm chứng hay gặp trên mạng).
@@ -207,11 +207,11 @@ class OnboardingActivity : Activity() {
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(View(this).apply { background = t.gradient(18, Color.parseColor("#4F7CAC"), Color.parseColor("#2E4A6B")) }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(10) })
         val hn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        hn.addView(text("Tin Nóng 24h", 14.5f, bold = true))
-        hn.addView(text("2 giờ · 🌏", 12f, color = t.muted))
+        hn.addView(text(tr("Tin Nóng 24h"), 14.5f, bold = true))
+        hn.addView(text(tr("2 giờ · 🌏"), 12f, color = t.muted))
         head.addView(hn)
         post.addView(head)
-        post.addView(text("KHẨN: Từ ngày 1/1, ai chưa tiêm mũi vắc-xin thứ 5 sẽ bị phạt 5 triệu đồng. Chia sẻ ngay cho người thân!!!", 14.5f), lp(top = 10))
+        post.addView(text(tr("KHẨN: Từ ngày 1/1, ai chưa tiêm mũi vắc-xin thứ 5 sẽ bị phạt 5 triệu đồng. Chia sẻ ngay cho người thân!!!"), 14.5f), lp(top = 10))
         post.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#7FB0C4"), Color.parseColor("#3D5C80"))).apply { cornerRadius = dp(12).toFloat() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(120)).apply { topMargin = dp(10) })
@@ -225,7 +225,7 @@ class OnboardingActivity : Activity() {
         val size = dp(78)
         val mam = MamView(this).apply { mood = MamView.Mood.HAPPY; facingLeft = true }
         v.addView(mam, FrameLayout.LayoutParams(size, size, Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(8) })
-        val hint = text("Kéo mình nè 👉", 14f, bold = true, color = Color.WHITE).apply {
+        val hint = text(tr("Kéo mình nè 👉"), 14f, bold = true, color = Color.WHITE).apply {
             background = t.round(Color.parseColor("#2B2220"), 14); setPadding(dp(12), dp(7), dp(12), dp(7))
         }
         v.addView(hint, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
@@ -255,7 +255,7 @@ class OnboardingActivity : Activity() {
                 MotionEvent.ACTION_MOVE -> {
                     if (!dragging && hypot(e.rawX - downX, e.rawY - downY) > dp(6)) {
                         dragging = true; hint.visibility = View.GONE; mam.mood = MamView.Mood.DRAG
-                        sub.text = "Thả lên bài viết là Măm ăn liền!"
+                        sub.text = tr("Thả lên bài viết là Măm ăn liền!")
                     }
                     if (dragging) {
                         mam.translationX = e.rawX - downX; mam.translationY = e.rawY - downY - dp(40)
@@ -280,8 +280,8 @@ class OnboardingActivity : Activity() {
                         post.background = normalBg
                         mam.mood = MamView.Mood.HAPPY
                         mam.animate().translationX(0f).translationY(0f).setDuration(250).start()
-                        if (dragging) sub.text = "Gần rồi! Thả Măm ngay trên bài viết nha"
-                        else sub.text = "Giữ Măm rồi kéo lên bài viết nha 👆"
+                        if (dragging) sub.text = tr("Gần rồi! Thả Măm ngay trên bài viết nha")
+                        else sub.text = tr("Giữ Măm rồi kéo lên bài viết nha 👆")
                     }
                 }
             }
@@ -291,16 +291,16 @@ class OnboardingActivity : Activity() {
     }
 
     private fun showResult(result: LinearLayout, sub: TextView) {
-        sub.text = "Ngon! 😋 Măm ăn xong là hiện các câu hỏi:"
+        sub.text = tr("Ngon! 😋 Măm ăn xong là hiện các câu hỏi:")
         result.removeAllViews()
-        listOf("🔎  Có thật không? Kiểm chứng giúp tôi" to true, "📝  Tóm tắt giúp tôi" to false, "💡  Giải thích dễ hiểu" to false).forEach { (s, hero) ->
+        listOf(tr("🔎  Có thật không? Kiểm chứng giúp tôi") to true, tr("📝  Tóm tắt giúp tôi") to false, tr("💡  Giải thích dễ hiểu") to false).forEach { (s, hero) ->
             result.addView(text(s, 14.5f, bold = true, color = if (hero) t.onCoral else t.ink).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), 0, dp(16), 0)
                 background = if (hero) t.gradient(18, t.coral, t.pink, orientation = GradientDrawable.Orientation.LEFT_RIGHT) else t.round(t.chip, 18, t.chipStroke)
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { bottomMargin = dp(8) })
         }
-        result.addView(text("Chọn một câu là Măm mở ChatGPT / Gemini / Claude với câu hỏi điền sẵn, bạn chỉ cần bấm Gửi.", 13.5f, color = t.muted), lp(top = 2))
-        result.addView(bigButton("Xong! Vào app 🎉") { finishOnboarding() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)).apply { topMargin = dp(16) })
+        result.addView(text(tr("Chọn một câu là Măm mở ChatGPT / Gemini / Claude với câu hỏi điền sẵn, bạn chỉ cần bấm Gửi."), 13.5f, color = t.muted), lp(top = 2))
+        result.addView(bigButton(tr("Xong! Vào app 🎉")) { finishOnboarding() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)).apply { topMargin = dp(16) })
         result.visibility = View.VISIBLE
         t.fontify(result)
         MamTheme.popIn(result, 0, 16f)

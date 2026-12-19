@@ -163,8 +163,8 @@ class PetCutout(context: Context) : AutoCloseable {
         val ANIMALS = listOf(8, 12, 3, 10, 13, 17)
 
         fun className(cls: Int) = when (cls) {
-            8 -> "bé mèo"; 12 -> "bé cún"; 3 -> "bé chim"; 13 -> "bé ngựa"; 10 -> "bé bò"; 17 -> "bé cừu"
-            PERSON -> "khuôn mặt"; else -> "nhân vật"
+            8 -> tr("bé mèo"); 12 -> tr("bé cún"); 3 -> tr("bé chim"); 13 -> tr("bé ngựa"); 10 -> tr("bé bò"); 17 -> tr("bé cừu")
+            PERSON -> tr("khuôn mặt"); else -> tr("nhân vật")
         }
 
         /** Thêm viền trắng kiểu sticker và chừa lề để viền không bị cắt. */

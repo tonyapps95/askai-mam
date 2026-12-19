@@ -65,7 +65,7 @@ class AvatarActivity : Activity() {
         setContentView(root)
         root.viewTreeObserver.addOnGlobalLayoutListener { t.fontify(root) }
         showCropStep()
-        setBusy("Măm đang tìm bé cưng trong ảnh…")
+        setBusy(tr("Măm đang tìm bé cưng trong ảnh…"))
 
         worker.execute {
             val bmp = runCatching {
@@ -76,7 +76,7 @@ class AvatarActivity : Activity() {
                     if (longSide > 2048) dec.setTargetSampleSize((longSide + 2047) / 2048)
                 }
             }.getOrElse {
-                runOnUiThread { Toast.makeText(this, "Không mở được ảnh này, chọn ảnh khác nhé", Toast.LENGTH_LONG).show(); finish() }
+                runOnUiThread { Toast.makeText(this, tr("Không mở được ảnh này, chọn ảnh khác nhé"), Toast.LENGTH_LONG).show(); finish() }
                 return@execute
             }
             runOnUiThread { cropper.setImage(bmp) }
@@ -87,10 +87,10 @@ class AvatarActivity : Activity() {
                 head = found
                 if (found != null) {
                     cropper.focus(found.cx, found.cy, found.size)
-                    hint.text = "Măm đã tìm thấy ${PetCutout.className(found.cls)} 🎯\nKéo/chụm 2 ngón nếu muốn chỉnh lại"
+                    hint.text = trf("Măm đã tìm thấy {0} 🎯\nKéo/chụm 2 ngón nếu muốn chỉnh lại", PetCutout.className(found.cls))
                 } else {
                     cutoutOn = false; refreshChip()
-                    hint.text = "Măm chưa nhận ra thú cưng nào 🤔\nKéo/chụm 2 ngón để đặt đầu bé vào vòng tròn"
+                    hint.text = tr("Măm chưa nhận ra thú cưng nào 🤔\nKéo/chụm 2 ngón để đặt đầu bé vào vòng tròn")
                 }
             }
         }
@@ -113,7 +113,7 @@ class AvatarActivity : Activity() {
         root.addView(cropper, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         hint = TextView(this).apply {
-            text = "Kéo để dời ảnh · chụm 2 ngón để phóng to"
+            text = tr("Kéo để dời ảnh · chụm 2 ngón để phóng to")
             setTextColor(Color.WHITE); textSize = 15f; gravity = Gravity.CENTER
             setPadding(t.dp(24), t.dp(36), t.dp(24), 0)
         }
@@ -130,8 +130,8 @@ class AvatarActivity : Activity() {
         refreshChip()
         bottom.addView(cutChip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, t.dp(40)).apply { bottomMargin = t.dp(16) })
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        bar.addView(button("Huỷ", filled = false) { finish() }, LinearLayout.LayoutParams(0, t.dp(50), 1f).apply { rightMargin = t.dp(12) })
-        bar.addView(button("Tiếp", filled = true) { next() }, LinearLayout.LayoutParams(0, t.dp(50), 1.6f))
+        bar.addView(button(tr("Huỷ"), filled = false) { finish() }, LinearLayout.LayoutParams(0, t.dp(50), 1f).apply { rightMargin = t.dp(12) })
+        bar.addView(button(tr("Tiếp"), filled = true) { next() }, LinearLayout.LayoutParams(0, t.dp(50), 1.6f))
         bottom.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(bottom, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
 
@@ -139,7 +139,7 @@ class AvatarActivity : Activity() {
     }
 
     private fun refreshChip() {
-        cutChip.text = if (cutoutOn) "✂  Tách nền + há miệng: BẬT" else "✂  Tách nền + há miệng: TẮT"
+        cutChip.text = if (cutoutOn) tr("✂  Tách nền + há miệng: BẬT") else tr("✂  Tách nền + há miệng: TẮT")
         cutChip.setTextColor(if (cutoutOn) Color.WHITE else Color.parseColor("#CCFFFFFF"))
         cutChip.background = t.pressable(if (cutoutOn) t.coralDeep else Color.parseColor("#33FFFFFF"), 20)
     }
@@ -148,7 +148,7 @@ class AvatarActivity : Activity() {
         if (busy.visibility == View.VISIBLE) return
         val crop = cropper.crop() ?: return
         if (!cutoutOn) { saveCircle(crop); return }
-        setBusy("Măm đang tách nền…")
+        setBusy(tr("Măm đang tách nền…"))
         worker.execute {
             val cut = runCatching { model().cutout(crop, head?.cls) }
                 .onFailure { android.util.Log.w("Mam", "cutout", it) }.getOrNull()
@@ -157,7 +157,7 @@ class AvatarActivity : Activity() {
             runOnUiThread {
                 setBusy(null)
                 if (sticker == null || mouth == null) {
-                    Toast.makeText(this, "Măm chưa tách được nền ảnh này, dùng ảnh tròn nhé", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr("Măm chưa tách được nền ảnh này, dùng ảnh tròn nhé"), Toast.LENGTH_LONG).show()
                     saveCircle(crop)
                 } else showMouthStep(sticker, mouth.x, mouth.y)
             }
@@ -167,7 +167,7 @@ class AvatarActivity : Activity() {
     private fun saveCircle(crop: Bitmap) {
         slot.save(this, crop)
         if (prefs.avatarStyle == Prefs.STYLE_JAW) prefs.avatarStyle = Prefs.STYLE_WHOLE
-        Toast.makeText(this, "Măm đã đổi hình ✓", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr("Măm đã đổi hình ✓"), Toast.LENGTH_SHORT).show()
         setResult(RESULT_OK); finish()
     }
 
@@ -181,17 +181,17 @@ class AvatarActivity : Activity() {
             setPadding(t.dp(20), t.dp(36), t.dp(20), t.dp(36))
         }
         col.addView(TextView(this).apply {
-            text = "Đặt miệng cho bé"; textSize = 22f; setTextColor(t.ink); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+            text = tr("Đặt miệng cho bé"); textSize = 22f; setTextColor(t.ink); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
         })
         col.addView(TextView(this).apply {
-            text = "Kéo vạch cam vào đúng khe miệng. Thả tay ra để xem bé há miệng ăn."
+            text = tr("Kéo vạch cam vào đúng khe miệng. Thả tay ra để xem bé há miệng ăn.")
             textSize = 14.5f; setTextColor(t.muted); gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = t.dp(6) })
 
         val editor = MouthEditView(this, sticker, mx, my, 0.16f)
         col.addView(editor, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = t.dp(12) })
 
-        col.addView(TextView(this).apply { text = "Độ rộng miệng"; textSize = 14f; setTextColor(t.ink); setTypeface(typeface, Typeface.BOLD) },
+        col.addView(TextView(this).apply { text = tr("Độ rộng miệng"); textSize = 14f; setTextColor(t.ink); setTypeface(typeface, Typeface.BOLD) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = t.dp(12) })
         col.addView(SeekBar(this).apply {
             max = 100; progress = ((0.16f - 0.10f) / 0.20f * 100).toInt()
@@ -205,12 +205,12 @@ class AvatarActivity : Activity() {
         })
 
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        bar.addView(button("Quay lại", filled = false, dark = false) { showCropStep(); hint.text = "Kéo/chụm 2 ngón để chỉnh lại khung" },
+        bar.addView(button(tr("Quay lại"), filled = false, dark = false) { showCropStep(); hint.text = tr("Kéo/chụm 2 ngón để chỉnh lại khung") },
             LinearLayout.LayoutParams(0, t.dp(50), 1f).apply { rightMargin = t.dp(12) })
         bar.addView(button("Xong", filled = true) {
             slot.saveRig(this, sticker, editor.mx, editor.my, editor.mw)
             prefs.avatarStyle = Prefs.STYLE_JAW
-            Toast.makeText(this, "Măm đã đổi hình ✓", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Măm đã đổi hình ✓"), Toast.LENGTH_SHORT).show()
             setResult(RESULT_OK); finish()
         }, LinearLayout.LayoutParams(0, t.dp(50), 1.6f))
         col.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = t.dp(16) })

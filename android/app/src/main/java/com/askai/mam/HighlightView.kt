@@ -33,7 +33,7 @@ class HighlightView(context: Context) : View(context) {
     /** Lời nhắc lần đầu cạnh Măm: khung Măm (toạ độ màn hình) và Măm đang nằm mép phải hay trái. */
     private var coachAnchor: Rect? = null
     private var coachOnRight = true
-    private val coachText = "Kéo mình thả lên hình\nhoặc chữ nhé! 😋"
+    private val coachText = tr("Kéo mình thả lên hình\nhoặc chữ nhé! 😋")
 
     fun showCoach(anchor: Rect?, mamOnRight: Boolean) {
         coachAnchor = anchor; coachOnRight = mamOnRight; invalidate()
@@ -94,7 +94,7 @@ class HighlightView(context: Context) : View(context) {
         canvas.drawLine(dismissX - k, cy - k, dismissX + k, cy + k, dismissX1)
         canvas.drawLine(dismissX + k, cy - k, dismissX - k, cy + k, dismissX1)
         dismissText.alpha = (255 * a).toInt()
-        canvas.drawText(if (on) "Thả tay để ẩn Măm" else "Kéo vào đây để ẩn", dismissX, cy + r + 20 * d, dismissText)
+        canvas.drawText(if (on) tr("Thả tay để ẩn Măm") else tr("Kéo vào đây để ẩn"), dismissX, cy + r + 20 * d, dismissText)
         if (a < 1f) postInvalidateOnAnimation()
     }
 
@@ -144,7 +144,7 @@ class HighlightView(context: Context) : View(context) {
         Color.parseColor("#8FE3C8"), Color.parseColor("#9CCBFF"), Color.parseColor("#C7B8FF")
     )
 
-    fun burst(x: Float, y: Float, words: List<String> = listOf("Măm măm!", "Ngon quá!", "Nom nom!", "Ực!", "Yummy!")) {
+    fun burst(x: Float, y: Float, words: List<String> = listOf(tr("Măm măm!"), tr("Ngon quá!"), "Nom nom!", tr("Ực!"), "Yummy!")) {
         val rnd = java.util.Random()
         crumbs.clear()
         repeat(16) {
@@ -1606,7 +1606,7 @@ class HighlightView(context: Context) : View(context) {
             val r = RectF(it)
             canvas.drawRoundRect(r, 10 * d, 10 * d, fill)
             canvas.drawRoundRect(r, 10 * d, 10 * d, stroke)
-            label?.let { l -> drawLabel(canvas, r, if (progress > 0f) "Giữ để ăn…" else l) }
+            label?.let { l -> drawLabel(canvas, r, if (progress > 0f) tr("Giữ để ăn…") else l) }
             if (progress > 0f) {
                 // Thanh "giữ để ăn" chạy dọc mép trên khung: đầy là Măm đớp, không cần thả tay.
                 val bh = 6 * d

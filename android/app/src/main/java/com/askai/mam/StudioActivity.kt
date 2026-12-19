@@ -71,8 +71,8 @@ class StudioActivity : Activity() {
         // ---- thanh trên ----
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         bar.addView(text("‹", 30f, bold = true, color = t.coral).apply { setPadding(0, 0, dp(14), dp(4)); setOnClickListener { finish() } })
-        bar.addView(text("🎨 Xưởng", 22f, bold = true).apply { t.style(this, 900) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        bar.addView(pill("🎲 Ngẫu nhiên", filled = false) { randomize() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
+        bar.addView(text(tr("🎨 Xưởng"), 22f, bold = true).apply { t.style(this, 900) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(pill(tr("🎲 Ngẫu nhiên"), filled = false) { randomize() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
         col.addView(bar)
 
         // ---- ô xem thử ----
@@ -83,13 +83,13 @@ class StudioActivity : Activity() {
         }
         preview = MamView(this).apply {
             mood = MamView.Mood.DRAG; facingLeft = false
-            contentDescription = "Xem thử nhân vật"
+            contentDescription = tr("Xem thử nhân vật")
             setOnClickListener { demo() }
         }
         stage.addView(preview, LinearLayout.LayoutParams(dp(140), dp(140)))
         previewName = text("", 18f, bold = true, color = Color.parseColor("#2B2220")).apply { gravity = Gravity.CENTER }
         stage.addView(previewName, lp(top = 4))
-        stage.addView(text("👆 Chạm vào nhân vật để xem thử cách gom", 12.5f, color = Color.parseColor("#7A4A3A")).apply { gravity = Gravity.CENTER }, lp(top = 2))
+        stage.addView(text(tr("👆 Chạm vào nhân vật để xem thử cách gom"), 12.5f, color = Color.parseColor("#7A4A3A")).apply { gravity = Gravity.CENTER }, lp(top = 2))
         col.addView(stage, lp(top = 14))
 
         options = card()
@@ -97,12 +97,12 @@ class StudioActivity : Activity() {
 
         // ---- tên + câu thoại (giữ nguyên ô nhập, không dựng lại) ----
         val words = card()
-        words.addView(label("✏️ Tên nhân vật"))
-        nameField = field("Vd: Mèo Mướp, Bà Ngoại, Siêu nhân Bin", h.name.takeIf { Studio.hasDesign(this) } ?: "", 24)
+        words.addView(label(tr("✏️ Tên nhân vật")))
+        nameField = field(tr("Vd: Mèo Mướp, Bà Ngoại, Siêu nhân Bin"), h.name.takeIf { Studio.hasDesign(this) } ?: "", 24)
         words.addView(nameField, lp(top = 6))
-        words.addView(label("💬 Câu thoại khi gom xong"), lp(top = 16))
-        words.addView(text("Chữ bay lên mỗi lần nhân vật ăn xong, chọn ngẫu nhiên một câu.", 12.5f, color = t.muted), lp(top = 2))
-        val hints = listOf("Vd: Của bà hết!", "Vd: Meo meo, ngon!", "Vd: Hỏi AI liền nè")
+        words.addView(label(tr("💬 Câu thoại khi gom xong")), lp(top = 16))
+        words.addView(text(tr("Chữ bay lên mỗi lần nhân vật ăn xong, chọn ngẫu nhiên một câu."), 12.5f, color = t.muted), lp(top = 2))
+        val hints = listOf(tr("Vd: Của bà hết!"), "Vd: Meo meo, ngon!", tr("Vd: Hỏi AI liền nè"))
         for (i in 0 until 3) {
             val f = field(hints[i], h.shout.getOrNull(i)?.takeIf { Studio.hasDesign(this) } ?: "", 30)
             shoutFields += f
@@ -184,54 +184,54 @@ class StudioActivity : Activity() {
         options.removeAllViews()
         val hasPhoto = StudioPhoto.get(this) != null
 
-        options.addView(label("⚡ Cách gom"))
+        options.addView(label(tr("⚡ Cách gom")))
         options.addView(chips(Studio.STYLES.map { it.first.name to it.second }, style.name) { style = Hero.Style.valueOf(it); changed() }, lp(top = 6))
         options.addView(text(howTo(style), 12.5f, color = t.muted), lp(top = 6))
         if (style != Hero.Style.CHOMP) {
-            options.addView(chips(listOf("1" to "Cầm dụng cụ trên tay", "0" to "Tay không"), if (tool) "1" else "0") { tool = it == "1"; changed() }, lp(top = 8))
+            options.addView(chips(listOf("1" to tr("Cầm dụng cụ trên tay"), "0" to tr("Tay không")), if (tool) "1" else "0") { tool = it == "1"; changed() }, lp(top = 8))
         }
 
-        options.addView(label("🖼️ Hình dáng"), lp(top = 18))
-        options.addView(chips(listOf("0" to "🎨 Thân vẽ", "1" to "📷 Ảnh của bạn"), if (photo) "1" else "0") { photo = it == "1"; changed() }, lp(top = 6))
+        options.addView(label(tr("🖼️ Hình dáng")), lp(top = 18))
+        options.addView(chips(listOf("0" to tr("🎨 Thân vẽ"), "1" to tr("📷 Ảnh của bạn")), if (photo) "1" else "0") { photo = it == "1"; changed() }, lp(top = 6))
         if (photo) {
             options.addView(text(
-                if (hasPhoto) "Dùng ảnh riêng của Măm (ảnh người thân, thú cưng, hình tự vẽ). Mũ và dụng cụ vẫn đội/cầm trên ảnh."
-                else "Chọn ảnh người thân, thú cưng hay hình tự vẽ. Măm tự tách nền để ảnh há miệng ăn.",
+                if (hasPhoto) tr("Dùng ảnh riêng của Măm (ảnh người thân, thú cưng, hình tự vẽ). Mũ và dụng cụ vẫn đội/cầm trên ảnh.")
+                else tr("Chọn ảnh người thân, thú cưng hay hình tự vẽ. Măm tự tách nền để ảnh há miệng ăn."),
                 12.5f, color = t.muted), lp(top = 6))
-            options.addView(pill(if (hasPhoto) "Đổi ảnh khác" else "📷 Chọn ảnh từ máy", filled = !hasPhoto) { pickPhoto() },
+            options.addView(pill(if (hasPhoto) tr("Đổi ảnh khác") else tr("📷 Chọn ảnh từ máy"), filled = !hasPhoto) { pickPhoto() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)).apply { topMargin = dp(8) })
         } else {
-            options.addView(label("🎨 Màu thân"), lp(top = 16))
+            options.addView(label(tr("🎨 Màu thân")), lp(top = 16))
             options.addView(swatches(), lp(top = 6))
         }
 
-        options.addView(label("🎩 Mũ & tóc"), lp(top = 18))
+        options.addView(label(tr("🎩 Mũ & tóc")), lp(top = 18))
         options.addView(chips(Studio.HATS, hat) { hat = it; changed() }, lp(top = 6))
 
         if (!photo) {
-            options.addView(label("😎 Phụ kiện mặt"), lp(top = 18))
+            options.addView(label(tr("😎 Phụ kiện mặt")), lp(top = 18))
             options.addView(chips(Studio.FACES, face) { face = it; changed() }, lp(top = 6))
-            options.addView(label("👀 Đôi mắt"), lp(top = 18))
+            options.addView(label(tr("👀 Đôi mắt")), lp(top = 18))
             options.addView(chips(Studio.EYES, eyes) { eyes = it; changed() }, lp(top = 6))
         }
 
-        options.addView(label("🏷️ Biểu tượng"), lp(top = 18))
+        options.addView(label(tr("🏷️ Biểu tượng")), lp(top = 18))
         options.addView(chips(Studio.EMOJIS.map { it to it }, emoji, big = true) { emoji = it; changed() }, lp(top = 6))
     }
 
     private fun howTo(s: Hero.Style) = when (s) {
-        Hero.Style.CHOMP -> "Thả lên món nào ăn món đó, như Măm gốc."
-        Hero.Style.SWAT -> "Lướt qua các món, dừng nửa giây là \"bốp\" lấy món đó. Nhanh gấp đôi."
-        Hero.Style.NET -> "Kéo đi một vòng quanh thứ muốn lấy: lưới quây gọn cả vùng."
-        Hero.Style.HUG -> "Thả lên bài viết hay chuỗi tin nhắn: ôm trọn cả cụm."
-        Hero.Style.GRAVITY -> "Thả xuống là hố đen hút sạch cả màn hình, có rung và âm thanh."
-        Hero.Style.ZAP -> "Thả lên một món: sét giật lan sang các món kề trên dưới, kéo cả chuỗi về một lượt."
-        Hero.Style.WIND -> "Thả xuống chỗ nào: gió lốc cuốn hết chữ và hình từ đó lên tới đỉnh màn hình."
-        Hero.Style.EARTH -> "Thả lên món nào là đất nứt, món đó hoá đá vỡ thành tảng lăn về. Giữ yên ~1 giây để đập liên hoàn."
-        Hero.Style.LIGHT -> "Thả lên món nào là luồng sáng chiếu xuống, món đó tan thành hạt sáng bay về. Giữ yên ~1 giây để chiếu liên hoàn."
-        Hero.Style.DARK -> "Thả lên món nào là bóng tối loang ra kéo món đó chìm xuống, hoá khói tím bay về. Giữ yên ~1 giây để nuốt liên hoàn."
-        Hero.Style.FIRE -> "Thả lên món nào là lửa đốt món đó thành tàn tro, khói bay lên rồi hít vào. Giữ yên ~1 giây để đốt liên hoàn."
-        Hero.Style.WATER -> "Thả xuống chỗ nào: lốc xoáy nước cuốn hết chữ và hình từ đó xuống đáy màn hình."
+        Hero.Style.CHOMP -> tr("Thả lên món nào ăn món đó, như Măm gốc.")
+        Hero.Style.SWAT -> tr("Lướt qua các món, dừng nửa giây là \"bốp\" lấy món đó. Nhanh gấp đôi.")
+        Hero.Style.NET -> tr("Kéo đi một vòng quanh thứ muốn lấy: lưới quây gọn cả vùng.")
+        Hero.Style.HUG -> tr("Thả lên bài viết hay chuỗi tin nhắn: ôm trọn cả cụm.")
+        Hero.Style.GRAVITY -> tr("Thả xuống là hố đen hút sạch cả màn hình, có rung và âm thanh.")
+        Hero.Style.ZAP -> tr("Thả lên một món: sét giật lan sang các món kề trên dưới, kéo cả chuỗi về một lượt.")
+        Hero.Style.WIND -> tr("Thả xuống chỗ nào: gió lốc cuốn hết chữ và hình từ đó lên tới đỉnh màn hình.")
+        Hero.Style.EARTH -> tr("Thả lên món nào là đất nứt, món đó hoá đá vỡ thành tảng lăn về. Giữ yên ~1 giây để đập liên hoàn.")
+        Hero.Style.LIGHT -> tr("Thả lên món nào là luồng sáng chiếu xuống, món đó tan thành hạt sáng bay về. Giữ yên ~1 giây để chiếu liên hoàn.")
+        Hero.Style.DARK -> tr("Thả lên món nào là bóng tối loang ra kéo món đó chìm xuống, hoá khói tím bay về. Giữ yên ~1 giây để nuốt liên hoàn.")
+        Hero.Style.FIRE -> tr("Thả lên món nào là lửa đốt món đó thành tàn tro, khói bay lên rồi hít vào. Giữ yên ~1 giây để đốt liên hoàn.")
+        Hero.Style.WATER -> tr("Thả xuống chỗ nào: lốc xoáy nước cuốn hết chữ và hình từ đó xuống đáy màn hình.")
     }
 
     private fun chips(items: List<Pair<String, String>>, selected: String, big: Boolean = false, onPick: (String) -> Unit): View {
@@ -284,28 +284,28 @@ class StudioActivity : Activity() {
         val product = Store.studioProduct(this)
         val price = st?.price(product) ?: Store.fallbackPrice(product)
         if (owned) {
-            actions.addView(text("✅ Bạn đã mở khoá Xưởng: tạo và sửa nhân vật thoả thích.", 13.5f, color = t.muted))
-            actions.addView(pill("💾 Lưu & dùng nhân vật này", filled = true) { saveAndUse() },
+            actions.addView(text(tr("✅ Bạn đã mở khoá Xưởng: tạo và sửa nhân vật thoả thích."), 13.5f, color = t.muted))
+            actions.addView(pill(tr("💾 Lưu & dùng nhân vật này"), filled = true) { saveAndUse() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
         } else {
-            actions.addView(text("🔓 Mở khoá Xưởng nhân vật", 16f, bold = true))
+            actions.addView(text(tr("🔓 Mở khoá Xưởng nhân vật"), 16f, bold = true))
             actions.addView(text(if (product == Store.ALL_IN)
-                    "Thiết kế và xem thử miễn phí. Mở bằng Trọn gói một lần ($price): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom, kèm luôn cả 8 nhân vật hiệu ứng (Hắc Tinh, Lôi, Thuỷ, Hoả, Phong, Thổ, Quang, Ám) và nhân vật mới sau này. Sửa lại bao nhiêu lần cũng được."
-                else "Bạn đã có Bộ Nguyên Tố nên chỉ cần thêm Xưởng ($price): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom. Sửa lại bao nhiêu lần cũng được.",
+                    trf("Thiết kế và xem thử miễn phí. Mở bằng Trọn gói một lần ({0}): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom, kèm luôn cả 8 nhân vật hiệu ứng (Hắc Tinh, Lôi, Thuỷ, Hoả, Phong, Thổ, Quang, Ám) và nhân vật mới sau này. Sửa lại bao nhiêu lần cũng được.", price)
+                else trf("Bạn đã có Bộ Nguyên Tố nên chỉ cần thêm Xưởng ({0}): nhân vật của bạn ra trực màn hình với ảnh riêng, trang phục, câu thoại tự đặt và mọi cách gom. Sửa lại bao nhiêu lần cũng được.", price),
                 13.5f, color = t.muted), lp(top = 4))
-            actions.addView(pill("Mở khoá & dùng · $price", filled = true) {
+            actions.addView(pill(trf("Mở khoá & dùng · {0}", price), filled = true) {
                 Studio.save(this, draft()); useAfterBuy = true
-                st?.buy(this, product) ?: toast("Đang kết nối Google Play…")
+                st?.buy(this, product) ?: toast(tr("Đang kết nối Google Play…"))
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
-            actions.addView(pill("Lưu bản nháp", filled = false) { Studio.save(this, draft()); toast("Đã lưu bản nháp ✓") },
+            actions.addView(pill(tr("Lưu bản nháp"), filled = false) { Studio.save(this, draft()); toast(tr("Đã lưu bản nháp ✓")) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) })
             val foot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             foot.addView(text(when (st?.state) {
-                Store.State.READY -> "Thanh toán qua Google Play."
-                Store.State.UNAVAILABLE -> "Mở khoá cần cài Măm từ Google Play."
-                else -> "Đang kết nối Google Play…"
+                Store.State.READY -> tr("Thanh toán qua Google Play.")
+                Store.State.UNAVAILABLE -> tr("Mở khoá cần cài Măm từ Google Play.")
+                else -> tr("Đang kết nối Google Play…")
             }, 12f, color = t.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            foot.addView(text("Khôi phục", 12.5f, bold = true, color = t.coral).apply {
+            foot.addView(text(tr("Khôi phục"), 12.5f, bold = true, color = t.coral).apply {
                 setPadding(dp(8), dp(6), 0, dp(6)); setOnClickListener { st?.refresh(userAsked = true) }
             })
             actions.addView(foot, lp(top = 8))
@@ -316,7 +316,7 @@ class StudioActivity : Activity() {
         val h = draft()
         Studio.save(this, h)
         prefs.hero = Hero.CUSTOM
-        toast("${h.emoji} ${h.name} đã ra trực màn hình!")
+        toast(trf("{0} {1} đã ra trực màn hình!", h.emoji, h.name))
         finish()
     }
 

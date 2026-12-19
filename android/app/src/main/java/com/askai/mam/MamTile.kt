@@ -48,14 +48,14 @@ class MamTile : TileService() {
         val enabled = Prefs.isServiceOn(this) || MamOverlayService.canRun(this)
         val on = enabled && MamCore.running
         val visible = Prefs(this).mamVisible
-        tile.label = "Măm"
+        tile.label = tr("Măm")
         tile.state = if (on && visible) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= 29) {
             tile.subtitle = when {
-                !enabled -> "Chưa bật"
-                !on -> "Bị tắt ngầm"
-                visible -> "Đang hiện"
-                else -> "Đang ẩn"
+                !enabled -> tr("Chưa bật")
+                !on -> tr("Bị tắt ngầm")
+                visible -> tr("Đang hiện")
+                else -> tr("Đang ẩn")
             }
         }
         tile.updateTile()

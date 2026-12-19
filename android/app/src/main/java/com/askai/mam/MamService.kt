@@ -79,8 +79,8 @@ class MamService : AccessibilityService(), MamHost {
                 override fun onFailure(errorCode: Int) {
                     c.setOverlaysHidden(false)
                     done(null, t.bounds,
-                        if (errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW) "App này chặn chụp màn hình, Măm không ăn được 😢"
-                        else "Măm chưa chụp được (mã $errorCode), thử lại nhé")
+                        if (errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW) tr("App này chặn chụp màn hình, Măm không ăn được 😢")
+                        else trf("Măm chưa chụp được (mã {0}), thử lại nhé", errorCode))
                 }
             })
         }, 80)

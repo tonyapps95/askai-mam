@@ -101,8 +101,8 @@ class MamOverlayService : Service(), MamHost {
     private fun goForeground(capturing: Boolean) {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Măm đang trực", NotificationManager.IMPORTANCE_MIN).apply {
-                setShowBadge(false); description = "Giữ Măm sống trên màn hình"
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Măm đang trực"), NotificationManager.IMPORTANCE_MIN).apply {
+                setShowBadge(false); description = tr("Giữ Măm sống trên màn hình")
             })
         }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -110,14 +110,14 @@ class MamOverlayService : Service(), MamHost {
         val visible = Prefs(this).mamVisible
         val b = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_tile)
-            .setContentTitle(if (visible) "Măm đang trực màn hình 😋" else "Măm đang trốn 🙈")
-            .setContentText(if (capturing) "Đang nhìn màn hình để ăn món bạn thả" else "Kéo Măm thả lên hình hoặc chữ để hỏi AI")
+            .setContentTitle(if (visible) tr("Măm đang trực màn hình 😋") else tr("Măm đang trốn 🙈"))
+            .setContentText(if (capturing) tr("Đang nhìn màn hình để ăn món bạn thả") else tr("Kéo Măm thả lên hình hoặc chữ để hỏi AI"))
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, if (visible) "Ẩn Măm" else "Hiện Măm", toggle).build())
+            .addAction(Notification.Action.Builder(null, if (visible) tr("Ẩn Măm") else tr("Hiện Măm"), toggle).build())
         if (capturing) {
             val stopShare = PendingIntent.getService(this, 2, Intent(this, MamOverlayService::class.java).setAction(ACTION_STOP_SHARE), PendingIntent.FLAG_IMMUTABLE)
-            b.addAction(Notification.Action.Builder(null, "Dừng chia sẻ màn hình", stopShare).build())
+            b.addAction(Notification.Action.Builder(null, tr("Dừng chia sẻ màn hình"), stopShare).build())
         }
         val n = b.build()
         runCatching {
@@ -228,13 +228,13 @@ class MamOverlayService : Service(), MamHost {
 
     override fun find(x: Int, y: Int): Target? {
         val f = finder ?: return null
-        lastHit?.let { if (it.label != "Ôm cả cụm" && it.bounds.contains(x, y)) return it }
+        lastHit?.let { if (it.label != tr("Ôm cả cụm") && it.bounds.contains(x, y)) return it }
         return f.find(x, y).also { lastHit = it }
     }
 
     override fun findWide(x: Int, y: Int): Target? {
         val f = finder ?: return null
-        lastHit?.let { if (it.label == "Ôm cả cụm" && it.bounds.contains(x, y)) return it }
+        lastHit?.let { if (it.label == tr("Ôm cả cụm") && it.bounds.contains(x, y)) return it }
         return f.find(x, y, wide = true).also { lastHit = it }
     }
 
@@ -243,12 +243,12 @@ class MamOverlayService : Service(), MamHost {
         if (s != null) return done(crop(s, t.bounds), t.bounds, secureError(s, t.bounds))
         // Chưa có ảnh (lần đầu, hoặc chưa cho chia sẻ màn hình): xin phép rồi chụp mới.
         ensureCapture { ok ->
-            if (!ok) return@ensureCapture done(null, t.bounds, "Cần cho phép chia sẻ màn hình (chọn \"Toàn bộ màn hình\") thì Măm mới ăn được nha 🥺")
+            if (!ok) return@ensureCapture done(null, t.bounds, tr("Cần cho phép chia sẻ màn hình (chọn \"Toàn bộ màn hình\") thì Măm mới ăn được nha 🥺"))
             val c = core ?: return@ensureCapture done(null, t.bounds, null)
             c.setOverlaysHidden(true)
             grabber.freshSnapshot(SystemClock.uptimeMillis() + 450, 2500, minFrames = 4) { frame ->
                 c.setOverlaysHidden(false)
-                if (frame == null) return@freshSnapshot done(null, t.bounds, "Măm chưa nhìn thấy màn hình, thử lại nhé")
+                if (frame == null) return@freshSnapshot done(null, t.bounds, tr("Măm chưa nhìn thấy màn hình, thử lại nhé"))
                 val wide = Store.currentHero(this).style == Hero.Style.HUG
                 val hit = if (t.fixed) null else runCatching { RegionFinder(frame, resources.displayMetrics.density).find(px, py, wide) }.getOrNull()
                 val bounds = hit?.bounds ?: t.bounds
@@ -279,6 +279,6 @@ class MamOverlayService : Service(), MamHost {
             }
             y += 16
         }
-        return if (total > 20 && dark > total * 0.97) "App này chặn chụp màn hình, Măm không ăn được 😢" else null
+        return if (total > 20 && dark > total * 0.97) tr("App này chặn chụp màn hình, Măm không ăn được 😢") else null
     }
 }
