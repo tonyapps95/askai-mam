@@ -1,6 +1,6 @@
 // Măm – nền (service worker): chụp màn hình, gọi Claude API, menu chuột phải, phím tắt.
 
-const DEFAULTS = { mode: 'free', app: 'chatgpt', apiKey: '', model: 'claude-opus-5-5', visible: true };
+const DEFAULTS = { mode: 'free', app: 'chatgpt', apiKey: '', model: 'claude-opus-5-5', visible: true, hero: 'mam' };
 
 async function settings() {
   return { ...DEFAULTS, ...(await chrome.storage.local.get(Object.keys(DEFAULTS))) };
@@ -18,7 +18,7 @@ async function injectAll() {
   for (const t of tabs) await inject(t.id);
 }
 async function inject(tabId) {
-  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] }); return true; }
+  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['heroes.js', 'content.js'] }); return true; }
   catch (e) { return false; }
 }
 

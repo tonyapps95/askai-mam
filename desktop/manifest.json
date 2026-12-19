@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Măm – Kéo thả hỏi AI",
   "short_name": "Măm",
-  "version": "1.2.0",
-  "description": "Kéo bé Măm thả lên bài viết Facebook, Threads hay bất kỳ trang nào để kiểm chứng, tóm tắt, dịch bằng AI.",
+  "version": "2.0.0",
+  "description": "Kéo Măm (hoặc 11 nhân vật khác) thả lên bài viết, ảnh hay đoạn chữ trên bất kỳ trang nào để hỏi AI: kiểm chứng, tóm tắt, dịch.",
   "icons": {
     "16": "icons/mam16.png",
     "32": "icons/mam32.png",
@@ -37,6 +37,7 @@
         "<all_urls>"
       ],
       "js": [
+        "heroes.js",
         "content.js"
       ],
       "run_at": "document_idle"
@@ -49,5 +50,15 @@
       },
       "description": "Ẩn / hiện Măm"
     }
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "sprites/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
 }

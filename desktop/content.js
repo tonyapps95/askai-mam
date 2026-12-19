@@ -7,7 +7,7 @@
   old?.remove();
   window.__mamLoaded = true;
 
-  const S = { mode: 'free', app: 'chatgpt', apiKey: '', model: 'claude-opus-5-5', visible: true, pos: null };
+  const S = { mode: 'free', app: 'chatgpt', apiKey: '', model: 'claude-opus-5-5', visible: true, pos: null, hero: 'mam' };
   const SIZE = 64;
 
   // ---------------------------------------------------------------- dựng giao diện (Shadow DOM, không đụng CSS trang)
@@ -23,7 +23,7 @@
 .mam:hover{transform:scale(1.08)}
 .mam.drag{cursor:grabbing;transition:none;transform:scale(1.12)}
 .mam.dock{transition:left .25s ease,top .25s ease}
-.mam svg{width:100%;height:100%;overflow:visible}
+.mam .spr{width:100%;height:100%;background-repeat:no-repeat;image-rendering:auto}
 .hint{position:fixed;background:#2B2220;color:#FFF6F1;font-size:13px;font-weight:600;padding:7px 11px;border-radius:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}
 .hl{position:fixed;border:3px solid #FF7A59;background:rgba(255,122,89,.12);border-radius:12px;pointer-events:none;display:none;transition:all .12s ease;z-index:1}
 .hl .lbl{position:absolute;left:-3px;top:-30px;background:#FF7A59;color:#fff;font-size:13px;font-weight:700;padding:4px 10px;border-radius:10px;white-space:nowrap}
@@ -74,61 +74,22 @@
 </style>
 <div class="hl"><span class="lbl"></span></div>
 <div class="dzs"></div><div class="dz">✕<span>Kéo vào đây để ẩn</span></div>
-<div class="mam" title="Kéo Măm thả lên bài viết, ảnh hay đoạn chữ"><svg viewBox="0 0 100 100"><g class="g">
-  <path class="mouth" fill="#8C2F1F"/><path class="body"/>
-  <ellipse class="eye" rx="5.8" ry="5.8" fill="#3A2A2A"/><circle class="shine" r="2.2" fill="#fff"/>
-  <circle class="cheek" r="6" fill="#FFB3A1"/>
-</g>
-<defs><radialGradient id="mg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FFA07F"/><stop offset="1" stop-color="#F2603D"/></radialGradient></defs>
-</svg></div>
+<div class="mam" title="Kéo Măm thả lên bài viết, ảnh hay đoạn chữ"><div class="spr"></div></div>
 <div class="hint"></div>
-<div class="panel"><div class="ph"><span>😋 Măm</span><span class="title"></span><span class="x" title="Đóng (Esc)">✕</span></div><div class="pb"></div></div>
+<div class="panel"><div class="ph"><span class="who">😋 Măm</span><span class="title"></span><span class="x" title="Đóng (Esc)">✕</span></div><div class="pb"></div></div>
 <div class="toast"></div>`;
   (document.documentElement || document.body).appendChild(host);
 
   const $ = (s) => root.querySelector(s);
   const mam = $('.mam'), hl = $('.hl'), hint = $('.hint'), panel = $('.panel'), pbody = $('.pb'), toastEl = $('.toast');
   $('.ph .x').onclick = () => closePanel();
-  $('path.body').setAttribute('fill', 'url(#mg)');
 
-  // ---------------------------------------------------------------- vẽ Măm (miệng mở/khép)
-  let facingLeft = true, mood = 'idle', moodAt = performance.now(), raf = 0;
-  function sector(half) {
-    const c = 50, r = 44, h = (half * Math.PI) / 180;
-    const p = (a) => `${(c + r * Math.cos(a)).toFixed(2)},${(c + r * Math.sin(a)).toFixed(2)}`;
-    return {
-      body: `M${c},${c} L${p(h)} A${r},${r} 0 1 1 ${p(-h)} Z`,
-      mouth: `M${c},${c} L${p(-h)} A${r},${r} 0 0 1 ${p(h)} Z`,
-    };
-  }
-  function draw() {
-    const t = (performance.now() - moodAt) / 1000;
-    let half = 14, again = true;
-    if (mood === 'idle') half = 10 + 10 * Math.max(0, Math.sin(t * 1.6));
-    else if (mood === 'drag') half = 24;
-    else if (mood === 'hungry') half = 42 + 6 * Math.sin(t * 14);
-    else if (mood === 'chomp') {
-      const p = Math.min(1, t / 0.6);
-      half = 48 * Math.abs(Math.cos(p * 3 * Math.PI)) * (1 - p * 0.7);
-      if (p >= 1) setMood('chew');
-    } else if (mood === 'chew') { half = 4 + 9 * Math.abs(Math.sin(t * 9)); if (t > 1.4) setMood('happy'); }
-    else if (mood === 'happy') { half = 20; again = t < 0.2; }
-    const sp = sector(half);
-    $('path.body').setAttribute('d', sp.body);
-    $('path.mouth').setAttribute('d', sp.mouth);
-    $('.g').setAttribute('transform', facingLeft ? 'translate(100,0) scale(-1,1)' : '');
-    // mắt + má (trong hệ toạ độ trước khi lật)
-    const blink = mood === 'idle' && (performance.now() % 3700) < 130;
-    $('.eye').setAttribute('cx', 55); $('.eye').setAttribute('cy', 30);
-    const er = mood === 'hungry' ? 7 : 5.8;
-    $('.eye').setAttribute('rx', er); $('.eye').setAttribute('ry', blink ? 1 : er);
-    $('.shine').setAttribute('cx', 57); $('.shine').setAttribute('cy', 28);
-    $('.shine').style.display = blink ? 'none' : '';
-    $('.cheek').setAttribute('cx', 30); $('.cheek').setAttribute('cy', 56);
-    // nghỉ: ~12 khung/giây cho nhẹ máy
-    if (again) raf = mood === 'idle' ? setTimeout(() => requestAnimationFrame(draw), 80) : requestAnimationFrame(draw);
-  }
-  function setMood(m) { mood = m; moodAt = performance.now(); clearTimeout(raf); cancelAnimationFrame(raf); requestAnimationFrame(draw); }
+  // ---------------------------------------------------------------- vẽ nhân vật (hình xuất từ app điện thoại)
+  let facingLeft = true;
+  const anim = mamAnimate($('.spr'), SIZE, () => mamHero(S.hero).id, () => !facingLeft);
+  const moodMap = { drag: 'hungry', chew: 'chew' };
+  let mood = 'idle';
+  function setMood(m) { mood = m; anim.set(moodMap[m] || m); }
 
   // ---------------------------------------------------------------- vị trí, nằm sát mép
   let mx = 0, my = 0;
@@ -612,6 +573,8 @@
   let toastT = 0;
   function toast(s) { toastEl.textContent = s; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 5200); }
 
+  function setWho() { const h = mamHero(S.hero); $('.who').textContent = h.emoji + ' ' + h.name; }
+
   function applyVisible() {
     host.style.display = S.visible ? '' : 'none';
     if (S.visible) mam.style.display = '';
@@ -621,12 +584,13 @@
   // ---------------------------------------------------------------- khởi động
   chrome.storage.local.get(Object.keys(S)).then((v) => {
     Object.assign(S, v);
-    restorePos(); applyVisible(); setMood('idle');
+    restorePos(); applyVisible(); setMood('idle'); setWho();
     if (!v.seenHint) { setTimeout(() => showHint('Hi! Kéo mình thả lên bài viết để hỏi AI 😋'), 900); chrome.storage.local.set({ seenHint: true }); }
   });
   chrome.storage.onChanged.addListener((ch) => {
     for (const k in ch) if (k in S) S[k] = ch[k].newValue;
     if ('visible' in ch) applyVisible();
+    if ('hero' in ch) { setWho(); anim.refresh(); if (S.visible) { setMood('chomp'); } }
     if (('mode' in ch || 'app' in ch || 'apiKey' in ch) && panel.classList.contains('show') && !convo.length) openPanel();
   });
 })();
