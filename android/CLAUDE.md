@@ -78,6 +78,11 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 3. Măm Pro (39k/tháng, 299k/năm): AI trả lời sẵn qua máy chủ riêng (không cần key), tất cả nhân vật, xưởng tự tạo nhân vật.
 - Chỉ dùng nhân vật tự sáng tạo; không làm lại nhân vật/thương hiệu có bản quyền.
 
+## Agent test tự động + trang tổng quan (từ 20/12/2026)
+
+- **Agent test**: tác vụ theo lịch "Agent test AskAI Măm" (trig_01B9n67bgC4KCCjrR5dHJEwZ), 2 ngày/lần lúc 1:47 sáng giờ VN, mỗi lần mở phiên mới trong môi trường `askai-mam` (setup script cài Android SDK + AVD t30). Làm theo `android/qa/QA_AGENT.md`: đóng vai người dùng (xoay vòng 6 vai), tối đa 40 thao tác, ghi `android/qa/issues.json` + `runs.json`, `make_report.py` xuất `android/qa/reports/<ngày>.xlsx` và `latest.xlsx`, push lên main. Công cụ máy ảo: `android/qa/emu.sh`.
+- **Trang tổng quan**: https://claude.ai/artifact/X9MewL5hCVCuEyseRMQdJM (slug `f41cd6a7-3e5f-4c2d-9a9e-58f6f0d9c916`), nguồn ở `dashboard/` trong repo. Anh chọn Sửa / Bỏ qua / Để sau cho từng lỗi ngay trên trang (lưu trong db `decisions`). Mỗi lần làm việc: đọc `decisions` (db_list), cập nhật `dashboard/data.json` (ai đang làm gì, kế hoạch, mốc) và đăng lại file đó (xem `dashboard/README.md`).
+
 ## Việc có thể làm tiếp
 
 - Thử v1.0.1 trên máy thật (Facebook, Zalo, Messenger), chỉnh `RegionFinder` theo ảnh chụp anh gửi.
