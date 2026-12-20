@@ -90,3 +90,10 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 - Desktop **2.1** (tiện ích Chrome): bảng 3 thẻ giống app (🏠 Măm / 🦸 Nhân vật / 💬 Hỏi AI), đủ 12 nhân vật (hình xuất từ `MamView` thành sprite `desktop/sprites/<id>.webp`: hàng nghỉ 30 khung, đói 8, đớp 10, vui 1, khung 128px), ⭐ Câu hỏi của bạn, 🌐 Ngôn ngữ (`i18n.js` + `en.js`, `tr()` như Android; đổi ngôn ngữ thì Măm trên trang tự gắn lại). Trên máy tính mọi nhân vật đều đớp từng món, chưa có hiệu ứng nguyên tố, chưa có Tính cách.
 - Desktop: tiện ích trình duyệt ở `desktop/` trong repo GitHub `tonyapps95/askai-mam` (code Android ở `android/`). Mỗi lần sửa thì push lên repo.
 - Có thể đưa lên Google Play (bản không bắt buộc Trợ năng dễ duyệt hơn).
+
+### Hai agent định kỳ (Karen → Ellen, xen kẽ)
+- **Karen** (gom feedback): ngày chẵn 1:17 sáng giờ VN, scheduled task trig_011r3rDo1jRaHJh5apqPCovx. Hướng dẫn `android/qa/feedback/KAREN.md`.
+  Nguồn: `android/qa/feedback/inbox.md` (anh dán, repo công khai nên không dán thông tin cá nhân) + GitHub Issues có nhãn/tiêu đề "Feedback".
+  Kết quả: `android/qa/feedback/feedback.json` (K-xxx), mục "Chờ Ellen" giao Ellen kiểm.
+- **Ellen** (agent test): ngày lẻ 1:47 sáng, trig_01B9n67bgC4KCCjrR5dHJEwZ. Hướng dẫn `android/qa/QA_AGENT.md`; kiểm feedback Karen giao trước rồi test theo vai.
+- Excel `android/qa/reports/latest.xlsx` có trang "Feedback (Karen)"; dashboard có mục "Feedback Karen gom" (data.json `fb`).

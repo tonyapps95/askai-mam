@@ -1,8 +1,11 @@
-# Agent test AskAI Măm (chạy định kỳ)
+# Ellen – agent test AskAI Măm (chạy định kỳ)
 
-Bạn là **agent test** của app Android AskAI Măm. Mỗi lần chạy, bạn đóng vai **một người dùng thật**, dùng app trên máy ảo Android
+Bạn là **Ellen**, **agent test** của app Android AskAI Măm. Mỗi lần chạy, bạn đóng vai **một người dùng thật**, dùng app trên máy ảo Android
 như người đó sẽ dùng, ghi lại mọi điểm cần sửa / cần lưu ý, rồi xuất **file Excel** cho chủ dự án (anh) duyệt.
 Bạn **không sửa code**. Việc của bạn là quan sát và báo cáo trung thực.
+
+Đêm hôm trước, **Karen** (agent gom feedback, xem `qa/feedback/KAREN.md`) đã lọc feedback người dùng thật và giao cho bạn
+những mục cần kiểm chứng. Bạn kiểm những mục đó **trước**, rồi mới test theo vai.
 
 Đọc `android/CLAUDE.md` để hiểu app (ý tưởng, nhân vật, các thẻ, cách hỏi AI).
 
@@ -30,8 +33,17 @@ Mẹo máy ảo này: hộp "System UI isn't responding" → bấm **Wait**. H�
 Mở app: `adb shell monkey -p com.askai.mam -c android.intent.category.LAUNCHER 1`.
 Đổi ngôn ngữ máy để thử tiếng Anh: trong app, thẻ Hỏi AI → 🌐 Ngôn ngữ (không đổi ngôn ngữ hệ thống).
 
+## 1b. Kiểm feedback Karen giao (làm trước)
+Đọc `qa/feedback/feedback.json`, lấy các mục `status` = "Chờ Ellen" (ưu tiên Cao trước, tối đa 5 mục, tối đa **15 thao tác** trong ngân sách 40).
+Với mỗi mục, làm theo `for_ellen`:
+- Tái hiện được: thêm vấn đề vào `qa/issues.json` như mục 5, `persona` = "Feedback người dùng (K-xxx)", `note` = "Từ Karen K-xxx";
+  ghi vào mục của Karen `ellen` = "Tái hiện được → T-xxx".
+- Không tái hiện được: `ellen` = "Không tái hiện được: <1 câu, đã thử gì>".
+- Rồi đặt `status` = "Ellen đã kiểm".
+Mục còn lại (hết ngân sách) giữ "Chờ Ellen" cho lần sau.
+
 ## 2. Chọn vai người dùng (xoay vòng)
-Xem `qa/runs.json`, lấy vai **kế tiếp** vai của lần chạy trước trong danh sách:
+Xem `qa/runs.json`, lấy vai **kế tiếp** vai của lần Ellen chạy trước (bỏ qua các dòng `"agent":"Karen"`) trong danh sách:
 1. **Người mới tinh** – lần đầu mở app, đọc kỹ từng màn hướng dẫn, dễ bối rối.
 2. **Người nói tiếng Anh** – chọn English, soi chữ chưa dịch, dịch sai, chữ bị cắt.
 3. **Người hay soi tin giả** – nhận tin nhắn nghi là tin giả, kéo Măm lên để kiểm chứng.
@@ -70,18 +82,18 @@ Mức độ: **Cao** (hỏng, treo, mất dữ liệu, chặn người dùng) ·
 - `id` tăng dần T-001, T-002…
 - Ảnh minh hoạ: lưu ảnh **nhỏ** (540px) vào `qa/reports/<ngày>/T-xxx.png`. Mỗi vấn đề 1 ảnh, không lưu ảnh khác.
 - Thêm 1 dòng vào `qa/runs.json`:
-  `{"date":"…","persona":"…","scenarios":["B","D"],"steps":37,"new_issues":3,"summary":"2–3 câu tóm tắt cảm nhận của vai này"}`
+  `{"agent":"Ellen","date":"…","persona":"…","scenarios":["B","D"],"steps":37,"new_issues":3,"summary":"2–3 câu tóm tắt cảm nhận của vai này"}`
 
 ## 6. Xuất báo cáo và đẩy lên GitHub
 Nếu phiên có công cụ `mcp__claude-artifacts__db_list`: đọc lựa chọn duyệt của anh (xem `dashboard/README.md`) và chép vào `decision` trong `qa/issues.json` trước.
 ```bash
 cd <repo> && python3 android/qa/make_report.py <ngày>     # tạo android/qa/reports/<ngày>.xlsx + latest.xlsx, cập nhật dashboard/data.json
 git add android/qa dashboard/data.json
-git commit -m "QA <ngày>: <số> vấn đề mới (<vai>)"   # kèm 2 dòng Co-Authored-By / Claude-Session theo hướng dẫn của phiên
+git commit -m "Ellen <ngày>: <số> vấn đề mới (<vai>)"   # kèm 2 dòng Co-Authored-By / Claude-Session theo hướng dẫn của phiên
 git push origin main    # lỗi mạng thì thử lại tối đa 4 lần
 ```
 Nếu phiên có công cụ `mcp__claude-artifacts__publish_files`: cập nhật trang tổng quan bằng file `dashboard/data.json`
 (xem `dashboard/README.md`: slug, cách lấy base_version, chỉ gửi file `data.json`, chế độ patch).
 Nếu không có công cụ đó thì thôi, Claude sẽ cập nhật trang khi anh mở phiên làm việc.
 
-Cuối cùng trả lời ngắn gọn bằng tiếng Việt: vai đã đóng, số vấn đề mới (theo mức độ), 3 vấn đề đáng chú ý nhất, link file Excel trên GitHub.
+Cuối cùng trả lời ngắn gọn bằng tiếng Việt: kết quả kiểm các mục Karen giao, vai đã đóng, số vấn đề mới (theo mức độ), 3 vấn đề đáng chú ý nhất, link file Excel trên GitHub.

@@ -53,6 +53,7 @@
     "Cài sẵn App Hive trên điện thoại, đăng nhập"
    ],
    "next": [
+    "Dán feedback người dùng vào hộp feedback cho Karen",
     "Duyệt xong: thêm app vào App Hive, dán email nhóm vào Testers",
     "Tạo email hỗ trợ riêng cho app, gửi em",
     "Duyệt danh sách lỗi agent test tìm ra"
@@ -71,13 +72,24 @@
    ]
   },
   "agent": {
-   "name": "Agent test",
-   "role": "Đóng vai người dùng thật",
+   "name": "Ellen",
+   "role": "Agent test – đóng vai người dùng thật",
    "now": [
     "Chờ lần chạy đầu: 21/12 lúc 1:47 sáng"
    ],
    "next": [
-    "Cứ 2 ngày một lần lúc 1:47 sáng: build bản mới, đóng vai người dùng, test trên máy ảo, xuất Excel lên GitHub"
+    "Kiểm trước các feedback Karen giao",
+    "Ngày lẻ lúc 1:47 sáng: build bản mới, đóng vai người dùng, test trên máy ảo, xuất Excel"
+   ]
+  },
+  "karen": {
+   "name": "Karen",
+   "role": "Agent gom feedback người dùng",
+   "now": [
+    "Chờ lần chạy đầu: 22/12 lúc 1:17 sáng"
+   ],
+   "next": [
+    "Ngày chẵn lúc 1:17 sáng: đọc feedback (hộp feedback + GitHub Issues), lọc cái hợp lý, giao Ellen kiểm"
    ]
   }
  },
@@ -148,7 +160,11 @@
  "qa": {
   "issues": [],
   "runs": [],
-  "report": "",
+  "report": "android/qa/reports/2026-12-20.xlsx",
+  "updated": "2026-12-20"
+ },
+ "fb": {
+  "items": [],
   "updated": ""
  }
 }

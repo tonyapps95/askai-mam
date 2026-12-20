@@ -83,8 +83,15 @@ a{color:var(--neon2)}
 @media(max-width:760px){.road{grid-template-columns:minmax(0,1fr);gap:4px}.road:before,.road .fill{display:none}.st{display:grid;grid-template-columns:52px 1fr;gap:12px;text-align:left;align-items:center}.dot{margin:0}}
 /* bảng */
 .panel{background:var(--panel);border:1px solid var(--line);padding:16px 18px;position:relative;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
-.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media(max-width:860px){.who{grid-template-columns:minmax(0,1fr)}}
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1100px){.who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.who{grid-template-columns:minmax(0,1fr)}}
+.fb{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:14px}
+@media(max-width:640px){.fb{grid-template-columns:minmax(0,1fr)}}
+.fb q{display:block;font-size:16px;color:var(--ink);quotes:none}
+.fb q:before{content:'“';color:var(--neon2)}.fb q:after{content:'”';color:var(--neon2)}
+.fb .ell{font-size:14px;color:var(--neon2);margin-top:6px}
+.v-ok{border-color:var(--neon)!important;color:var(--neon)!important}.v-no{border-color:var(--hot)!important;color:var(--hot)!important}.v-q{border-color:var(--warn)!important;color:var(--warn)!important}
 .col h3{margin:0;font-size:19px;display:flex;align-items:center;gap:10px;font-family:Orbitron;font-weight:800}
 .col h3 i{width:40px;height:40px;display:grid;place-items:center;font-style:normal;color:#021006;font-size:14px;font-weight:900;flex:none;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
 .col .r{color:var(--mute);font-size:14px;margin:2px 0 10px 50px}
@@ -171,8 +178,15 @@ footer{color:var(--mute);font-size:13px;padding:20px 0 40px;font-family:"Share T
 </div></section>
 
 <section><div class="wrap">
+  <h2>Feedback Karen gom</h2>
+  <p class="sub">Ý kiến người dùng thật, Karen lọc cái hợp lý rồi giao Ellen kiểm trên app · <a href="https://github.com/tonyapps95/askai-mam/edit/main/android/qa/feedback/inbox.md">Dán feedback mới cho Karen</a></p>
+  <div class="stats" id="fbstats"></div>
+  <div class="list" id="fblist"></div>
+</div></section>
+
+<section><div class="wrap">
   <div class="qhead">
-    <div><h2>Lỗi agent test tìm ra</h2><p class="sub" style="margin-bottom:0">Chọn Sửa / Bỏ qua / Để sau ở từng mục. Emily đọc được lựa chọn của anh.</p></div>
+    <div><h2>Lỗi Ellen tìm ra</h2><p class="sub" style="margin-bottom:0">Chọn Sửa / Bỏ qua / Để sau ở từng mục. Emily đọc được lựa chọn của anh.</p></div>
     <div class="bar">
       <button class="btn" id="dl" hidden>⬇ Tải Excel</button>
       <a class="btn ghost" id="gh" href="https://github.com/tonyapps95/askai-mam/raw/main/android/qa/reports/latest.xlsx">Excel trên GitHub</a>
@@ -254,11 +268,26 @@ function hud() {
   road.forEach((s) => log.push(`[${s.s === 'done' ? 'OK' : s.s === 'doing' ? 'RUN' : 'WAIT'}] ${s.t}`));
   (d.releases || []).slice(0, 4).forEach((r) => log.push(`RELEASE ${r.v} :: ${r.n}`));
   (d.plan || []).slice(0, 4).forEach((p) => log.push(`QUEUE ${p.when} → ${p.what}`));
-  ['anh', 'em', 'agent'].forEach((k) => d.who?.[k]?.now?.[0] && log.push(`${d.who[k].name.toUpperCase()} :: ${d.who[k].now[0]}`));
+  ['anh', 'em', 'karen', 'agent'].forEach((k) => d.who?.[k]?.now?.[0] && log.push(`${d.who[k].name.toUpperCase()} :: ${d.who[k].now[0]}`));
   log.push(`QA :: ${iss.length} lỗi mở · ${runs.length} lần chạy`);
   $('#ticker').innerHTML = log.map((t) => `<span>${esc(t)}</span>`).join('<em>///</em>');
 }
 
+function renderFb() {
+  const all = D.fb?.items || [];
+  const c = (v) => all.filter((x) => x.verdict === v).length;
+  $('#fbstats').innerHTML = [['Feedback', all.length, ''], ['Hợp lý', c('Hợp lý'), ''], ['Chờ Ellen', all.filter((x) => x.status === 'Chờ Ellen').length, ''], ['Không hợp lý', c('Không hợp lý'), 'hi']]
+    .map(([l, n, k]) => `<div class="stat ${k}"><b data-n="${n}">0</b><span>${l}</span></div>`).join('');
+  countUp($('#fbstats'));
+  const VC = { 'Hợp lý': 'v-ok', 'Chưa rõ': 'v-q', 'Không hợp lý': 'v-no' };
+  const VO = { 'Hợp lý': 0, 'Chưa rõ': 1, 'Không hợp lý': 2 };
+  $('#fblist').innerHTML = all.length ? all.slice().sort((a, b) => (VO[a.verdict] ?? 3) - (VO[b.verdict] ?? 3) || (SEV[a.priority] ?? 3) - (SEV[b.priority] ?? 3)).slice(0, 30).map((x) => `<div class="fb panel"><div>
+      <div class="meta"><span class="num">${esc(x.id)}</span><span class="${VC[x.verdict] || ''}">${esc(x.verdict)}</span><span class="sev-${esc(x.priority)}">${esc(x.priority)}</span><span>${esc(x.type)}</span><span>${esc((x.sources || []).join(', '))}</span>${x.count > 1 ? `<span>×${esc(x.count)} người</span>` : ''}</div>
+      <q>${esc(x.quote)}</q><p style="margin:6px 0 0;color:var(--mute);font-size:14px"><b style="color:var(--ink)">Karen:</b> ${esc(x.reason)}</p>
+      ${x.ellen ? `<div class="ell">▶ Ellen: ${esc(x.ellen)}</div>` : ''}</div>
+      <div class="meta" style="align-content:flex-start"><span>${esc(x.status)}</span></div></div>`).join('')
+    : `<div class="empty">Chưa có feedback nào. Anh dán feedback vào hộp feedback (link phía trên) hoặc mở GitHub Issue có chữ "Feedback"; Karen đọc lúc 1:17 sáng ngày chẵn.</div>`;
+}
 function render() {
   const d = D;
   typeOut($('#headline'), d.headline);
@@ -266,7 +295,8 @@ function render() {
   $('#road').innerHTML = '<div class="fill" id="fill"></div>' + d.road.map((s, i) => `<div class="st ${esc(s.s)}"><div class="dot">${s.s === 'done' ? '✓' : s.s === 'doing' ? '<img src="mam.png" alt="Măm đang ở đây">' : i + 1}</div><div><b>${esc(s.t)}</b><small>${esc(s.d)}</small></div></div>`).join('');
   $('#upd').textContent = 'Cập nhật ' + d.updated + (d.qa?.updated ? ' · agent test chạy lần cuối ' + d.qa.updated : '');
   const col = (k, c, ic, sig) => { const w = d.who[k]; return `<div class="col panel"><h3><i style="background:${c};box-shadow:0 0 14px ${c}">${ic}</i>${esc(w.name)}</h3><div class="r">${esc(w.role)}</div><div class="sig">● ${sig}</div><h4>Đang làm</h4><ul>${w.now.map((t) => `<li class="now">${esc(t)}</li>`).join('')}</ul><h4>Tiếp theo</h4><ul>${w.next.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`; };
-  $('#who').innerHTML = col('anh', '#FFE14D', 'A', 'ONLINE') + col('em', '#39FF88', 'E', 'PROCESSING') + col('agent', '#00F5D4', 'QA', 'STANDBY');
+  $('#who').innerHTML = col('anh', '#FFE14D', 'A', 'ONLINE') + col('em', '#39FF88', 'E', 'PROCESSING') + col('agent', '#00F5D4', 'EL', 'STANDBY') + (d.who.karen ? col('karen', '#FF2E88', 'KA', 'LISTENING') : '');
+  renderFb();
   $('#plan').innerHTML = d.plan.map((p) => `<li><span class="w">${esc(p.when)}</span><span>${esc(p.what)}</span><span class="o">${esc(p.who)}</span></li>`).join('');
   $('#rel').innerHTML = d.releases.map((r) => `<div><b>${esc(r.v)}</b><span>${esc(r.n)} · ${esc(r.d)}</span></div>`).join('');
   renderIssues();
@@ -285,7 +315,7 @@ function renderIssues() {
   const list = all.filter((x) => (!fs || x.severity === fs) && (!fd || (fd === '-' ? !dOf(x) : dOf(x) === fd)))
     .sort((a, b) => (SEV[a.severity] ?? 3) - (SEV[b.severity] ?? 3) || a.id.localeCompare(b.id));
   if (!all.length) {
-    $('#issues').innerHTML = `<div class="empty">Chưa có lỗi nào. Agent test sẽ chạy lần đầu theo lịch (2 ngày/lần, 1:47 sáng). Kết quả hiện ở đây và trong file Excel.</div>`;
+    $('#issues').innerHTML = `<div class="empty">Chưa có lỗi nào. Ellen chạy lần đầu đêm nay (ngày lẻ, 1:47 sáng). Kết quả hiện ở đây và trong file Excel.</div>`;
   } else if (!list.length) {
     $('#issues').innerHTML = `<div class="empty">Không có mục nào khớp bộ lọc.</div>`;
   } else {
