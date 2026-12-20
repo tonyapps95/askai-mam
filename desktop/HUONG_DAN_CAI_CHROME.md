@@ -16,3 +16,6 @@ Không cần điện thoại, không cần bật chế độ nhà phát triển 
 
 ## Cập nhật bản mới
 Giải nén bản mới đè lên đúng thư mục cũ → vào `chrome://extensions` → bấm nút ↻ (tải lại) ở thẻ Măm.
+
+## Đổi ngôn ngữ
+Bấm biểu tượng Măm → thẻ 💬 **Hỏi AI** → 🌐 **Ngôn ngữ · Language** → chọn Tự động / Tiếng Việt / English. Các trang đang mở tự đổi theo, không cần tải lại.

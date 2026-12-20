@@ -82,5 +82,6 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 
 - Thử v1.0.1 trên máy thật (Facebook, Zalo, Messenger), chỉnh `RegionFinder` theo ảnh chụp anh gửi.
 - Bài dài hơn 1 màn hình: hiện phải ăn từng phần + "Gom thêm món" (có thể làm tự cuộn + ghép ảnh).
+- Desktop **2.1** (tiện ích Chrome): bảng 3 thẻ giống app (🏠 Măm / 🦸 Nhân vật / 💬 Hỏi AI), đủ 12 nhân vật (hình xuất từ `MamView` thành sprite `desktop/sprites/<id>.webp`: hàng nghỉ 30 khung, đói 8, đớp 10, vui 1, khung 128px), ⭐ Câu hỏi của bạn, 🌐 Ngôn ngữ (`i18n.js` + `en.js`, `tr()` như Android; đổi ngôn ngữ thì Măm trên trang tự gắn lại). Trên máy tính mọi nhân vật đều đớp từng món, chưa có hiệu ứng nguyên tố, chưa có Tính cách.
 - Desktop: tiện ích trình duyệt ở `desktop/` trong repo GitHub `tonyapps95/askai-mam` (code Android ở `android/`). Mỗi lần sửa thì push lên repo.
 - Có thể đưa lên Google Play (bản không bắt buộc Trợ năng dễ duyệt hơn).
