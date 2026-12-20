@@ -75,7 +75,14 @@ function flash() { $('#saved').style.opacity = 1; clearTimeout(t); t = setTimeou
 
 // Kiểm tra trang đang mở: Măm có hiện ở đây không?
 (async () => {
-  if (isTab) return;
+  if (isTab) {
+    $('#here').style.display = '';
+    $('#hereMsg').innerHTML = '🎉 Cài xong rồi! Măm <b>không hiện trên trang này</b> (trang cài đặt của tiện ích). Mở <b>Facebook</b>, báo hay trang web bất kỳ là thấy Măm ở <b>mép phải</b> màn hình.<br><br>📌 Biểu tượng Măm trên thanh công cụ: bấm <b>🧩</b> (góc phải trên) → bấm <b>ghim 📌</b> cạnh "Măm".';
+    $('#callMam').style.display = '';
+    $('#callMam').textContent = '🌐 Mở thử trang web có Măm';
+    $('#callMam').onclick = () => chrome.tabs.create({ url: 'https://vnexpress.net' });
+    return;
+  }
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!t) return;
   const show = (msg, btn) => { $('#here').style.display = ''; $('#hereMsg').innerHTML = msg; $('#callMam').style.display = btn ? '' : 'none'; };

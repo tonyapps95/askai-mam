@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Măm – Kéo thả hỏi AI",
   "short_name": "Măm",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Kéo Măm (hoặc 11 nhân vật khác) thả lên bài viết, ảnh hay đoạn chữ trên bất kỳ trang nào để hỏi AI: kiểm chứng, tóm tắt, dịch.",
   "icons": {
     "16": "icons/mam16.png",
