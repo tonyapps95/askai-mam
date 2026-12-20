@@ -1,0 +1,47 @@
+{
+ "updated": "2026-12-20",
+ "app": {"name": "AskAI Măm", "android": "2.2.1", "code": 34, "chrome": "2.1.0"},
+ "headline": "Đã gửi Google duyệt Closed testing, đang chờ kết quả",
+ "road": [
+  {"t": "Làm app", "d": "v1.0 → 2.2.1", "s": "done"},
+  {"t": "Hồ sơ CH Play", "d": "Trang Store Việt + Anh, khai báo", "s": "done"},
+  {"t": "Internal testing", "d": "Bản 32 đang chạy", "s": "done"},
+  {"t": "Google duyệt Closed testing", "d": "Gửi 20/12, chờ 1–7 ngày", "s": "doing"},
+  {"t": "App Hive 14 ngày", "d": "Cần ≥ 12 tester liên tục", "s": "todo"},
+  {"t": "Xin lên Production", "d": "Google trả lời ~7 ngày", "s": "todo"},
+  {"t": "Ra mắt CH Play", "d": "Bán nhân vật, quảng bá", "s": "todo"}
+ ],
+ "who": {
+  "anh": {"name": "Anh", "role": "Chủ dự án", "now": [
+     "Chờ Google duyệt bản Closed testing (bản 34)",
+     "Cài sẵn App Hive trên điện thoại, đăng nhập"],
+   "next": ["Duyệt xong: thêm app vào App Hive, dán email nhóm vào Testers",
+     "Tạo email hỗ trợ riêng cho app, gửi em",
+     "Duyệt danh sách lỗi agent test tìm ra"]},
+  "em": {"name": "Emily", "role": "Claude – lập trình", "now": [
+     "Dựng agent test tự động + trang tổng quan này"],
+   "next": ["Sửa các lỗi anh duyệt \"Sửa\"",
+     "Gắn email hỗ trợ vào nút Góp ý và chính sách riêng tư",
+     "Bản Chrome: thêm Tính cách, hiệu ứng nhân vật"]},
+  "agent": {"name": "Agent test", "role": "Đóng vai người dùng thật", "now": [
+     "Chưa chạy lần nào – lần đầu theo lịch"],
+   "next": ["2 ngày/lần lúc 2:00 sáng: build bản mới, test trên máy ảo, xuất Excel"]}
+ },
+ "plan": [
+  {"when": "20–27/12", "what": "Google duyệt Closed testing", "who": "Google"},
+  {"when": "Sau khi duyệt", "what": "Vào App Hive, bắt đầu đếm 14 ngày", "who": "Anh"},
+  {"when": "Trong 14 ngày", "what": "Test app của thành viên khác mỗi ngày (15–30 phút)", "who": "Anh"},
+  {"when": "Trong 14 ngày", "what": "Ra 1–2 bản sửa theo góp ý tester + agent test", "who": "Em"},
+  {"when": "Trong 14 ngày", "what": "Tạo 11 sản phẩm bán trong app, thử mua bằng license testing", "who": "Anh + Em"},
+  {"when": "Hết 14 ngày", "what": "Apply for production, trả lời bảng câu hỏi của Google", "who": "Anh + Em"}
+ ],
+ "releases": [
+  {"v": "Android 2.2.1", "d": "19/12", "n": "Phần mua bán nhẹ nhàng hơn"},
+  {"v": "Android 2.2", "d": "19/12", "n": "Tiếng Anh, Góp ý, Báo cáo câu trả lời AI"},
+  {"v": "Chrome 2.1", "d": "20/12", "n": "Chọn ngôn ngữ, Câu hỏi của bạn"},
+  {"v": "Chrome 2.0", "d": "20/12", "n": "Bảng 3 thẻ như điện thoại, 12 nhân vật"},
+  {"v": "Android 2.1.1", "d": "12/2026", "n": "Target API 36 cho Google Play"},
+  {"v": "Android 2.0", "d": "12/2026", "n": "Đủ 7 nguyên tố + Hắc Tinh"}
+ ],
+ "qa": {"issues": [], "runs": [], "report": "", "updated": ""}
+}

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AskAI Măm – tổng quan dự án</title>
+<meta name="claude:search" content="Trang tổng quan dự án app Android AskAI Măm: con đường từ làm app tới lên CH Play, ai đang làm gì, kế hoạch sắp tới và danh sách lỗi do agent test tự động tìm ra. Có nút duyệt từng lỗi và tải báo cáo Excel. Giống một bảng điều phối dự án kiểu kanban gọn với tông cam hồng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FFF6F1,#1C1412);--card:light-dark(#fff,#2A1F1C);--ink:light-dark(#2B2220,#FBEDE7);--mute:light-dark(#7A6A66,#BFA9A2);--line:light-dark(#F3D9CC,#4A3631);--coral:#FF7A59;--pink:#FF5C8A;--deep:light-dark(#B83A0B,#FFB39B);--band:light-dark(#FF7A59,#7A2A16);--soft:light-dark(#FFF1EA,#3A2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0;font-weight:900}
+h2{font-size:24px;margin:0 0 4px;font-weight:900}
+.sub{color:var(--mute);margin:0 0 16px}
+section{padding:32px 0}
+button,select,input{font:inherit;color:inherit}
+/* băng đầu */
+.band{background:var(--band);color:#fff;padding:28px 0 34px}
+.band .top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.band img{width:76px;height:76px}
+.band p{margin:6px 0 0;font-size:18px;font-weight:700;opacity:.95}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chips span{background:rgba(255,255,255,.2);border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px}
+.road{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:28px;position:relative}
+.road:before{content:"";position:absolute;left:4%;right:4%;top:23px;height:6px;border-radius:3px;background:rgba(255,255,255,.3)}
+.st{position:relative;text-align:center}
+.dot{width:52px;height:52px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:rgba(255,255,255,.25);border:3px solid rgba(255,255,255,.55);position:relative}
+.st.done .dot{background:#fff;color:var(--coral);border-color:#fff}
+.st.doing .dot{background:#fff;border-color:#FFE27A;box-shadow:0 0 0 6px rgba(255,226,122,.45)}
+.st.doing .dot img{width:62px;height:62px;position:absolute;top:-14px}
+.st b{display:block;font-size:14.5px;line-height:1.2}
+.st small{display:block;font-size:12.5px;opacity:.9;line-height:1.3;margin-top:3px}
+@media(max-width:760px){.road{grid-template-columns:minmax(0,1fr);gap:4px}.road:before{left:25px;right:auto;top:10px;bottom:10px;width:6px;height:auto}.st{display:grid;grid-template-columns:52px 1fr;gap:12px;text-align:left;align-items:center}.dot{margin:0}}
+/* ai làm gì */
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:860px){.who{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.col h3{margin:0;font-size:19px;display:flex;align-items:center;gap:10px}
+.col h3 i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-style:normal;color:#fff;font-size:17px;font-weight:900;flex:none}
+.col .r{color:var(--mute);font-size:14px;margin:2px 0 10px 50px}
+.col h4{margin:12px 0 6px;font-size:13px;color:var(--mute);font-weight:800}
+.col ul{margin:0;padding:0;list-style:none}
+.col li{padding:7px 10px;border-radius:12px;background:var(--soft);margin-bottom:6px;font-size:15px}
+.col li.now{background:light-dark(#FFE4D9,#4A2A20);font-weight:700}
+/* lỗi */
+.qhead{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px;min-width:110px}
+.stat b{display:block;font-size:30px;line-height:1.1;font-weight:900}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.hi b{color:#E5484D}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:44px;font-weight:800;cursor:pointer;background:var(--coral);color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:transparent;color:var(--deep);border:1.5px solid var(--coral)}
+.btn:focus-visible,select:focus-visible{outline:3px solid #FFE27A;outline-offset:2px}
+select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.list{display:flex;flex-direction:column;gap:10px}
+.is{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:14px}
+@media(max-width:640px){.is{grid-template-columns:minmax(0,1fr)}}
+.is h5{margin:0;font-size:16.5px}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px;font-size:13px}
+.meta span{background:var(--soft);border-radius:99px;padding:2px 10px}
+.sev-Cao{background:#FFE1E1!important;color:#B3122A}.sev-Vừa{background:#FFF3D6!important;color:#8A5A00}.sev-Thấp{background:#E6F4E6!important;color:#2E6B2E}
+.is p{margin:4px 0;font-size:15px;color:var(--mute)}
+.is p b{color:var(--ink)}
+.dec select{width:100%}
+.dec small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:18px;padding:22px;color:var(--mute)}
+.runs{margin-top:16px;font-size:15px}
+.runs div{padding:8px 0;border-top:1px solid var(--line)}
+/* kế hoạch + bản */
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.plan{list-style:none;margin:0;padding:0;counter-reset:p}
+.plan li{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:baseline}
+.plan .w{font-weight:800;color:var(--deep);font-size:14px}
+.plan .o{font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;background:var(--soft)}
+@media(max-width:520px){.plan li{grid-template-columns:minmax(0,1fr)}}
+.rel div{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rel b{flex:none;width:120px}
+.rel span{color:var(--mute)}
+footer{color:var(--mute);font-size:13px;padding:20px 0 40px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="top"><img src="mam.png" alt=""><div><h1>AskAI Măm</h1><p id="headline">Đang tải…</p></div></div>
+  <div class="chips" id="chips"></div>
+  <div class="road" id="road"></div>
+</div></div>
+
+<section><div class="wrap">
+  <h2>Ai đang làm gì</h2>
+  <p class="sub" id="upd"></p>
+  <div class="who" id="who"></div>
+</div></section>
+
+<section style="background:var(--soft)"><div class="wrap">
+  <div class="qhead">
+    <div><h2>Lỗi agent test tìm ra</h2><p class="sub" style="margin:0">Chọn "Sửa / Bỏ qua / Để sau" ngay ở từng mục. Emily đọc được lựa chọn của anh.</p></div>
+    <div class="bar">
+      <button class="btn" id="dl" hidden>⬇ Tải Excel</button>
+      <a class="btn ghost" id="gh" href="https://github.com/tonyapps95/askai-mam/raw/main/android/qa/reports/latest.xlsx">Excel trên GitHub</a>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="bar" style="margin-bottom:12px">
+    <label for="fSev" class="sub" style="margin:0">Mức độ</label>
+    <select id="fSev"><option value="">Tất cả</option><option>Cao</option><option>Vừa</option><option>Thấp</option></select>
+    <label for="fDec" class="sub" style="margin:0">Đã duyệt</label>
+    <select id="fDec"><option value="">Tất cả</option><option value="-">Chưa duyệt</option><option>Sửa</option><option>Bỏ qua</option><option>Để sau</option></select>
+  </div>
+  <div class="list" id="issues"></div>
+  <div class="runs" id="runs"></div>
+</div></section>
+
+<section><div class="wrap two">
+  <div><h2>Kế hoạch sắp tới</h2><p class="sub">Từ giờ tới lúc lên CH Play chính thức</p><ol class="plan" id="plan"></ol></div>
+  <div><h2>Các bản đã ra</h2><p class="sub">Mới nhất ở trên</p><div class="rel" id="rel"></div></div>
+</div></section>
+
+<footer><div class="wrap">Dữ liệu cập nhật bởi Emily và agent test. Mã nguồn: github.com/tonyapps95/askai-mam</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SEV = { Cao: 0, 'Vừa': 1, 'Thấp': 2 };
+let D = null, dec = {}, db = null;
+const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
+
+function render() {
+  const d = D;
+  $('#headline').textContent = d.headline;
+  $('#chips').innerHTML = [`Android ${d.app.android} (bản ${d.app.code})`, `Chrome ${d.app.chrome}`].map((t) => `<span>${esc(t)}</span>`).join('');
+  $('#road').innerHTML = d.road.map((s, i) => `<div class="st ${esc(s.s)}"><div class="dot">${s.s === 'done' ? '✓' : s.s === 'doing' ? '<img src="mam.png" alt="Măm đang ở đây">' : i + 1}</div><div><b>${esc(s.t)}</b><small>${esc(s.d)}</small></div></div>`).join('');
+  $('#upd').textContent = 'Cập nhật ' + d.updated + (d.qa?.updated ? ' · agent test chạy lần cuối ' + d.qa.updated : '');
+  const col = (k, c, ic) => { const w = d.who[k]; return `<div class="col"><h3><i style="background:${c}">${ic}</i>${esc(w.name)}</h3><div class="r">${esc(w.role)}</div><h4>Đang làm</h4><ul>${w.now.map((t) => `<li class="now">${esc(t)}</li>`).join('')}</ul><h4>Tiếp theo</h4><ul>${w.next.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`; };
+  $('#who').innerHTML = col('anh', '#FF5C8A', 'A') + col('em', '#FF7A59', 'E') + col('agent', '#5B3FD1', 'QA');
+  $('#plan').innerHTML = d.plan.map((p) => `<li><span class="w">${esc(p.when)}</span><span>${esc(p.what)}</span><span class="o">${esc(p.who)}</span></li>`).join('');
+  $('#rel').innerHTML = d.releases.map((r) => `<div><b>${esc(r.v)}</b><span>${esc(r.n)} · ${esc(r.d)}</span></div>`).join('');
+  renderIssues();
+}
+
+function renderIssues() {
+  const all = (D.qa?.issues || []).filter((x) => x.status !== 'Đã sửa');
+  const dOf = (x) => dec[x.id]?.decision || x.decision || '';
+  const cnt = (f) => all.filter(f).length;
+  $('#stats').innerHTML = [
+    ['Đang mở', all.length, ''], ['Mức Cao', cnt((x) => x.severity === 'Cao'), 'hi'],
+    ['Chưa duyệt', cnt((x) => !dOf(x)), ''], ['Cần sửa', cnt((x) => dOf(x) === 'Sửa'), ''],
+  ].map(([l, n, c]) => `<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join('');
+  const fs = $('#fSev').value, fd = $('#fDec').value;
+  const list = all.filter((x) => (!fs || x.severity === fs) && (!fd || (fd === '-' ? !dOf(x) : dOf(x) === fd)))
+    .sort((a, b) => (SEV[a.severity] ?? 3) - (SEV[b.severity] ?? 3) || a.id.localeCompare(b.id));
+  if (!all.length) {
+    $('#issues').innerHTML = `<div class="empty">Chưa có lỗi nào. Agent test sẽ chạy lần đầu theo lịch (2 ngày/lần, 2:00 sáng). Kết quả hiện ở đây và trong file Excel.</div>`;
+  } else if (!list.length) {
+    $('#issues').innerHTML = `<div class="empty">Không có mục nào khớp bộ lọc.</div>`;
+  } else {
+    $('#issues').innerHTML = list.map((x) => {
+      const v = dOf(x), when = dec[x.id]?.at ? ' · ' + new Date(dec[x.id].at).toLocaleString('vi-VN') : '';
+      return `<div class="is"><div><h5>${esc(x.id)} · ${esc(x.title)}</h5>
+        <div class="meta"><span class="sev-${esc(x.severity)}">${esc(x.severity)}</span><span>${esc(x.screen)}</span><span>${esc(x.persona)}</span><span>Thấy ${esc(x.found)}</span>${x.note ? `<span>${esc(x.note)}</span>` : ''}</div>
+        <p>${esc(x.detail)}</p>${x.steps ? `<p><b>Tái hiện:</b> ${esc(x.steps)}</p>` : ''}${x.suggestion ? `<p><b>Đề xuất:</b> ${esc(x.suggestion)}</p>` : ''}
+        ${x.shot ? `<p><a href="https://github.com/tonyapps95/askai-mam/blob/main/android/qa/${encodeURI(x.shot)}">Xem ảnh chụp</a></p>` : ''}</div>
+        <div class="dec"><label class="sub" for="d-${esc(x.id)}" style="margin:0;font-size:13px">Anh duyệt</label>
+        <select id="d-${esc(x.id)}" data-id="${esc(x.id)}" ${db ? '' : 'disabled'}><option value="">Chưa duyệt</option>${['Sửa', 'Bỏ qua', 'Để sau'].map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>
+        <small>${db ? (v ? 'Đã lưu' + esc(when) : '') : 'Duyệt trong file Excel nếu ô này bị khoá'}</small></div></div>`;
+    }).join('');
+  }
+  const runs = (D.qa?.runs || []).slice().reverse().slice(0, 5);
+  $('#runs').innerHTML = runs.length ? '<h4 style="margin:0 0 4px">Các lần agent chạy</h4>' + runs.map((r) => `<div><b>${esc(r.date)}</b> · ${esc(r.persona)} · ${esc(r.steps)} bước · ${esc(r.new_issues)} lỗi mới<br><span style="color:var(--mute)">${esc(r.summary)}</span></div>`).join('') : '';
+}
+
+$('#fSev').onchange = renderIssues;
+$('#fDec').onchange = renderIssues;
+$('#issues').addEventListener('change', async (e) => {
+  const s = e.target.closest('select[data-id]'); if (!s || !db) return;
+  const id = s.dataset.id;
+  try { await db.doc('decisions/' + id).set({ id, decision: s.value, at: Date.now() }); toast('Đã lưu: ' + id + ' → ' + (s.value || 'Chưa duyệt')); }
+  catch (err) { toast('Chưa lưu được, thử lại nha'); }
+});
+
+// Tạo file Excel ngay trên trang (kèm lựa chọn duyệt của anh).
+async function makeXlsx() {
+  if (!window.XLSX) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  const rows = (D.qa?.issues || []).filter((x) => x.status !== 'Đã sửa').map((x) => ({
+    'Mã': x.id, 'Mức độ': x.severity, 'Màn hình': x.screen, 'Vai người dùng': x.persona, 'Vấn đề': x.title, 'Chi tiết': x.detail,
+    'Cách tái hiện': x.steps, 'Đề xuất sửa': x.suggestion, 'Phát hiện': x.found, 'Anh duyệt': dec[x.id]?.decision || x.decision || '', 'Ghi chú của anh': x.note || '' }));
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Mã': '', 'Vấn đề': 'Chưa có lỗi nào' }]);
+  ws['!cols'] = [8, 9, 16, 18, 40, 50, 40, 40, 11, 12, 30].map((w) => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Vấn đề');
+  return new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+}
+
+fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => { D = d; render(); })
+  .catch(() => { $('#headline').textContent = 'Không tải được dữ liệu. Thử tải lại trang.'; });
+
+(async () => {
+  const c = window.claude;
+  if (!c?.use) return;
+  const dl = await c.use('downloads');
+  if (dl) {
+    $('#dl').hidden = false;
+    $('#dl').onclick = async () => {
+      if (!D) return;
+      try { const data = await makeXlsx(); await dl.save({ filename: 'AskAI-Mam-loi-test-' + (D.qa?.updated || D.updated) + '.xlsx', data }); toast('Đã tải file Excel'); }
+      catch (e) { if (e?.code !== 'declined') toast('Không tải được, dùng nút "Excel trên GitHub" nha'); }
+    };
+  }
+  db = await c.use('db');
+  if (!db) return;
+  db.collection('decisions').onSnapshot((snap) => {
+    dec = {}; snap.docs.forEach((x) => { const v = x.data(); dec[v.id || x.id] = v; });
+    if (D) renderIssues();
+  }, () => {});
+  if (D) renderIssues();
+})();
+}
+</script>
+</body>
+</html>

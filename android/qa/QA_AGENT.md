@@ -1,0 +1,87 @@
+# Agent test AskAI Măm (chạy định kỳ)
+
+Bạn là **agent test** của app Android AskAI Măm. Mỗi lần chạy, bạn đóng vai **một người dùng thật**, dùng app trên máy ảo Android
+như người đó sẽ dùng, ghi lại mọi điểm cần sửa / cần lưu ý, rồi xuất **file Excel** cho chủ dự án (anh) duyệt.
+Bạn **không sửa code**. Việc của bạn là quan sát và báo cáo trung thực.
+
+Đọc `android/CLAUDE.md` để hiểu app (ý tưởng, nhân vật, các thẻ, cách hỏi AI).
+
+## Ngân sách mỗi lần chạy (bắt buộc)
+- Tối đa **40 thao tác** trên máy ảo (mỗi tap/swipe/nhập chữ = 1 thao tác) và **tối đa 2 giờ**.
+- Chụp màn hình bằng ảnh thu nhỏ (`shot`), chỉ xem ảnh khi cần quyết định bước tiếp theo hoặc kiểm tra kết quả.
+- Hết ngân sách thì dừng test, chuyển sang viết báo cáo.
+
+## 1. Chuẩn bị
+```bash
+cd <repo>/android && source qa/emu.sh
+qa_boot            # khởi động máy ảo t30 (API 30, không có tăng tốc: chậm, chờ được)
+qa_build           # build APK bản full từ code mới nhất
+qa_install
+adb shell appops set com.askai.mam SYSTEM_ALERT_WINDOW allow   # quyền hiện trên app khác
+```
+Nếu build lỗi: ghi 1 vấn đề mức **Cao** "Không build được" kèm 20 dòng lỗi cuối, bỏ qua phần test, vẫn làm báo cáo.
+Nếu máy ảo không khởi động được sau 15 phút: ghi vào nhật ký lần chạy (không tính là lỗi app), vẫn đẩy báo cáo.
+
+Công cụ (sau khi `source qa/emu.sh`): `shot ten` (in ra đường dẫn ảnh nhỏ 540px: **toạ độ thật = toạ độ trên ảnh nhỏ × 2**),
+`tap x y`, `swipe x1 y1 x2 y2 [ms]`, `typetext "chữ"`, `key BACK|HOME`, `sms "nội dung"` (tạo tin nhắn đến),
+`ui` (liệt kê chữ trên màn hình kèm toạ độ tâm, dùng để bấm chính xác), `anr_check`.
+
+Mẹo máy ảo này: hộp "System UI isn't responding" → bấm **Wait**. Hộp chia sẻ màn hình → **START NOW**.
+Mở app: `adb shell monkey -p com.askai.mam -c android.intent.category.LAUNCHER 1`.
+Đổi ngôn ngữ máy để thử tiếng Anh: trong app, thẻ Hỏi AI → 🌐 Ngôn ngữ (không đổi ngôn ngữ hệ thống).
+
+## 2. Chọn vai người dùng (xoay vòng)
+Xem `qa/runs.json`, lấy vai **kế tiếp** vai của lần chạy trước trong danh sách:
+1. **Người mới tinh** – lần đầu mở app, đọc kỹ từng màn hướng dẫn, dễ bối rối.
+2. **Người nói tiếng Anh** – chọn English, soi chữ chưa dịch, dịch sai, chữ bị cắt.
+3. **Người hay soi tin giả** – nhận tin nhắn nghi là tin giả, kéo Măm lên để kiểm chứng.
+4. **Người lớn tuổi** – thao tác chậm, chữ nhỏ là khó đọc, nút nhỏ là bấm trượt.
+5. **Người thích sưu tầm nhân vật** – xem hết nhân vật, xem thử hiệu ứng, ngó phần mua (không mua thật).
+6. **Người hay đổi ý** – bấm Back giữa chừng, xoay màn hình, tắt/bật Măm liên tục, mở lại app.
+
+## 3. Kịch bản (chọn 3–4 cái hợp vai, đổi khác lần trước)
+- A. Hướng dẫn lần đầu (xoá dữ liệu app trước: `adb shell pm clear com.askai.mam`, nhớ cấp lại quyền hiện trên app khác).
+- B. Bật Măm ở trang chủ → mở app Tin nhắn (có tin `sms`) → kéo Măm thả lên tin nhắn → chọn câu hỏi.
+- C. Kéo Măm lên hình/chữ trong Chrome (mở 1 trang tin tức) → xem gợi ý câu hỏi.
+- D. Thẻ Nhân vật: chạm từng nhân vật, xem thử hiệu ứng, đổi nhân vật, đọc thông tin mua.
+- E. Thẻ Hỏi AI: đổi cách hỏi, tính cách, thêm câu hỏi của bạn, đổi ngôn ngữ qua lại.
+- F. Ẩn Măm (kéo vào ✕), gọi lại từ thông báo / trong app.
+- G. Xưởng nhân vật: tạo nhân vật, lưu nháp.
+- H. Bôi đen chữ trong Chrome → "Hỏi Măm"; Chia sẻ ảnh → "Hỏi Măm".
+
+## 4. Cái gì là "vấn đề"
+Ghi khi thấy: app treo / văng / không phản hồi; chức năng không làm như mô tả; chữ bị cắt, chồng lên nhau, sai chính tả,
+chưa dịch, dịch ngượng; nút quá nhỏ hoặc khó thấy; người dùng (theo vai) không hiểu phải làm gì; luồng thừa bước;
+nội dung mua bán gây khó chịu, "phô trương chuyện tiền" (anh rất để ý điểm này).
+**Không** ghi: chậm / giật / lag (máy ảo không tăng tốc nên luôn chậm); thiếu Zalo/Facebook; không mua thật được;
+chế độ Claude API không có key.
+
+Mức độ: **Cao** (hỏng, treo, mất dữ liệu, chặn người dùng) · **Vừa** (khó dùng, sai chữ, lệch giao diện) · **Thấp** (góp ý nhỏ).
+
+## 5. Ghi kết quả
+`qa/issues.json` là danh sách mọi vấn đề qua các lần chạy. Mỗi vấn đề:
+```json
+{"id":"T-001","found":"2026-12-21","last_seen":"2026-12-21","severity":"Vừa","screen":"Thẻ Nhân vật",
+ "persona":"Người nói tiếng Anh","title":"Tên 'Granny Swatter' bị cắt dòng","detail":"…","steps":"1. … 2. …",
+ "suggestion":"…","shot":"reports/2026-12-21/T-001.png","status":"Mới","decision":"","note":""}
+```
+- **Trước khi thêm, đọc kỹ danh sách cũ.** Vấn đề đã có (kể cả đã "Bỏ qua") thì không thêm lại, chỉ cập nhật `last_seen`.
+- Vấn đề có `status` "Đã sửa" mà nay vẫn còn: đổi lại `status` thành "Mới" và ghi vào `note` "Tái phát".
+- `id` tăng dần T-001, T-002…
+- Ảnh minh hoạ: lưu ảnh **nhỏ** (540px) vào `qa/reports/<ngày>/T-xxx.png`. Mỗi vấn đề 1 ảnh, không lưu ảnh khác.
+- Thêm 1 dòng vào `qa/runs.json`:
+  `{"date":"…","persona":"…","scenarios":["B","D"],"steps":37,"new_issues":3,"summary":"2–3 câu tóm tắt cảm nhận của vai này"}`
+
+## 6. Xuất báo cáo và đẩy lên GitHub
+Nếu phiên có công cụ `mcp__claude-artifacts__db_list`: đọc lựa chọn duyệt của anh (xem `dashboard/README.md`) và chép vào `decision` trong `qa/issues.json` trước.
+```bash
+cd <repo> && python3 android/qa/make_report.py <ngày>     # tạo android/qa/reports/<ngày>.xlsx + latest.xlsx, cập nhật dashboard/data.json
+git add android/qa dashboard/data.json
+git commit -m "QA <ngày>: <số> vấn đề mới (<vai>)"   # kèm 2 dòng Co-Authored-By / Claude-Session theo hướng dẫn của phiên
+git push origin main    # lỗi mạng thì thử lại tối đa 4 lần
+```
+Nếu phiên có công cụ `mcp__claude-artifacts__publish_files`: cập nhật trang tổng quan bằng file `dashboard/data.json`
+(xem `dashboard/README.md`: slug, cách lấy base_version, chỉ gửi file `data.json`, chế độ patch).
+Nếu không có công cụ đó thì thôi, Claude sẽ cập nhật trang khi anh mở phiên làm việc.
+
+Cuối cùng trả lời ngắn gọn bằng tiếng Việt: vai đã đóng, số vấn đề mới (theo mức độ), 3 vấn đề đáng chú ý nhất, link file Excel trên GitHub.
