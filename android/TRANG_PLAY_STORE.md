@@ -63,3 +63,59 @@ AskAI Măm là ứng dụng độc lập, không liên kết với OpenAI, Googl
 | Ảnh nổi bật (feature graphic) | 1024 × 500 | ✅ `store/feature-1024x500.png` |
 | Ảnh chụp màn hình điện thoại | 2–8 ảnh, dọc | ✅ `store/1-keo-tha.png` … `store/6-mien-phi.png` (1080 × 1920) |
 | Video (khuyên có) | YouTube | 15–30 giây: kéo Măm → hỏi AI → có câu trả lời. Cũng dùng được cho khai báo quyền chụp màn hình |
+
+---
+
+# English store listing (en-US)
+
+Play Console → **Grow → Store presence → Main store listing** → **Manage translations → Add your own translations → English (United States) – en-US** → paste the texts below.
+
+## App name (≤ 30)
+
+AskAI Măm – Drag & Ask AI
+
+## Short description (≤ 80)
+
+Drag Măm onto any picture or message and ask ChatGPT, Gemini or Claude at once!
+
+## Full description
+
+A friend sent a strange picture, a rumor on Facebook, a tricky homework question? No need to save the image or copy the text. Just drag Măm onto it – Măm "eats" that content and helps you ask AI right away!
+
+😋 WHAT CAN MĂM DO?
+• Drag and drop onto pictures, messages and posts in WhatsApp, Facebook, Messenger… any app
+• Suggested questions that fit what it just ate: "What is this?", "Is this true?", "Translate this for me"…
+• Send to ChatGPT, Gemini or Claude with one tap – free, using the AI app you already have
+• Eat several items at once to compare or ask about them together
+• Select text → "Ask Măm", or Share an image → "Ask Măm"
+
+🦸 12 CHARACTERS, EACH GRABS IN ITS OWN WAY
+Free: Măm, Granny Swatter, Grandpa Net, Chubby Hugger.
+Effect characters (with their own vibration and sounds):
+• 🌀 Black Star – opens a black hole that sucks up the whole screen
+• ⚡ Thunder Orb – lightning strikes and chains to nearby items
+• 💧 Water Orb – a water tornado sweeps everything away
+• 🔥 Fire Orb – burns it to ash and inhales the smoke
+• 🍃 Wind Orb – a whirlwind lifts the words into the sky
+• 🪨 Earth Orb – turns it to stone, cracks and shatters it
+• ☀️ Light Orb – dissolves it into sparkling light
+• 🌑 Shadow Orb – a pool of shadow swallows it whole
+
+🎨 CHARACTER STUDIO
+Turn a photo of your cat or your own drawing into a character! Pick how it grabs, its hat, glasses, body color and its own catchphrases.
+
+🎭 MĂM'S PERSONALITY
+Cute, Detective (spots fake news), Tutor (explains homework), or Comeback King – when it eats a nasty comment, Măm turns red and asks if you want help writing a reply 😤
+
+⭐ YOUR OWN QUESTIONS
+Save the questions you ask often, and add some context about yourself so AI answers fit you better.
+
+🌐 English and Vietnamese.
+
+🔒 PRIVACY
+Măm has no servers, collects no data and shows no ads. Măm only looks at the screen when you allow it, and only takes the spot where you drop it. If you use your own API key, it is stored only on your device.
+
+💎 BUY ONCE, KEEP FOREVER
+Măm is free. Effect characters are sold individually, or save with the Elements Pack (all 8 characters) or the All-in Pack (includes the Character Studio and future characters). No subscriptions, no ads.
+
+AskAI Măm is an independent app and is not affiliated with OpenAI, Google or Anthropic.
