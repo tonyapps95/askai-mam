@@ -74,7 +74,8 @@
    "name": "Ellen",
    "role": "Agent test – đóng vai người dùng thật",
    "now": [
-    "Chờ lần chạy đầu: 21/12 lúc 1:47 sáng"
+    "Lần 1 (21/12): tìm 10 lỗi (4 Vừa, 6 Thấp), app không treo/văng",
+    "Lần tới: 23/12 lúc 1:47 sáng"
    ],
    "next": [
     "Kiểm trước các feedback Karen giao",
@@ -152,13 +153,190 @@
   }
  ],
  "qa": {
-  "issues": [],
-  "runs": [],
-  "report": "android/qa/reports/2026-12-20.xlsx",
-  "updated": "2026-12-20"
+  "issues": [
+   {
+    "id": "T-001",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Vừa",
+    "screen": "Trang chủ / Măm nổi",
+    "persona": "Người mới tinh",
+    "title": "Bong bóng \"Drag me onto a picture or text!\" không tự tắt, cùng Măm nổi che nội dung trong chính app",
+    "detail": "Sau hướng dẫn, vào trang chủ: Măm nổi ở mép phải kèm bong bóng nhắc đè lên dòng \"Let Măm run in background\" và nút Open (không đọc được, không bấm được). Bong bóng vẫn còn sau hơn 20 giây và theo sang cả app Tin nhắn. Măm nổi cũng che lưới nhân vật, thẻ Mẹo hay và mũi tên câu hỏi trong bảng hỏi.",
+    "steps": "1. Xoá dữ liệu app, làm hết hướng dẫn. 2. Bấm \"Done! Enter the app\". 3. Nhìn mục Ready? ở trang chủ.",
+    "suggestion": "Bong bóng nhắc chỉ hiện vài giây hoặc tắt khi chạm; khi đang ở trong app AskAI Măm thì ẩn Măm nổi (hoặc thu nhỏ/đẩy sát mép) để không che nút.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-002",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Vừa",
+    "screen": "Hướng dẫn lần đầu – bước 3",
+    "persona": "Người mới tinh",
+    "title": "3 câu hỏi mẫu sau khi Măm ăn bài mẫu trông như nút nhưng chạm không có phản hồi",
+    "detail": "Sau khi kéo Măm vào bài mẫu, hiện 3 thẻ \"Is it true? Fact-check it for me\" (tô nổi như nút chính), \"Summarize…\", \"Explain…\". Chạm vào không có gì xảy ra (code OnboardingActivity không gắn sự kiện chạm). Người mới tưởng app bị đơ.",
+    "steps": "1. Xoá dữ liệu app, mở app. 2. Đi tới bước \"Try dragging Măm!\". 3. Kéo Măm vào bài mẫu. 4. Chạm \"Is it true? Fact-check it for me\".",
+    "suggestion": "Cho thẻ phản hồi khi chạm (rung nhẹ + câu \"Ngoài đời Măm sẽ mở ChatGPT/Gemini/Claude với câu này\") hoặc làm thẻ trông không bấm được (bỏ nền gradient).",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-003",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Vừa",
+    "screen": "Bảng hỏi (Măm nổi)",
+    "persona": "Người mới tinh",
+    "title": "Kéo Măm lên tin nhắn SMS lừa đảo: bảng ghi \"Măm ate 1 image\", gợi ý toàn câu về ảnh, không có \"Is it true?\"",
+    "detail": "Hướng dẫn lần đầu hứa câu đầu tiên là \"Is it true? Fact-check it for me\", nhưng khi ăn tin nhắn chữ thật (SMS \"tài khoản bị khoá, bấm link…\") bảng hỏi chỉ có: What is this?, Analyze this image in detail, Read the text in this image and translate into English, What should I do with this?. Người mới muốn kiểm tin nghi lừa đảo phải tự vào Hỏi AI → Your questions thêm câu kiểm chứng.",
+    "steps": "1. Gửi SMS lừa đảo tới máy. 2. Mở Tin nhắn, mở hội thoại. 3. Kéo Măm thả lên bong bóng tin nhắn. 4. Xem danh sách Quick questions.",
+    "suggestion": "Ảnh chụp có nhiều chữ (bong bóng chat) thì gọi là \"tin nhắn/đoạn chữ\" và ưu tiên câu \"Có thật không? Kiểm chứng giùm\"; hoặc thêm sẵn câu kiểm chứng vào Your questions mặc định cho người mới.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-004",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Vừa",
+    "screen": "Trang chủ – Ready?",
+    "persona": "Người mới tinh",
+    "title": "Bước \"Let Măm run in background\" bảo chọn Battery → \"Unrestricted\" nhưng nút Open chỉ mở trang App info chung",
+    "detail": "Nút Open mở App info; mục Battery nằm trong Advanced phải tự tìm. Trên Android 11 (máy test) không có lựa chọn \"Unrestricted\" (chỉ có từ Android 12), nên người mới không làm theo được và bước này mãi chưa xong.",
+    "steps": "1. Trang chủ, mục Ready?. 2. Bấm Open ở dòng \"Let Măm run in background\".",
+    "suggestion": "Dùng hộp xin bỏ tối ưu pin của hệ thống (ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) hoặc mở thẳng trang tối ưu pin; đổi chữ hướng dẫn theo phiên bản Android.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-005",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Bảng chia sẻ (Other app)",
+    "persona": "Người mới tinh",
+    "title": "Khi chọn câu hỏi mà máy chưa có app AI, bảng Chia sẻ hiện chính \"AskAI Măm – Ask Măm\"",
+    "detail": "Chạm câu hỏi → mở bảng Chia sẻ của Android; lựa chọn đầu tiên là chính AskAI Măm, chọn vào chỉ quay vòng lại Măm. Gây rối cho người mới.",
+    "steps": "1. Máy chưa cài ChatGPT/Gemini/Claude. 2. Kéo Măm lên tin nhắn. 3. Chạm một câu trong Quick questions.",
+    "suggestion": "Loại AskActivity khỏi bảng chọn (Intent.EXTRA_EXCLUDE_COMPONENTS); khi chưa có app AI thì gợi ý cài app thay vì mở bảng Chia sẻ trống.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-006",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Lần kéo Măm đầu tiên",
+    "persona": "Người mới tinh",
+    "title": "Hộp hệ thống \"Start recording or casting… passwords, payment details\" bật lên không có lời giải thích trước",
+    "detail": "Lần đầu thả Măm lên app khác, Android hiện hộp ghi hình màn hình với cảnh báo mật khẩu, thanh toán. Hướng dẫn lần đầu không nhắc trước hộp này nên người mới dễ sợ và bấm Cancel.",
+    "steps": "1. Xoá dữ liệu app, làm hướng dẫn. 2. Mở app Tin nhắn. 3. Kéo Măm thả lên tin nhắn.",
+    "suggestion": "Thêm 1 câu ở bước cấp quyền (hoặc 1 màn nhỏ trước hộp): \"Android sẽ hỏi cho phép ghi màn hình, bấm Start now. Măm chỉ nhìn món bạn thả.\"",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-007",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Thông báo",
+    "persona": "Người mới tinh",
+    "title": "Khi Măm đang ẩn, thông báo vẫn ghi \"Looking at the screen…\" và biểu tượng chia sẻ màn hình vẫn sáng",
+    "detail": "Kéo Măm vào ✕ để ẩn: thông báo đổi thành \"Măm is hiding 🙈\" nhưng dòng dưới vẫn \"Looking at the screen to eat what you drop on\" và icon cast trên thanh trạng thái vẫn còn. Người lo riêng tư sẽ thắc mắc vì sao đã ẩn mà vẫn nhìn màn hình.",
+    "steps": "1. Kéo Măm vào nút ✕ dưới đáy. 2. Kéo thanh thông báo xuống.",
+    "suggestion": "Khi ẩn: đổi dòng phụ (vd \"Đang nghỉ, không nhìn màn hình\") và cân nhắc dừng chia sẻ màn hình.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-008",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Thanh thẻ dưới đáy",
+    "persona": "Người mới tinh",
+    "title": "Thẻ chưa chọn chỉ có biểu tượng, không có chữ",
+    "detail": "Chỉ thẻ đang chọn mới hiện chữ (Măm / Character / Ask AI); hai thẻ còn lại chỉ có 🦸 và 💬. Người mới không đoán được 💬 là phần cài đặt Hỏi AI.",
+    "steps": "1. Mở app, nhìn thanh thẻ dưới đáy.",
+    "suggestion": "Hiện chữ nhỏ dưới mọi biểu tượng.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-009",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Thẻ Hỏi AI",
+    "persona": "Người mới tinh",
+    "title": "Dòng \"🆓 Free ·no AI app yet\" thiếu khoảng trắng sau dấu ·",
+    "detail": "Bản tiếng Anh trong En.kt dòng 180 dịch \"🆓 Miễn phí · \" thành \"🆓 Free ·\" (mất khoảng trắng cuối).",
+    "steps": "1. Ngôn ngữ English. 2. Thẻ Ask AI, nhìn dòng How to ask AI.",
+    "suggestion": "Sửa thành \"🆓 Free · \".",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-010",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Hướng dẫn lần đầu – bước 2",
+    "persona": "Người mới tinh",
+    "title": "Màn \"Done, thank you!\" ghi \"Once this step is done…\" dù bước đã xong",
+    "detail": "Sau khi cấp quyền, màn xác nhận ghi \"Once this step is done, Măm will stand by at the edge of the screen\" (bản Việt: \"Xong bước này là…\"), nghe như vẫn còn phải làm gì. Nếu quyền đã có sẵn, màn này hiện ngay mà người dùng chưa làm gì.",
+    "steps": "1. Hướng dẫn lần đầu → Let's start → Allow → bật quyền → quay lại.",
+    "suggestion": "Đổi thành \"Măm đã sẵn sàng ở mép màn hình. Giờ mình kéo thử một lần nha.\" / \"Măm is now standing by at the edge of the screen…\"",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   }
+  ],
+  "runs": [
+   {
+    "agent": "Ellen",
+    "date": "2026-12-21",
+    "persona": "Người mới tinh",
+    "scenarios": [
+     "A",
+     "B",
+     "F",
+     "D",
+     "E"
+    ],
+    "steps": 35,
+    "new_issues": 10,
+    "summary": "Không có feedback Karen giao (feedback.json rỗng). Hướng dẫn lần đầu rõ ràng, kéo thử bài mẫu chạy tốt; kéo Măm lên SMS, ẩn/hiện qua thông báo, thêm câu hỏi riêng đều hoạt động, không treo/văng. Người mới vẫn vấp ở vài chỗ: bong bóng nhắc che nút, câu mẫu không bấm được, bước pin khó làm theo, thiếu câu kiểm chứng tin giả trong bảng hỏi."
+   }
+  ],
+  "report": "android/qa/reports/2026-12-21.xlsx",
+  "updated": "2026-12-21"
  },
  "fb": {
   "items": [],
-  "updated": ""
+  "updated": "2026-12-21"
  }
 }

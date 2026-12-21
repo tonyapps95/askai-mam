@@ -1,1 +1,17 @@
-[]
+[
+ {
+  "agent": "Ellen",
+  "date": "2026-12-21",
+  "persona": "Người mới tinh",
+  "scenarios": [
+   "A",
+   "B",
+   "F",
+   "D",
+   "E"
+  ],
+  "steps": 35,
+  "new_issues": 10,
+  "summary": "Không có feedback Karen giao (feedback.json rỗng). Hướng dẫn lần đầu rõ ràng, kéo thử bài mẫu chạy tốt; kéo Măm lên SMS, ẩn/hiện qua thông báo, thêm câu hỏi riêng đều hoạt động, không treo/văng. Người mới vẫn vấp ở vài chỗ: bong bóng nhắc che nút, câu mẫu không bấm được, bước pin khó làm theo, thiếu câu kiểm chứng tin giả trong bảng hỏi."
+ }
+]
