@@ -143,6 +143,39 @@ select{min-height:44px;border:1px solid var(--line);background:#041209;padding:0
 footer{color:var(--mute);font-size:13px;padding:20px 0 40px;font-family:"Share Tech Mono"}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#041209;border:1px solid var(--neon);color:var(--neon);padding:10px 16px;font-family:"Share Tech Mono";opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;box-shadow:var(--glow)}
 .toast.on{opacity:1}
+
+/* Emily chibi */
+.emi-btn{position:fixed;right:18px;bottom:18px;z-index:40;width:92px;height:104px;border:0;background:none;cursor:pointer;padding:0}
+.emi-btn .tag{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font:12px "Share Tech Mono";color:#021006;background:var(--neon);padding:1px 8px;white-space:nowrap;box-shadow:var(--glow)}
+.emi-svg{width:100%;height:100%;overflow:visible}
+.emi-svg .halo{fill:none;stroke:var(--neon);stroke-width:1.5;opacity:.55;transform-origin:60px 62px;animation:spin 14s linear infinite;stroke-dasharray:6 8}
+@keyframes spin{to{transform:rotate(360deg)}}
+.emi-svg .eyes{transform-origin:60px 66px;animation:blink 5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.emi-svg .bob{animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.emi-svg .mo{display:none}
+.talking .emi-svg .mc{display:none}.talking .emi-svg .mo{display:block;transform-origin:60px 84px;animation:talk .22s ease-in-out infinite alternate}
+@keyframes talk{from{transform:scaleY(.4)}to{transform:scaleY(1.1)}}
+.listening .emi-svg .cup{fill:var(--hot)}.listening .emi-svg .halo{stroke:var(--hot);opacity:1}
+.emi{position:fixed;right:18px;bottom:132px;z-index:41;width:min(400px,calc(100vw - 36px));height:min(560px,calc(100vh - 170px));display:flex;flex-direction:column;background:rgba(4,16,9,.96);border:1px solid var(--neon);box-shadow:var(--glow);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.emi header{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.emi header .av{width:46px;height:52px;flex:none}
+.emi header b{font-family:Orbitron;color:var(--neon);font-size:16px;display:block}
+.emi header small{color:var(--mute);font-size:12.5px}
+.emi header button{margin-left:auto;min-width:44px;min-height:44px;background:none;border:1px solid var(--line);color:var(--neon);cursor:pointer;font-size:18px}
+.emi .log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.emi .m1,.emi .m2{max-width:85%;padding:8px 11px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+.emi .m1{align-self:flex-end;background:rgba(0,245,212,.12);border:1px solid rgba(0,245,212,.4)}
+.emi .m2{align-self:flex-start;background:rgba(57,255,136,.08);border:1px solid var(--line)}
+.emi .m2.think{color:var(--mute);font-family:"Share Tech Mono"}
+.emi .note{font-size:12px;color:var(--mute);padding:0 12px 6px}
+.emi form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.emi textarea{flex:1;min-height:44px;max-height:120px;resize:none;background:#041209;border:1px solid var(--line);color:var(--ink);padding:10px;font:15px "Chakra Petch",sans-serif}
+.emi .ib{min-width:46px;min-height:44px;border:1px solid var(--neon);background:transparent;color:var(--neon);cursor:pointer;font-size:18px}
+.emi .ib.send{background:var(--neon);color:#021006}
+.emi .ib.rec{background:var(--hot);border-color:var(--hot);color:#fff;animation:blink 1s infinite}
+@media(max-width:600px){.emi-btn{width:74px;height:84px}.emi{bottom:110px}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
@@ -209,6 +242,33 @@ footer{color:var(--mute);font-size:13px;padding:20px 0 40px;font-family:"Share T
 </div></section>
 
 <footer><div class="wrap">// dữ liệu cập nhật bởi Emily và agent test · github.com/tonyapps95/askai-mam</div></footer>
+<button class="emi-btn" id="emiBtn" aria-label="Nói chuyện với Emily"><svg class="emi-svg" viewBox="0 0 120 136" aria-hidden="true"><circle class="halo" cx="60" cy="62" r="56"/><g class="bob">
+<path d="M22 70 Q16 26 60 18 Q104 26 98 70 L100 112 Q80 104 60 106 Q40 104 20 112 Z" fill="#2E7A55"/>
+<path d="M34 118 Q60 100 86 118 L92 136 H28 Z" fill="#0B1F14" stroke="#39FF88" stroke-width="1.5"/><path d="M56 112 L60 122 L64 112" fill="none" stroke="#39FF88" stroke-width="1.5"/>
+<ellipse cx="60" cy="68" rx="32" ry="30" fill="#FFE6D6"/>
+<path d="M27 64 Q28 30 60 28 Q92 30 93 64 Q84 48 70 46 Q66 56 54 50 Q46 56 38 50 Q31 56 27 64Z" fill="#2E7A55"/><path d="M70 46 Q78 40 86 52" fill="none" stroke="#39FF88" stroke-width="3" stroke-linecap="round"/>
+<path d="M30 40 l8 -6 l2 9 z M38 34 l9 2 l-6 7 z" fill="#FF2E88"/><circle cx="39" cy="40" r="2.5" fill="#FFD1E6"/><g class="eyes"><ellipse cx="47" cy="70" rx="6.5" ry="8" fill="#0B1F14"/><ellipse cx="73" cy="70" rx="6.5" ry="8" fill="#0B1F14"/><ellipse cx="47" cy="72" rx="4" ry="4.5" fill="#1FCB6E"/><ellipse cx="73" cy="72" rx="4" ry="4.5" fill="#1FCB6E"/><circle cx="45" cy="67" r="2.3" fill="#fff"/><circle cx="71" cy="67" r="2.3" fill="#fff"/></g>
+<ellipse cx="38" cy="81" rx="5" ry="3" fill="#FF8FB1" opacity=".6"/><ellipse cx="82" cy="81" rx="5" ry="3" fill="#FF8FB1" opacity=".6"/>
+<path class="mc" d="M55 84 Q60 88 65 84" fill="none" stroke="#7A3B3B" stroke-width="2" stroke-linecap="round"/><ellipse class="mo" cx="60" cy="85" rx="4" ry="3.2" fill="#7A3B3B"/>
+<path d="M24 64 Q24 20 60 18 Q96 20 96 64" fill="none" stroke="#39FF88" stroke-width="3.5" style="filter:drop-shadow(0 0 4px #39FF88)"/>
+<rect class="cup" x="17" y="58" width="12" height="20" rx="4" fill="#39FF88"/><rect class="cup" x="91" y="58" width="12" height="20" rx="4" fill="#39FF88"/>
+<path d="M23 78 Q26 92 42 94" fill="none" stroke="#39FF88" stroke-width="2"/><circle cx="43" cy="94" r="2.5" fill="#39FF88"/></g></svg><span class="tag">EMILY</span></button>
+<div class="emi" id="emi" hidden role="dialog" aria-label="Trò chuyện với Emily">
+  <header><div class="av"><svg class="emi-svg" viewBox="0 0 120 136" aria-hidden="true"><circle class="halo" cx="60" cy="62" r="56"/><g class="bob">
+<path d="M22 70 Q16 26 60 18 Q104 26 98 70 L100 112 Q80 104 60 106 Q40 104 20 112 Z" fill="#2E7A55"/>
+<path d="M34 118 Q60 100 86 118 L92 136 H28 Z" fill="#0B1F14" stroke="#39FF88" stroke-width="1.5"/><path d="M56 112 L60 122 L64 112" fill="none" stroke="#39FF88" stroke-width="1.5"/>
+<ellipse cx="60" cy="68" rx="32" ry="30" fill="#FFE6D6"/>
+<path d="M27 64 Q28 30 60 28 Q92 30 93 64 Q84 48 70 46 Q66 56 54 50 Q46 56 38 50 Q31 56 27 64Z" fill="#2E7A55"/><path d="M70 46 Q78 40 86 52" fill="none" stroke="#39FF88" stroke-width="3" stroke-linecap="round"/>
+<path d="M30 40 l8 -6 l2 9 z M38 34 l9 2 l-6 7 z" fill="#FF2E88"/><circle cx="39" cy="40" r="2.5" fill="#FFD1E6"/><g class="eyes"><ellipse cx="47" cy="70" rx="6.5" ry="8" fill="#0B1F14"/><ellipse cx="73" cy="70" rx="6.5" ry="8" fill="#0B1F14"/><ellipse cx="47" cy="72" rx="4" ry="4.5" fill="#1FCB6E"/><ellipse cx="73" cy="72" rx="4" ry="4.5" fill="#1FCB6E"/><circle cx="45" cy="67" r="2.3" fill="#fff"/><circle cx="71" cy="67" r="2.3" fill="#fff"/></g>
+<ellipse cx="38" cy="81" rx="5" ry="3" fill="#FF8FB1" opacity=".6"/><ellipse cx="82" cy="81" rx="5" ry="3" fill="#FF8FB1" opacity=".6"/>
+<path class="mc" d="M55 84 Q60 88 65 84" fill="none" stroke="#7A3B3B" stroke-width="2" stroke-linecap="round"/><ellipse class="mo" cx="60" cy="85" rx="4" ry="3.2" fill="#7A3B3B"/>
+<path d="M24 64 Q24 20 60 18 Q96 20 96 64" fill="none" stroke="#39FF88" stroke-width="3.5" style="filter:drop-shadow(0 0 4px #39FF88)"/>
+<rect class="cup" x="17" y="58" width="12" height="20" rx="4" fill="#39FF88"/><rect class="cup" x="91" y="58" width="12" height="20" rx="4" fill="#39FF88"/>
+<path d="M23 78 Q26 92 42 94" fill="none" stroke="#39FF88" stroke-width="2"/><circle cx="43" cy="94" r="2.5" fill="#39FF88"/></g></svg></div><div><b>Emily</b><small id="emiSt">Trợ lý của dự án AskAI Măm</small></div><button id="emiX" aria-label="Đóng">✕</button></header>
+  <div class="log" id="emiLog" aria-live="polite"></div>
+  <div class="note">Emily ở đây biết tiến độ dự án. Muốn sửa code thì anh nhắn trong phiên Claude Code nha.</div>
+  <form id="emiF"><button type="button" class="ib" id="emiMic" aria-label="Nói" hidden>🎤</button><textarea id="emiIn" rows="1" placeholder="Nhắn cho Emily…"></textarea><button class="ib send" aria-label="Gửi">➤</button></form>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 {
@@ -379,6 +439,65 @@ fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => { D 
     if (D) renderIssues();
   }, () => {});
   if (D) renderIssues();
+})();
+}
+</script>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const log = $('#emiLog'), box = $('#emi'), btn = $('#emiBtn'), inp = $('#emiIn'), mic = $('#emiMic'), st = $('#emiSt');
+let hist = [], ctx = '', sample = null, tts = null, dict = null, db = null, busy = false, voiceTurn = false;
+const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
+const setMode = (m) => { for (const el of [btn, box]) { el.classList.toggle('talking', m === 'talk'); el.classList.toggle('listening', m === 'listen'); } };
+fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+  const w = (k) => d.who?.[k] ? `${d.who[k].name}: đang ${d.who[k].now.join('; ')} | tiếp theo ${d.who[k].next.join('; ')}` : '';
+  const iss = (d.qa?.issues || []).filter((x) => x.status !== 'Đã sửa').map((x) => `${x.id} [${x.severity}] ${x.title}`).join('\n');
+  ctx = `Ngày cập nhật: ${d.updated}. App Android ${d.app.android} (bản ${d.app.code}), Chrome ${d.app.chrome}.\nTình hình: ${d.headline}\nLộ trình: ${d.road.map((r) => `${r.t} (${r.s === 'done' ? 'xong' : r.s === 'doing' ? 'đang làm' : 'chưa'}: ${r.d})`).join(' → ')}\n${['anh', 'em', 'agent', 'karen'].map(w).filter(Boolean).join('\n')}\nKế hoạch: ${d.plan.map((p) => `${p.when}: ${p.what} (${p.who})`).join('; ')}\nCác bản đã ra: ${d.releases.slice(0, 5).map((r) => `${r.v} ${r.d}: ${r.n}`).join('; ')}\nLỗi Ellen tìm ra còn mở:\n${iss || '(chưa có)'}`;
+}).catch(() => {});
+const SYS = () => `Bạn là Emily, trợ lý lập trình của dự án app AskAI Măm (app Android: kéo nhân vật Măm thả lên nội dung trên màn hình để hỏi AI; có bản tiện ích Chrome). Người đang nói chuyện là chủ dự án, gọi là "anh", bạn xưng "em". Trả lời bằng tiếng Việt, giọng miền Nam, thân thiện, NGẮN GỌN (2–4 câu) vì câu trả lời sẽ được đọc thành tiếng; không dùng markdown, gạch đầu dòng hay ký hiệu lạ. Chỉ dựa vào dữ liệu dự án dưới đây; không chắc thì nói không chắc, đừng bịa. Bạn ở trên trang tổng quan nên không sửa được code: việc cần sửa thì nhắc anh nhắn trong phiên Claude Code để Emily làm. Có hai agent: Ellen (test app trên máy ảo, ngày lẻ) và Karen (gom feedback người dùng, ngày chẵn).\n\nDỮ LIỆU DỰ ÁN:\n${ctx}`;
+async function ask(text) {
+  if (!text.trim() || busy || !sample) return;
+  busy = true; add('m1', text); hist.push({ role: 'user', content: text });
+  const t = add('m2 think', 'Emily đang nghĩ…'); st.textContent = 'Đang nghĩ…';
+  try {
+    const msgs = [{ role: 'user', content: SYS() + '\n\n---\n' + hist[0].content }, ...hist.slice(1)];
+    const r = await sample(msgs, { cache: false, onText: ({ text: x }) => { if (x && x !== 'Thinking...') { t.className = 'm2'; t.textContent = x; log.scrollTop = log.scrollHeight; } } });
+    const out = (r.text || '').trim(); t.className = 'm2'; t.textContent = out; hist.push({ role: 'assistant', content: out });
+    if (hist.length > 30) hist = [hist[0], ...hist.slice(-28)];
+    if (db) db.doc('chat/' + Date.now()).set({ q: text, a: out, at: Date.now() }).catch(() => {});
+    if (tts && voiceTurn) { setMode('talk'); st.textContent = 'Đang nói…'; await tts.speak(out.slice(0, 2000), { voice: 'airy', language: 'vi' }).catch(() => {}); }
+  } catch (e) { t.className = 'm2'; t.textContent = e?.code === 'rate_limited' ? 'Em hơi quá tải, anh chờ chút rồi hỏi lại nha.' : 'Em chưa trả lời được, anh thử lại nha.'; hist.pop(); }
+  setMode(''); st.textContent = 'Trợ lý của dự án AskAI Măm'; busy = false; voiceTurn = false;
+}
+const open = () => { box.hidden = false; if (!log.children.length) add('m2', 'Chào anh! Em là Emily nè. Anh hỏi em tiến độ app, lỗi Ellen tìm ra hay việc tiếp theo nha. Bấm 🎤 để nói chuyện bằng giọng.'); inp.focus(); };
+btn.onclick = () => (box.hidden ? open() : (box.hidden = true));
+$('#emiX').onclick = () => { box.hidden = true; tts?.stop?.(); };
+$('#emiF').onsubmit = (e) => { e.preventDefault(); const v = inp.value; inp.value = ''; ask(v); };
+inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#emiF').requestSubmit(); } });
+let heard = '';
+mic.onclick = () => {
+  if (!dict) return;
+  if (mic.classList.contains('rec')) { dict.stop().catch(() => {}); return; }
+  tts?.stop?.(); heard = '';
+  dict.start().catch((e) => { if (e?.code === 'not_granted') mic.hidden = true; });
+};
+(async () => {
+  const c = window.claude; if (!c?.use) return;
+  sample = await c.use('sample');
+  if (!sample) { btn.hidden = true; return; }
+  tts = await c.use('tts'); db = await c.use('db');
+  dict = await c.use('dictation');
+  if (dict) {
+    mic.hidden = false;
+    dict.onPartial(({ text }) => { inp.value = (heard + ' ' + text).trim(); });
+    dict.onFinal(({ text }) => { heard = (heard + ' ' + text).trim(); inp.value = heard; });
+    dict.onState(({ state }) => {
+      const on = state === 'listening'; mic.classList.toggle('rec', on); setMode(on ? 'listen' : ''); st.textContent = on ? 'Em đang nghe… bấm 🎤 lần nữa để gửi' : 'Trợ lý của dự án AskAI Măm';
+      if (!on && heard) { const v = heard; heard = ''; inp.value = ''; voiceTurn = true; ask(v); }
+    });
+  }
+  if (tts) tts.onState(({ state }) => setMode(state === 'speaking' ? 'talk' : ''));
 })();
 }
 </script>

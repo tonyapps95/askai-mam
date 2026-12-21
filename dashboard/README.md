@@ -13,3 +13,7 @@
 ## Đọc lựa chọn duyệt của anh
 `mcp__claude-artifacts__db_list` (slug, collection `decisions`) → mỗi doc có `id` (mã lỗi T-xxx) và `decision`.
 Chép vào trường `decision` của lỗi tương ứng trong `android/qa/issues.json` trước khi xuất báo cáo.
+
+## Emily chibi (góc dưới bên phải)
+Bấm avatar để trò chuyện: gõ hoặc bấm 🎤 nói (dictation), Claude trả lời (sample) dựa trên `data.json`, đọc lại bằng giọng "airy" (tts).
+Mỗi câu hỏi/đáp được lưu vào db collection `chat` (`{q, a, at}`, chỉ chủ xem được): đọc bằng `db_list` (slug, collection `chat`).
