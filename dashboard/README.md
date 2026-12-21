@@ -17,3 +17,5 @@ Chép vào trường `decision` của lỗi tương ứng trong `android/qa/issu
 ## Emily chibi (góc dưới bên phải)
 Bấm avatar để trò chuyện: gõ hoặc bấm 🎤 nói (dictation), Claude trả lời (sample) dựa trên `data.json`, đọc lại bằng giọng "airy" (tts).
 Mỗi câu hỏi/đáp được lưu vào db collection `chat` (`{q, a, at}`, chỉ chủ xem được): đọc bằng `db_list` (slug, collection `chat`).
+Ký ức của Emily trên trang: db doc `memory/emily` (`{text, updated}`, chỉ chủ đọc được, KHÔNG đưa lên GitHub vì repo công khai).
+Trang đọc ký ức này + 20 lần trò chuyện gần nhất (`chat`) mỗi khi trả lời. Cập nhật ký ức bằng `db_write` (merge, kèm ifVersion).

@@ -75,7 +75,8 @@
    "name": "Ellen",
    "role": "Agent test – đóng vai người dùng thật",
    "now": [
-    "Lần 1 (21/12): tìm 10 lỗi (4 Vừa, 6 Thấp), app không treo/văng",
+    "Lần 1 (21/12, Người mới tinh): 10 lỗi (4 Vừa, 6 Thấp)",
+    "Lần 2 (21/12, Người nói tiếng Anh): 6 lỗi mới (2 Vừa, 4 Thấp), bản dịch gần đủ, không treo/văng",
     "Lần tới: 23/12 lúc 1:47 sáng"
    ],
    "next": [
@@ -319,6 +320,102 @@
     "status": "Mới",
     "decision": "",
     "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+   },
+   {
+    "id": "T-011",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Vừa",
+    "screen": "Trang chủ – công tắc Măm",
+    "persona": "Người nói tiếng Anh",
+    "title": "Ẩn Măm bằng ✕ khi app đang mở: trang chủ vẫn báo \"Măm is on screen duty\", phải bấm công tắc 2 lần mới gọi lại được",
+    "detail": "Kéo Măm vào ✕ để ẩn trong lúc MainActivity đang hiện. Trang chủ vẫn chấm xanh \"Măm is on screen duty\", công tắc bật, không có cách gọi lại rõ ràng. Bấm công tắc lần 1 chỉ chuyển sang \"Măm is hiding\" (công tắc tắt), bấm lần 2 Măm mới hiện. refreshHero() chỉ chạy khi màn hình resume, không nghe sự kiện ẩn từ MamCore.hideByDismiss.",
+    "steps": "1. Mở app, thẻ Nhân vật. 2. Kéo Măm xuống ✕ ở đáy để ẩn. 3. Chạm thẻ 🏠 Măm: vẫn ghi đang trực. 4. Bấm công tắc → chuyển sang 'hiding'. 5. Bấm lần nữa mới hiện.",
+    "suggestion": "Khi Măm ẩn/hiện (host.onVisibilityChanged) báo cho MainActivity cập nhật refreshHero() + visibleSwitch.isChecked; hoặc gọi refreshHero() mỗi lần đổi thẻ.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-012",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Vừa",
+    "screen": "Bảng hỏi (Măm nổi)",
+    "persona": "Người nói tiếng Anh",
+    "title": "Nút Back không đóng bảng hỏi của Măm mà lùi app phía dưới",
+    "detail": "Đang mở bảng hỏi trên app Tin nhắn, bấm Back: bảng vẫn nằm nguyên, còn app Tin nhắn bị đóng (lộ AskAI Măm phía sau). Người dùng quen bấm Back để đóng hộp sẽ mất chỗ đang đọc.",
+    "steps": "1. Kéo Măm lên tin nhắn SMS → bảng hỏi hiện. 2. Bấm Back. 3. Bảng vẫn còn, app Tin nhắn đã thoát.",
+    "suggestion": "Bắt phím Back trên cửa sổ bảng hỏi (cho bảng nhận focus khi mở, xử lý KEYCODE_BACK / dispatchKeyEvent để đóng bảng).",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-013",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Thẻ Hỏi AI – 🌐 Ngôn ngữ",
+    "persona": "Người nói tiếng Anh",
+    "title": "Đổi ngôn ngữ xong app khởi động lại ở trang chủ, không quay lại thẻ Hỏi AI",
+    "detail": "Sau khi chọn Tiếng Việt/English app trắng ~15s rồi mở trang chủ. Người muốn xem lại hoặc đổi lại ngôn ngữ phải tự tìm về thẻ Hỏi AI → mở lại mục Ngôn ngữ (thêm 2 bước).",
+    "steps": "1. Thẻ Hỏi AI → Language → Tiếng Việt. 2. App khởi động lại ở thẻ 🏠.",
+    "suggestion": "Khi khởi động lại vì đổi ngôn ngữ, mở lại đúng thẻ Hỏi AI với mục Ngôn ngữ đang mở (truyền extra tab).",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-014",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Thanh thẻ dưới đáy – Nhân vật",
+    "persona": "Người nói tiếng Anh",
+    "title": "Thẻ ghi \"Character\" (số ít) nhưng tiêu đề trang là \"Characters\"",
+    "detail": "En.kt dịch \"Nhân vật\" → \"Character\". Ở thanh thẻ dưới đáy nên là \"Characters\" cho khớp tiêu đề trang.",
+    "steps": "1. Chọn English. 2. Chạm thẻ 🦸: tab ghi 'Character', trang ghi 'Characters'.",
+    "suggestion": "Đổi bản dịch ở En.kt thành \"Characters\" (kiểm chỗ khác dùng chung câu \"Nhân vật\").",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-015",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Thẻ Nhân vật – nút Mở khoá / Gói nhân vật",
+    "persona": "Người nói tiếng Anh",
+    "title": "Bản tiếng Anh vẫn hiện giá \"19.000 ₫\", \"129.000 ₫\" khi Google Play chưa trả giá",
+    "detail": "Store.fallbackPrice cứng giá VND kiểu Việt (dấu chấm ngăn nghìn). Khi Play chưa kết nối/chưa tải giá, người dùng tiếng Anh thấy 'Unlock · 19.000 ₫' – khó hiểu (19 nghìn hay 19,000?). Máy có Play thật sẽ hiện giá đúng tiền tệ, nên chỉ ghi Thấp.",
+    "steps": "1. English. 2. Thẻ Nhân vật → chạm Black Star: nút 'Unlock · 19.000 ₫'. 3. Character packs › → '129.000 ₫'.",
+    "suggestion": "Khi chưa có giá thật: bản tiếng Anh chỉ ghi 'Unlock' (không giá), hoặc hiện giá đã quy đổi kèm 'VND'.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-016",
+    "found": "2026-12-21",
+    "last_seen": "2026-12-21",
+    "severity": "Thấp",
+    "screen": "Bảng hỏi (Măm nổi)",
+    "persona": "Người nói tiếng Anh",
+    "title": "Măm nổi nằm đè lên nút ✕ đóng bảng hỏi ở góc phải trên",
+    "detail": "Khi bảng hỏi mở, Măm (có huy hiệu số 1) nằm ngay góc phải trên, che gần hết nút ✕. Chạm vào đó vẫn đóng được bảng, nhưng người dùng khó thấy nút đóng.",
+    "steps": "1. Kéo Măm lên tin nhắn ở nửa trên màn hình. 2. Bảng hỏi hiện, Măm đỗ góc phải trên che nút ✕.",
+    "suggestion": "Khi mở bảng, cho Măm đỗ chỗ không trùng nút ✕ (vd bên trái đầu bảng hoặc hạ thấp), hoặc dời nút ✕ sang trái.",
+    "shot": "",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
    }
   ],
   "runs": [
@@ -336,6 +433,21 @@
     "steps": 35,
     "new_issues": 10,
     "summary": "Không có feedback Karen giao (feedback.json rỗng). Hướng dẫn lần đầu rõ ràng, kéo thử bài mẫu chạy tốt; kéo Măm lên SMS, ẩn/hiện qua thông báo, thêm câu hỏi riêng đều hoạt động, không treo/văng. Người mới vẫn vấp ở vài chỗ: bong bóng nhắc che nút, câu mẫu không bấm được, bước pin khó làm theo, thiếu câu kiểm chứng tin giả trong bảng hỏi."
+   },
+   {
+    "agent": "Ellen",
+    "date": "2026-12-21",
+    "persona": "Người nói tiếng Anh",
+    "scenarios": [
+     "A",
+     "E",
+     "D",
+     "B",
+     "F"
+    ],
+    "steps": 40,
+    "new_issues": 6,
+    "summary": "Không có feedback Karen giao (feedback.json rỗng). Bản tiếng Anh dịch gần như đầy đủ và tự nhiên: hướng dẫn lần đầu, 3 thẻ, bảng hỏi, gói nhân vật đều không thấy chữ chưa dịch hay bị cắt (soát tĩnh: mọi tr() đều có trong En.kt). Điểm vấp chính nằm ở ẩn/hiện Măm (trang chủ báo sai trạng thái, phải bấm công tắc 2 lần), nút Back không đóng bảng hỏi, và vài lỗi nhỏ: tab 'Character', giá dự phòng VND, đổi ngôn ngữ xong về trang chủ."
    }
   ],
   "report": "android/qa/reports/2026-12-21.xlsx",

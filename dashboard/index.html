@@ -447,7 +447,7 @@ fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => { D 
 {
 const $ = (s) => document.querySelector(s);
 const log = $('#emiLog'), box = $('#emi'), btn = $('#emiBtn'), inp = $('#emiIn'), mic = $('#emiMic'), st = $('#emiSt');
-let hist = [], ctx = '', sample = null, tts = null, dict = null, db = null, busy = false, voiceTurn = false;
+let hist = [], ctx = '', mem = '', past = '', sample = null, tts = null, dict = null, db = null, busy = false, voiceTurn = false;
 const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
 const setMode = (m) => { for (const el of [btn, box]) { el.classList.toggle('talking', m === 'talk'); el.classList.toggle('listening', m === 'listen'); } };
 fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
@@ -455,7 +455,7 @@ fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
   const iss = (d.qa?.issues || []).filter((x) => x.status !== 'Đã sửa').map((x) => `${x.id} [${x.severity}] ${x.title}`).join('\n');
   ctx = `Ngày cập nhật: ${d.updated}. App Android ${d.app.android} (bản ${d.app.code}), Chrome ${d.app.chrome}.\nTình hình: ${d.headline}\nLộ trình: ${d.road.map((r) => `${r.t} (${r.s === 'done' ? 'xong' : r.s === 'doing' ? 'đang làm' : 'chưa'}: ${r.d})`).join(' → ')}\n${['anh', 'em', 'agent', 'karen'].map(w).filter(Boolean).join('\n')}\nKế hoạch: ${d.plan.map((p) => `${p.when}: ${p.what} (${p.who})`).join('; ')}\nCác bản đã ra: ${d.releases.slice(0, 5).map((r) => `${r.v} ${r.d}: ${r.n}`).join('; ')}\nLỗi Ellen tìm ra còn mở:\n${iss || '(chưa có)'}`;
 }).catch(() => {});
-const SYS = () => `Bạn là Emily, trợ lý lập trình của dự án app AskAI Măm (app Android: kéo nhân vật Măm thả lên nội dung trên màn hình để hỏi AI; có bản tiện ích Chrome). Người đang nói chuyện là chủ dự án, gọi là "anh", bạn xưng "em". Trả lời bằng tiếng Việt, giọng miền Nam, thân thiện, NGẮN GỌN (2–4 câu) vì câu trả lời sẽ được đọc thành tiếng; không dùng markdown, gạch đầu dòng hay ký hiệu lạ. Chỉ dựa vào dữ liệu dự án dưới đây; không chắc thì nói không chắc, đừng bịa. Bạn ở trên trang tổng quan nên không sửa được code: việc cần sửa thì nhắc anh nhắn trong phiên Claude Code để Emily làm. Có hai agent: Ellen (test app trên máy ảo, ngày lẻ) và Karen (gom feedback người dùng, ngày chẵn).\n\nDỮ LIỆU DỰ ÁN:\n${ctx}`;
+const SYS = () => `Bạn là Emily, trợ lý lập trình của dự án app AskAI Măm (app Android: kéo nhân vật Măm thả lên nội dung trên màn hình để hỏi AI; có bản tiện ích Chrome). Người đang nói chuyện là chủ dự án, gọi là "anh", bạn xưng "em". Trả lời bằng tiếng Việt, giọng miền Nam, thân thiện, NGẮN GỌN (2–4 câu) vì câu trả lời sẽ được đọc thành tiếng; không dùng markdown, gạch đầu dòng hay ký hiệu lạ. Chỉ dựa vào dữ liệu dự án dưới đây; không chắc thì nói không chắc, đừng bịa. Bạn ở trên trang tổng quan nên không sửa được code: việc cần sửa thì nhắc anh nhắn trong phiên Claude Code để Emily làm. Có hai agent: Ellen (test app trên máy ảo, ngày lẻ) và Karen (gom feedback người dùng, ngày chẵn).\n\nKÝ ỨC CỦA EMILY (những gì anh và Emily đã làm, nói với nhau):\n${mem || '(chưa có)'}\n\nNHỮNG LẦN NÓI CHUYỆN GẦN ĐÂY TRÊN TRANG NÀY:\n${past || '(chưa có)'}\n\nDỮ LIỆU DỰ ÁN MỚI NHẤT (ưu tiên hơn ký ức nếu khác nhau):\n${ctx}`;
 async function ask(text) {
   if (!text.trim() || busy || !sample) return;
   busy = true; add('m1', text); hist.push({ role: 'user', content: text });
@@ -475,7 +475,7 @@ btn.onclick = () => (box.hidden ? open() : (box.hidden = true));
 $('#emiX').onclick = () => { box.hidden = true; tts?.stop?.(); };
 $('#emiF').onsubmit = (e) => { e.preventDefault(); const v = inp.value; inp.value = ''; ask(v); };
 inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#emiF').requestSubmit(); } });
-let heard = '';
+let heard = '', lastSaid = '';
 mic.onclick = () => {
   if (!dict) return;
   if (mic.classList.contains('rec')) { dict.stop().catch(() => {}); return; }
@@ -487,6 +487,15 @@ mic.onclick = () => {
   sample = await c.use('sample');
   if (!sample) { btn.hidden = true; return; }
   tts = await c.use('tts'); db = await c.use('db');
+  if (db) {
+    try { const m = await db.doc('memory/emily').get(); mem = m?.data?.()?.text || m?.text || ''; } catch (e) {}
+    try {
+      db.collection('chat').onSnapshot((snap) => {
+        const rows = snap.docs.map((x) => x.data()).filter((v) => v && v.q).sort((a, b) => a.at - b.at).slice(-20);
+        past = rows.map((v) => `[${new Date(v.at).toLocaleString('vi-VN')}] Anh: ${v.q}\nEmily: ${v.a}`).join('\n');
+      }, () => {});
+    } catch (e) {}
+  }
   dict = await c.use('dictation');
   if (dict) {
     mic.hidden = false;
@@ -494,7 +503,13 @@ mic.onclick = () => {
     dict.onFinal(({ text }) => { heard = (heard + ' ' + text).trim(); inp.value = heard; });
     dict.onState(({ state }) => {
       const on = state === 'listening'; mic.classList.toggle('rec', on); setMode(on ? 'listen' : ''); st.textContent = on ? 'Em đang nghe… bấm 🎤 lần nữa để gửi' : 'Trợ lý của dự án AskAI Măm';
-      if (!on && heard) { const v = heard; heard = ''; inp.value = ''; voiceTurn = true; ask(v); }
+      if (!on && heard) {
+        const full = heard; heard = '';
+        // Có lúc bản nghe trả lại cả những câu đã nói lần trước: chỉ giữ phần mới.
+        const v = lastSaid && full.startsWith(lastSaid) ? full.slice(lastSaid.length).trim() : full;
+        lastSaid = full;
+        inp.value = ''; if (v) { voiceTurn = true; ask(v); }
+      }
     });
   }
   if (tts) tts.onState(({ state }) => setMode(state === 'speaking' ? 'talk' : ''));

@@ -13,5 +13,20 @@
   "steps": 35,
   "new_issues": 10,
   "summary": "Không có feedback Karen giao (feedback.json rỗng). Hướng dẫn lần đầu rõ ràng, kéo thử bài mẫu chạy tốt; kéo Măm lên SMS, ẩn/hiện qua thông báo, thêm câu hỏi riêng đều hoạt động, không treo/văng. Người mới vẫn vấp ở vài chỗ: bong bóng nhắc che nút, câu mẫu không bấm được, bước pin khó làm theo, thiếu câu kiểm chứng tin giả trong bảng hỏi."
+ },
+ {
+  "agent": "Ellen",
+  "date": "2026-12-21",
+  "persona": "Người nói tiếng Anh",
+  "scenarios": [
+   "A",
+   "E",
+   "D",
+   "B",
+   "F"
+  ],
+  "steps": 40,
+  "new_issues": 6,
+  "summary": "Không có feedback Karen giao (feedback.json rỗng). Bản tiếng Anh dịch gần như đầy đủ và tự nhiên: hướng dẫn lần đầu, 3 thẻ, bảng hỏi, gói nhân vật đều không thấy chữ chưa dịch hay bị cắt (soát tĩnh: mọi tr() đều có trong En.kt). Điểm vấp chính nằm ở ẩn/hiện Măm (trang chủ báo sai trạng thái, phải bấm công tắc 2 lần), nút Back không đóng bảng hỏi, và vài lỗi nhỏ: tab 'Character', giá dự phòng VND, đổi ngôn ngữ xong về trang chủ."
  }
 ]
