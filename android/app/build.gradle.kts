@@ -11,12 +11,12 @@ android {
 
     defaultConfig {
         applicationId = "com.askai.mam"
-        minSdk = 30          // AccessibilityService.takeScreenshot cần Android 11+
+        minSdk = 28          // Android 9+ (App Hive yêu cầu). Chế độ chính xác (Trợ năng) cần Android 11+
         targetSdk = 36
         // Thư viện AI tách nền chỉ cần cho các loại chip điện thoại phổ biến (x86_64 để chạy máy ảo).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        versionCode = 34
-        versionName = "2.2.1"
+        versionCode = 35
+        versionName = "2.2.2"
         // Public support email for Feedback / Report (leave empty to use the Play Store page instead)
         buildConfigField("String", "FEEDBACK_EMAIL", "\"\"")
     }

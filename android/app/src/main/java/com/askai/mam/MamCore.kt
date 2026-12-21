@@ -122,7 +122,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         worker.shutdownNow()
     }
 
-    private fun screen(): Rect = wm.currentWindowMetrics.bounds
+    private fun screen(): Rect = if (android.os.Build.VERSION.SDK_INT >= 30) wm.currentWindowMetrics.bounds else wm.screenBounds()
 
     private fun overlayParams(w: Int, h: Int, flags: Int) = WindowManager.LayoutParams(
         w, h, host.overlayType,

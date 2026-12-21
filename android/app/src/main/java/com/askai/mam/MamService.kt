@@ -60,6 +60,7 @@ class MamService : AccessibilityService(), MamHost {
 
     override fun capture(t: Target, px: Int, py: Int, done: (Bitmap?, Rect, String?) -> Unit) {
         val c = core ?: return done(null, t.bounds, null)
+        if (android.os.Build.VERSION.SDK_INT < 30) return done(null, t.bounds, tr("Chế độ chính xác cần Android 11 trở lên"))
         // Ẩn Măm và bảng trước khi chụp để chúng không lọt vào ảnh.
         c.setOverlaysHidden(true)
         c.handler.postDelayed({

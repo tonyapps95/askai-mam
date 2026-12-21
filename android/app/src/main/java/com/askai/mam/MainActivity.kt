@@ -346,7 +346,7 @@ class MainActivity : Activity() {
         heroStatus.text = when {
             !on -> tr("😴  Măm đang ngủ – bấm \"Cho phép\" ở bước 1 nha")
             dead -> tr("😵  Măm chưa chạy – xem bước 1")
-            prefs.mamVisible -> tr("🟢  Măm đang trực màn hình")
+            prefs.mamVisible -> tr("✅  Măm đang trực màn hình")
             else -> tr("🙈  Măm đang trốn – bật để gọi ra")
         }
     }

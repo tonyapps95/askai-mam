@@ -273,7 +273,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         appRow.addView(appChip(tr("App khác"), null, chosen == null) { cb.onPickApp("") })
         appLabel.visibility = VISIBLE; appScroll.visibility = VISIBLE
         status.text = when {
-            apps.isEmpty() -> tr("Ơ, máy chưa có ChatGPT/Gemini/Claude 🥲")
+            apps.isEmpty() -> tr("Ơ, máy chưa có ChatGPT/Gemini/Claude 😅")
             persona.id != Persona.CUTE -> funnyLine()
             chosen != null -> trf("{0} Chọn câu hỏi, mình mở {1} cho nha", funnyLine(), chosen.label)
             else -> trf("{0} Chọn câu hỏi rồi chọn app nha", funnyLine())

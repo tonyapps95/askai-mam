@@ -142,7 +142,7 @@ data class Hero(
                 tr("Thả xuống chỗ nào: cơn gió quét qua cuốn lá bay, lốc xoáy nổi lên với đôi mắt sáng rực rồi hút sạch mọi chữ và hình từ chỗ đó lên tới đỉnh màn hình. Hợp để lấy các tin nhắn cũ phía trên."),
                 Style.WIND, listOf(tr("Vù vù!"), tr("Cuốn bay hết!"), tr("Gió nổi rồi!")),
                 Look(tool = Style.WIND, hat = "leaf", body = "breeze")),
-            Hero(EARTH, "🪨", tr("Thổ Cầu"), tr("Hoá đá vỡ vụn"),
+            Hero(EARTH, "⛰️", tr("Thổ Cầu"), tr("Hoá đá vỡ vụn"),
                 tr("Thả lên tin nhắn hay tấm hình nào là đất rung chuyển, nứt toác: món đó hoá đá rồi vỡ thành từng tảng lăn ầm ầm về miệng Thổ Cầu. Giữ yên trên món ~1 giây để đập liên hoàn."),
                 Style.EARTH, listOf(tr("Ầm ầm!"), tr("Vỡ vụn!"), tr("Đất rung chuyển!")),
                 Look(tool = Style.EARTH, hat = "rocks", body = "earth")),

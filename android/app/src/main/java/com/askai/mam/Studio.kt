@@ -30,13 +30,13 @@ object Studio {
         Hero.Style.WATER to tr("🌊 Nước"),
         Hero.Style.FIRE to tr("🔥 Lửa"),
         Hero.Style.WIND to tr("🌪️ Gió"),
-        Hero.Style.EARTH to tr("🪨 Đá"),
+        Hero.Style.EARTH to tr("⛰️ Đá"),
         Hero.Style.LIGHT to tr("☀️ Ánh sáng"),
         Hero.Style.DARK to tr("🌑 Bóng tối"),
     )
     val HATS = listOf("" to tr("Không"), "crown" to tr("👑 Vương miện"), "nonla" to tr("🎋 Nón lá"), "wizard" to tr("🧙 Mũ phù thuỷ"),
         "bun" to tr("👵 Tóc búi"), "pigtails" to tr("🎀 Bím tóc"), "cloud" to tr("⛈️ Mây giông"), "droplet" to tr("💧 Giọt nước"), "flame" to tr("🔥 Tóc lửa"), "leaf" to tr("🍃 Mầm lá"),
-        "rocks" to tr("🪨 Đá chồng"), "halo" to tr("😇 Hào quang"), "moon" to tr("🌙 Trăng khuyết"))
+        "rocks" to tr("⛰️ Đá chồng"), "halo" to tr("😇 Hào quang"), "moon" to tr("🌙 Trăng khuyết"))
     val FACES = listOf("" to tr("Không"), "glasses" to tr("👓 Kính tròn"), "sunglasses" to tr("🕶️ Kính râm"), "beard" to tr("🧔 Râu bạc"), "glow" to tr("✨ Mắt phát sáng"))
     val EYES = listOf("" to tr("● Tròn xoe"), "smile" to tr("^^ Cười tít"), "star" to "⭐ Long lanh", "heart" to tr("💗 Mắt tim"))
     val EMOJIS = listOf("🎨", "🐱", "🐶", "👩", "👨", "👧", "👦", "👵", "👴", "🦸", "🐼", "🐰", "🤖", "👻", "🐉")

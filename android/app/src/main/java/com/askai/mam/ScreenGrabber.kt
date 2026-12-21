@@ -51,7 +51,7 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
     private fun createDisplay() {
         val p = projection ?: return
         val wm = ctx.getSystemService(WindowManager::class.java)
-        val b = wm.maximumWindowMetrics.bounds
+        val b = wm.screenBounds()
         val dpi = ctx.resources.displayMetrics.densityDpi
         val r = ImageReader.newInstance(b.width(), b.height(), PixelFormat.RGBA_8888, 3)
         r.setOnImageAvailableListener({ ir ->
@@ -68,7 +68,7 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
     fun onConfigurationChanged() {
         if (projection == null) return
         val wm = ctx.getSystemService(WindowManager::class.java)
-        val b = wm.maximumWindowMetrics.bounds
+        val b = wm.screenBounds()
         val old = reader ?: return
         if (old.width == b.width() && old.height == b.height()) return
         val r = ImageReader.newInstance(b.width(), b.height(), PixelFormat.RGBA_8888, 3)

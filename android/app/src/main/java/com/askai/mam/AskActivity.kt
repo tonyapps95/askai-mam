@@ -39,7 +39,7 @@ class AskActivity : Activity(), PanelView.Callbacks {
 
         items += readItems(intent)
         if (items.isEmpty()) {
-            Toast.makeText(this, tr("Măm không thấy chữ hay hình nào để ăn 🥲"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Măm không thấy chữ hay hình nào để ăn 😅"), Toast.LENGTH_SHORT).show()
             finish(); return
         }
 

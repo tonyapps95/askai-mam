@@ -2,8 +2,8 @@
  "updated": "2026-12-21",
  "app": {
   "name": "AskAI Măm",
-  "android": "2.2.1",
-  "code": 34,
+  "android": "2.2.2",
+  "code": 35,
   "chrome": "2.1.0"
  },
  "headline": "Google đã duyệt Closed testing! Bước tiếp: vào App Hive, đủ 12 tester trong 14 ngày",
@@ -49,6 +49,7 @@
    "name": "Anh",
    "role": "Chủ dự án",
    "now": [
+    "Tải bản 35 (2.2.2) lên Closed testing Alpha, Submit; Published rồi mới Agree trên App Hive",
     "Thêm app vào App Hive, dán email nhóm tester vào Closed testing",
     "Gửi link tham gia test cho bạn bè / tester"
    ],
@@ -121,6 +122,11 @@
   }
  ],
  "releases": [
+  {
+   "v": "Android 2.2.2",
+   "d": "21/12",
+   "n": "Chạy được trên Android 9 và 10 (App Hive yêu cầu)"
+  },
   {
    "v": "Android 2.2.1",
    "d": "19/12",

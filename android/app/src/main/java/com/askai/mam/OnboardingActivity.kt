@@ -139,7 +139,7 @@ class OnboardingActivity : Activity() {
         val ok = MamOverlayService.canRun(this)
         val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         v.addView(View(this), LinearLayout.LayoutParams(1, 0, 0.5f))
-        v.addView(text(if (ok) "✅" else "🪟", 64f).apply { gravity = Gravity.CENTER })
+        v.addView(text(if (ok) "✅" else "📱", 64f).apply { gravity = Gravity.CENTER })
         v.addView(text(if (ok) tr("Xong rồi, cảm ơn bạn!") else tr("Cho Măm nổi trên các app"), 25f, bold = true).apply { t.style(this, 900); gravity = Gravity.CENTER }, lp(top = 12))
         v.addView(text(
             if (ok) tr("Xong bước này là Măm sẽ ra trực ở mép màn hình. Giờ mình kéo thử một lần nha.")
