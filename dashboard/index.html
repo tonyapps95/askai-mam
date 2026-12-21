@@ -252,7 +252,7 @@ footer{color:var(--mute);font-size:13px;padding:20px 0 40px;font-family:"Share T
 </div></section>
 
 <footer><div class="wrap">// dữ liệu cập nhật bởi Emily và agent test · github.com/tonyapps95/askai-mam</div></footer>
-<button class="emi-btn" id="emiBtn" aria-label="Nói chuyện với Emily"><svg class="emi-svg" viewBox="0 0 120 136" aria-hidden="true"><circle class="halo" cx="60" cy="62" r="56"/><g class="bob">
+<button class="emi-btn" id="emiBtn" aria-label="Nói chuyện với Mina"><svg class="emi-svg" viewBox="0 0 120 136" aria-hidden="true"><circle class="halo" cx="60" cy="62" r="56"/><g class="bob">
 <path d="M22 70 Q16 26 60 18 Q104 26 98 70 L100 112 Q80 104 60 106 Q40 104 20 112 Z" fill="#2E7A55"/>
 <path d="M34 118 Q60 100 86 118 L92 136 H28 Z" fill="#0B1F14" stroke="#39FF88" stroke-width="1.5"/><path d="M56 112 L60 122 L64 112" fill="none" stroke="#39FF88" stroke-width="1.5"/>
 <ellipse cx="60" cy="68" rx="32" ry="30" fill="#FFE6D6"/>
@@ -262,8 +262,8 @@ footer{color:var(--mute);font-size:13px;padding:20px 0 40px;font-family:"Share T
 <path class="mc" d="M55 84 Q60 88 65 84" fill="none" stroke="#7A3B3B" stroke-width="2" stroke-linecap="round"/><ellipse class="mo" cx="60" cy="85" rx="4" ry="3.2" fill="#7A3B3B"/>
 <path d="M24 64 Q24 20 60 18 Q96 20 96 64" fill="none" stroke="#39FF88" stroke-width="3.5" style="filter:drop-shadow(0 0 4px #39FF88)"/>
 <rect class="cup" x="17" y="58" width="12" height="20" rx="4" fill="#39FF88"/><rect class="cup" x="91" y="58" width="12" height="20" rx="4" fill="#39FF88"/>
-<path d="M23 78 Q26 92 42 94" fill="none" stroke="#39FF88" stroke-width="2"/><circle cx="43" cy="94" r="2.5" fill="#39FF88"/></g></svg><span class="tag">EMILY</span></button>
-<div class="emi" id="emi" hidden role="dialog" aria-label="Trò chuyện với Emily">
+<path d="M23 78 Q26 92 42 94" fill="none" stroke="#39FF88" stroke-width="2"/><circle cx="43" cy="94" r="2.5" fill="#39FF88"/></g></svg><span class="tag">MINA</span></button>
+<div class="emi" id="emi" hidden role="dialog" aria-label="Trò chuyện với Mina">
   <header><div class="av"><svg class="emi-svg" viewBox="0 0 120 136" aria-hidden="true"><circle class="halo" cx="60" cy="62" r="56"/><g class="bob">
 <path d="M22 70 Q16 26 60 18 Q104 26 98 70 L100 112 Q80 104 60 106 Q40 104 20 112 Z" fill="#2E7A55"/>
 <path d="M34 118 Q60 100 86 118 L92 136 H28 Z" fill="#0B1F14" stroke="#39FF88" stroke-width="1.5"/><path d="M56 112 L60 122 L64 112" fill="none" stroke="#39FF88" stroke-width="1.5"/>
@@ -274,11 +274,11 @@ footer{color:var(--mute);font-size:13px;padding:20px 0 40px;font-family:"Share T
 <path class="mc" d="M55 84 Q60 88 65 84" fill="none" stroke="#7A3B3B" stroke-width="2" stroke-linecap="round"/><ellipse class="mo" cx="60" cy="85" rx="4" ry="3.2" fill="#7A3B3B"/>
 <path d="M24 64 Q24 20 60 18 Q96 20 96 64" fill="none" stroke="#39FF88" stroke-width="3.5" style="filter:drop-shadow(0 0 4px #39FF88)"/>
 <rect class="cup" x="17" y="58" width="12" height="20" rx="4" fill="#39FF88"/><rect class="cup" x="91" y="58" width="12" height="20" rx="4" fill="#39FF88"/>
-<path d="M23 78 Q26 92 42 94" fill="none" stroke="#39FF88" stroke-width="2"/><circle cx="43" cy="94" r="2.5" fill="#39FF88"/></g></svg></div><div><b>Emily</b><small id="emiSt">Trợ lý của dự án AskAI Măm</small></div><button id="emiCall" class="callb" aria-label="Gọi Emily" title="Gọi Emily: nói chuyện trực tiếp" hidden>📞</button><button id="emiX" aria-label="Đóng" style="margin-left:6px">✕</button></header>
+<path d="M23 78 Q26 92 42 94" fill="none" stroke="#39FF88" stroke-width="2"/><circle cx="43" cy="94" r="2.5" fill="#39FF88"/></g></svg></div><div><b>Mina</b><small id="emiSt">Trợ lý của dự án AskAI Măm</small></div><button id="emiCall" class="callb" aria-label="Gọi Mina" title="Gọi Mina: nói chuyện trực tiếp" hidden>📞</button><button id="emiX" aria-label="Đóng" style="margin-left:6px">✕</button></header>
   <div class="log" id="emiLog" aria-live="polite"></div>
-  <div class="note">Emily ở đây biết tiến độ dự án. Muốn sửa code thì anh nhắn trong phiên Claude Code nha.</div>
+  <div class="note">Mina là trợ lý của trang tổng quan, biết tiến độ dự án. Sửa code thì anh nhắn Emily trong phiên Claude Code nha.</div>
   <div class="call idle" id="emiCallBar" hidden><div class="wave"><i></i><i></i><i></i><i></i></div><span id="emiCallSt">Đang kết nối…</span><button type="button" id="emiHang">Kết thúc</button></div>
-  <form id="emiF"><button type="button" class="ib" id="emiMic" aria-label="Nói" hidden>🎤</button><textarea id="emiIn" rows="1" placeholder="Nhắn cho Emily…"></textarea><button class="ib send" aria-label="Gửi">➤</button></form>
+  <form id="emiF"><button type="button" class="ib" id="emiMic" aria-label="Nói" hidden>🎤</button><textarea id="emiIn" rows="1" placeholder="Nhắn cho Mina…"></textarea><button class="ib send" aria-label="Gửi">➤</button></form>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -458,7 +458,7 @@ fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => { D 
 {
 const $ = (s) => document.querySelector(s);
 const log = $('#emiLog'), box = $('#emi'), btn = $('#emiBtn'), inp = $('#emiIn'), mic = $('#emiMic'), st = $('#emiSt');
-let hist = [], ctx = '', mem = '', past = '', sample = null, tts = null, dict = null, db = null, busy = false, voiceTurn = false;
+let hist = [], ctx = '', past = '', sample = null, tts = null, dict = null, db = null, busy = false, voiceTurn = false;
 const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
 const setMode = (m) => { for (const el of [btn, box]) { el.classList.toggle('talking', m === 'talk'); el.classList.toggle('listening', m === 'listen'); } };
 fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
@@ -466,11 +466,11 @@ fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
   const iss = (d.qa?.issues || []).filter((x) => x.status !== 'Đã sửa').map((x) => `${x.id} [${x.severity}] ${x.title}`).join('\n');
   ctx = `Ngày cập nhật: ${d.updated}. App Android ${d.app.android} (bản ${d.app.code}), Chrome ${d.app.chrome}.\nTình hình: ${d.headline}\nLộ trình: ${d.road.map((r) => `${r.t} (${r.s === 'done' ? 'xong' : r.s === 'doing' ? 'đang làm' : 'chưa'}: ${r.d})`).join(' → ')}\n${['anh', 'em', 'agent', 'karen'].map(w).filter(Boolean).join('\n')}\nKế hoạch: ${d.plan.map((p) => `${p.when}: ${p.what} (${p.who})`).join('; ')}\nCác bản đã ra: ${d.releases.slice(0, 5).map((r) => `${r.v} ${r.d}: ${r.n}`).join('; ')}\nLỗi Ellen tìm ra còn mở:\n${iss || '(chưa có)'}`;
 }).catch(() => {});
-const SYS = () => `Bạn là Emily, trợ lý lập trình của dự án app AskAI Măm (app Android: kéo nhân vật Măm thả lên nội dung trên màn hình để hỏi AI; có bản tiện ích Chrome). Người đang nói chuyện là chủ dự án, gọi là "anh", bạn xưng "em". Trả lời bằng tiếng Việt, giọng miền Nam, thân thiện, NGẮN GỌN (2–4 câu) vì câu trả lời sẽ được đọc thành tiếng; không dùng markdown, gạch đầu dòng hay ký hiệu lạ. Chỉ dựa vào dữ liệu dự án dưới đây; không chắc thì nói không chắc, đừng bịa. Bạn ở trên trang tổng quan nên không sửa được code: việc cần sửa thì nhắc anh nhắn trong phiên Claude Code để Emily làm. Có hai agent: Ellen (test app trên máy ảo, ngày lẻ) và Karen (gom feedback người dùng, ngày chẵn).\n\nKÝ ỨC CỦA EMILY (những gì anh và Emily đã làm, nói với nhau):\n${mem || '(chưa có)'}\n\nNHỮNG LẦN NÓI CHUYỆN GẦN ĐÂY TRÊN TRANG NÀY:\n${past || '(chưa có)'}\n\nDỮ LIỆU DỰ ÁN MỚI NHẤT (ưu tiên hơn ký ức nếu khác nhau):\n${ctx}`;
+const SYS = () => `Bạn là Mina, trợ lý của trang tổng quan dự án app AskAI Măm (app Android: kéo nhân vật Măm thả lên nội dung trên màn hình để hỏi AI; có bản tiện ích Chrome). Người đang nói chuyện là chủ dự án, gọi là "anh", bạn xưng "em". Trả lời bằng tiếng Việt, giọng miền Nam, thân thiện, NGẮN GỌN (2–4 câu) vì câu trả lời sẽ được đọc thành tiếng; không dùng markdown, gạch đầu dòng hay ký hiệu lạ. Chỉ dựa vào dữ liệu dự án dưới đây; không chắc thì nói không chắc, đừng bịa. Bạn là Mina, KHÔNG phải Emily. Emily là Claude lập trình viên của dự án, làm việc với anh trong phiên Claude Code; bạn không có ký ức của Emily và không sửa được code: việc cần sửa thì nhắc anh nhắn Emily. Có hai agent: Ellen (test app trên máy ảo, ngày lẻ) và Karen (gom feedback người dùng, ngày chẵn).\n\nNHỮNG LẦN ANH NÓI CHUYỆN VỚI MINA GẦN ĐÂY:\n${past || '(chưa có)'}\n\nDỮ LIỆU DỰ ÁN MỚI NHẤT:\n${ctx}`;
 async function ask(text) {
   if (!text.trim() || busy || !sample) return;
   busy = true; add('m1', text); hist.push({ role: 'user', content: text });
-  const t = add('m2 think', 'Emily đang nghĩ…'); st.textContent = 'Đang nghĩ…';
+  const t = add('m2 think', 'Mina đang nghĩ…'); st.textContent = 'Đang nghĩ…';
   try {
     const msgs = [{ role: 'user', content: SYS() + '\n\n---\n' + hist[0].content }, ...hist.slice(1)];
     const r = await sample(msgs, { cache: false, onText: ({ text: x }) => { if (x && x !== 'Thinking...') { t.className = 'm2'; t.textContent = x; log.scrollTop = log.scrollHeight; } } });
@@ -481,7 +481,7 @@ async function ask(text) {
   } catch (e) { t.className = 'm2'; t.textContent = e?.code === 'rate_limited' ? 'Em hơi quá tải, anh chờ chút rồi hỏi lại nha.' : 'Em chưa trả lời được, anh thử lại nha.'; hist.pop(); }
   setMode(''); st.textContent = 'Trợ lý của dự án AskAI Măm'; busy = false; voiceTurn = false;
 }
-const open = () => { box.hidden = false; if (!log.children.length) add('m2', 'Chào anh! Em là Emily nè. Anh hỏi em tiến độ app, lỗi Ellen tìm ra hay việc tiếp theo nha. Bấm 📞 ở trên để gọi em nói chuyện trực tiếp, hoặc 🎤 để nói từng câu.'); inp.focus(); };
+const open = () => { box.hidden = false; if (!log.children.length) add('m2', 'Chào anh! Em là Mina nè, trợ lý của trang tổng quan. Anh hỏi em tiến độ app, lỗi Ellen tìm ra hay việc tiếp theo nha. Bấm 📞 ở trên để gọi em nói chuyện trực tiếp, hoặc 🎤 để nói từng câu.'); inp.focus(); };
 btn.onclick = () => (box.hidden ? open() : (box.hidden = true));
 $('#emiX').onclick = () => { box.hidden = true; tts?.stop?.(); if (typeof endCall === 'function') endCall(); };
 $('#emiF').onsubmit = (e) => { e.preventDefault(); const v = inp.value; inp.value = ''; ask(v); };
@@ -493,7 +493,7 @@ mic.onclick = () => {
   tts?.stop?.(); heard = '';
   dict.start().catch((e) => { if (e?.code === 'not_granted') mic.hidden = true; });
 };
-// ---- Chế độ gọi: nói tự nhiên, ngừng ~1,3 giây là Emily trả lời, nói xong tự nghe tiếp ----
+// ---- Chế độ gọi: nói tự nhiên, ngừng ~1,3 giây là Mina trả lời, nói xong tự nghe tiếp ----
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let calling = false, rec = null, phase = 'idle', buf = '', silence = 0;
 const bar = $('#emiCallBar'), cst = $('#emiCallSt');
@@ -509,9 +509,9 @@ async function finishTurn() {
   const v = buf.trim(); buf = '';
   if (!v || phase !== 'listen') return;
   try { rec.stop(); } catch (e) {}
-  callState('think', 'Emily đang nghĩ…');
+  callState('think', 'Mina đang nghĩ…');
   voiceTurn = true; phase = 'speak';
-  const t0 = setTimeout(() => calling && callState('speak', 'Emily đang nói… (chạm avatar để ngắt)'), 50);
+  const t0 = setTimeout(() => calling && callState('speak', 'Mina đang nói… (chạm avatar để ngắt)'), 50);
   await ask(v);
   clearTimeout(t0);
   if (calling) setTimeout(listen, 350); // chờ một chút cho hết tiếng loa rồi mới nghe lại
@@ -520,7 +520,7 @@ function startCall() {
   if (!SR || calling) return;
   rec = new SR(); rec.lang = 'vi-VN'; rec.continuous = true; rec.interimResults = true;
   rec.onresult = (e) => {
-    if (phase !== 'listen') return; // bỏ qua tiếng của chính Emily
+    if (phase !== 'listen') return; // bỏ qua tiếng của chính Mina
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
@@ -546,7 +546,7 @@ function endCall() {
 }
 $('#emiCall').onclick = startCall;
 $('#emiHang').onclick = endCall;
-// chạm avatar trong lúc Emily đang nói: ngắt để anh nói tiếp
+// chạm avatar trong lúc Mina đang nói: ngắt để anh nói tiếp
 document.querySelector('#emi header .av').addEventListener('click', () => { if (calling && phase === 'speak') tts?.stop?.(); });
 (async () => {
   const c = window.claude; if (!c?.use) return;
@@ -554,11 +554,10 @@ document.querySelector('#emi header .av').addEventListener('click', () => { if (
   if (!sample) { btn.hidden = true; return; }
   tts = await c.use('tts'); db = await c.use('db');
   if (db) {
-    try { const m = await db.doc('memory/emily').get(); mem = m?.data?.()?.text || m?.text || ''; } catch (e) {}
     try {
       db.collection('chat').onSnapshot((snap) => {
         const rows = snap.docs.map((x) => x.data()).filter((v) => v && v.q).sort((a, b) => a.at - b.at).slice(-20);
-        past = rows.map((v) => `[${new Date(v.at).toLocaleString('vi-VN')}] Anh: ${v.q}\nEmily: ${v.a}`).join('\n');
+        past = rows.map((v) => `[${new Date(v.at).toLocaleString('vi-VN')}] Anh: ${v.q}\nMina: ${v.a}`).join('\n');
       }, () => {});
     } catch (e) {}
   }

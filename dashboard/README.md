@@ -14,8 +14,7 @@
 `mcp__claude-artifacts__db_list` (slug, collection `decisions`) → mỗi doc có `id` (mã lỗi T-xxx) và `decision`.
 Chép vào trường `decision` của lỗi tương ứng trong `android/qa/issues.json` trước khi xuất báo cáo.
 
-## Emily chibi (góc dưới bên phải)
-Bấm avatar để trò chuyện: gõ hoặc bấm 🎤 nói (dictation), Claude trả lời (sample) dựa trên `data.json`, đọc lại bằng giọng "airy" (tts).
+## Mina chibi (góc dưới bên phải)
+Mina là trợ lý của trang (không phải Emily). Bấm avatar để trò chuyện: gõ hoặc bấm 🎤 nói (dictation), Claude trả lời (sample) dựa trên `data.json`, đọc lại bằng giọng "airy" (tts).
 Mỗi câu hỏi/đáp được lưu vào db collection `chat` (`{q, a, at}`, chỉ chủ xem được): đọc bằng `db_list` (slug, collection `chat`).
-Ký ức của Emily trên trang: db doc `memory/emily` (`{text, updated}`, chỉ chủ đọc được, KHÔNG đưa lên GitHub vì repo công khai).
-Trang đọc ký ức này + 20 lần trò chuyện gần nhất (`chat`) mỗi khi trả lời. Cập nhật ký ức bằng `db_write` (merge, kèm ifVersion).
+Mina nhớ 20 lần trò chuyện gần nhất với anh (`chat`). Anh muốn Mina không mang ký ức của Emily, nên không có tài liệu ký ức riêng.
