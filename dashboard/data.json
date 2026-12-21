@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-20",
+ "updated": "2026-12-21",
  "app": {
   "name": "AskAI Măm",
   "android": "2.2.1",
   "code": 34,
   "chrome": "2.1.0"
  },
- "headline": "Đã gửi Google duyệt Closed testing, đang chờ kết quả",
+ "headline": "Google đã duyệt Closed testing! Bước tiếp: vào App Hive, đủ 12 tester trong 14 ngày",
  "road": [
   {
    "t": "Làm app",
@@ -25,13 +25,13 @@
   },
   {
    "t": "Google duyệt Closed testing",
-   "d": "Gửi 20/12, chờ 1–7 ngày",
-   "s": "doing"
+   "d": "Duyệt xong 21/12",
+   "s": "done"
   },
   {
    "t": "App Hive 14 ngày",
    "d": "Cần ≥ 12 tester liên tục",
-   "s": "todo"
+   "s": "doing"
   },
   {
    "t": "Xin lên Production",
@@ -49,12 +49,11 @@
    "name": "Anh",
    "role": "Chủ dự án",
    "now": [
-    "Chờ Google duyệt bản Closed testing (bản 34)",
-    "Cài sẵn App Hive trên điện thoại, đăng nhập"
+    "Thêm app vào App Hive, dán email nhóm tester vào Closed testing",
+    "Gửi link tham gia test cho bạn bè / tester"
    ],
    "next": [
     "Dán feedback người dùng vào hộp feedback cho Karen",
-    "Duyệt xong: thêm app vào App Hive, dán email nhóm vào Testers",
     "Tạo email hỗ trợ riêng cho app, gửi em",
     "Duyệt danh sách lỗi agent test tìm ra"
    ]
@@ -95,12 +94,7 @@
  },
  "plan": [
   {
-   "when": "20–27/12",
-   "what": "Google duyệt Closed testing",
-   "who": "Google"
-  },
-  {
-   "when": "Sau khi duyệt",
+   "when": "Ngay bây giờ",
    "what": "Vào App Hive, bắt đầu đếm 14 ngày",
    "who": "Anh"
   },
