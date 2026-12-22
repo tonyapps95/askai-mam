@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "app": {
   "name": "AskAI Măm",
   "android": "2.2.2",
   "code": 35,
   "chrome": "2.1.0"
  },
- "headline": "Google đã duyệt Closed testing! Bước tiếp: vào App Hive, đủ 12 tester trong 14 ngày",
+ "headline": "Bản 35 (Android 9+) đã được duyệt! Bước tiếp: đồng ý điều khoản App Hive, gửi link tham gia test",
  "road": [
   {
    "t": "Làm app",
@@ -30,7 +30,7 @@
   },
   {
    "t": "App Hive 14 ngày",
-   "d": "Cần ≥ 12 tester liên tục",
+   "d": "Bản 35 duyệt 22/12 · cần ≥ 12 tester",
    "s": "doing"
   },
   {
@@ -49,9 +49,8 @@
    "name": "Anh",
    "role": "Chủ dự án",
    "now": [
-    "Tải bản 35 (2.2.2) lên Closed testing Alpha, Submit; Published rồi mới Agree trên App Hive",
-    "Thêm app vào App Hive, dán email nhóm tester vào Closed testing",
-    "Gửi link tham gia test cho bạn bè / tester"
+    "Bấm \"I Agree & Continue\" trên App Hive, dán link tham gia test",
+    "Mỗi ngày test app của thành viên khác trên App Hive"
    ],
    "next": [
     "Dán feedback người dùng vào hộp feedback cho Karen",
