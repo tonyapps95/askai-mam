@@ -6,7 +6,7 @@
   "code": 35,
   "chrome": "2.1.0"
  },
- "headline": "Bản 35 (Android 9+) đã được duyệt! Bước tiếp: đồng ý điều khoản App Hive, gửi link tham gia test",
+ "headline": "App đã lên App Hive (22/12)! Đếm 14 ngày, cần ≥ 12 tester giữ app đến khoảng 05/01/2027",
  "road": [
   {
    "t": "Làm app",
@@ -30,7 +30,7 @@
   },
   {
    "t": "App Hive 14 ngày",
-   "d": "Bản 35 duyệt 22/12 · cần ≥ 12 tester",
+   "d": "Bắt đầu 22/12 → khoảng 05/01 · ≥ 12 tester",
    "s": "doing"
   },
   {
@@ -49,13 +49,13 @@
    "name": "Anh",
    "role": "Chủ dự án",
    "now": [
-    "Bấm \"I Agree & Continue\" trên App Hive, dán link tham gia test",
-    "Mỗi ngày test app của thành viên khác trên App Hive"
+    "Mỗi ngày test app của thành viên khác trên App Hive (đừng bỏ ngày)",
+    "Theo dõi số tester trên App Hive / Play Console"
    ],
    "next": [
-    "Dán feedback người dùng vào hộp feedback cho Karen",
-    "Tạo email hỗ trợ riêng cho app, gửi em",
-    "Duyệt danh sách lỗi agent test tìm ra"
+    "Duyệt 16 lỗi Ellen tìm ra (Sửa / Bỏ qua / Để sau)",
+    "Dán feedback tester vào hộp feedback cho Karen",
+    "Tạo email hỗ trợ riêng cho app, gửi em"
    ]
   },
   "em": {
@@ -96,8 +96,8 @@
  },
  "plan": [
   {
-   "when": "Ngay bây giờ",
-   "what": "Vào App Hive, bắt đầu đếm 14 ngày",
+   "when": "22/12",
+   "what": "Vào App Hive, bắt đầu đếm 14 ngày (xong)",
    "who": "Anh"
   },
   {
@@ -116,7 +116,7 @@
    "who": "Anh + Em"
   },
   {
-   "when": "Hết 14 ngày",
+   "when": "Khoảng 05/01",
    "what": "Apply for production, trả lời bảng câu hỏi của Google",
    "who": "Anh + Em"
   }
