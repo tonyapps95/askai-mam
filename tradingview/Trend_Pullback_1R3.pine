@@ -1,0 +1,118 @@
+//@version=6
+// Trend Pullback 1:3 – theo xu hướng khung 1H, vào lệnh khi giá hồi về EMA20 khung 15m rồi bật lại.
+// Cùng luật với bản Python: trading_bot/orb_bot/trend.py (python -m orb_bot trend)
+// SL dưới đáy / trên đỉnh gần nhất, TP = 3R, rủi ro cố định mỗi lệnh (không martingale).
+strategy("Trend Pullback 1:3", overlay = true,
+     initial_capital = 2000, default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.percent, commission_value = 0.05,
+     margin_long = 5, margin_short = 5,
+     process_orders_on_close = true, calc_on_every_tick = false,
+     max_labels_count = 500, max_lines_count = 500)
+
+//---------------------------------------------------------------------------------------------------------------------
+// Inputs
+//---------------------------------------------------------------------------------------------------------------------
+string G_TR = "Xu hướng (khung lớn)"
+string htfTF      = input.timeframe("60", "Khung xu hướng", group = G_TR)
+int    emaFastH   = input.int(50, "EMA nhanh", minval = 1, group = G_TR, inline = "h")
+int    emaSlowH   = input.int(200, "EMA chậm", minval = 1, group = G_TR, inline = "h")
+
+string G_EN = "Vào lệnh (khung chart – nên dùng 15m)"
+int    emaLen     = input.int(20, "EMA hồi về", minval = 1, group = G_EN)
+int    pbBars     = input.int(3, "Số nến tìm nhịp hồi chạm EMA", minval = 1, group = G_EN)
+int    atrLen     = input.int(14, "ATR", minval = 1, group = G_EN)
+
+string G_RK = "Rủi ro"
+float  rr         = input.float(3.0, "Risk : Reward (1 : x)", minval = 0.5, step = 0.5, group = G_RK)
+float  riskUsd    = input.float(20.0, "Rủi ro mỗi lệnh (USD)", minval = 0.1, group = G_RK, tooltip = "Chạm SL mất đúng số tiền này (chưa tính phí). Không martingale.")
+int    swingBars  = input.int(10, "SL: đáy/đỉnh của N nến gần nhất", minval = 2, group = G_RK)
+float  slBuf      = input.float(0.1, "SL: đệm thêm (x ATR)", minval = 0, step = 0.05, group = G_RK)
+float  minRiskAtr = input.float(0.5, "Bỏ lệnh nếu SL < x ATR", minval = 0, step = 0.1, group = G_RK)
+float  maxRiskAtr = input.float(3.0, "Bỏ lệnh nếu SL > x ATR", minval = 0.1, step = 0.1, group = G_RK)
+int    maxPerDay  = input.int(3, "Tối đa lệnh / ngày", minval = 1, group = G_RK)
+string tzInput    = input.string("Asia/Ho_Chi_Minh", "Timezone tính ngày", group = G_RK)
+bool   allowLong  = input.bool(true, "Cho phép Buy", group = G_RK, inline = "d")
+bool   allowShort = input.bool(true, "Cho phép Sell", group = G_RK, inline = "d")
+
+bool   showEma    = input.bool(true, "Vẽ EMA", group = "Hiển thị")
+bool   showStats  = input.bool(true, "Bảng thống kê", group = "Hiển thị")
+
+//---------------------------------------------------------------------------------------------------------------------
+// Indicators – EMA khung lớn chỉ lấy nến ĐÃ ĐÓNG ([1] + lookahead_on = không repaint)
+//---------------------------------------------------------------------------------------------------------------------
+float htfFast = request.security(syminfo.tickerid, htfTF, ta.ema(close, emaFastH)[1], lookahead = barmerge.lookahead_on)
+float htfSlow = request.security(syminfo.tickerid, htfTF, ta.ema(close, emaSlowH)[1], lookahead = barmerge.lookahead_on)
+float e20     = ta.ema(close, emaLen)
+float atrV    = ta.atr(atrLen)
+
+plot(showEma ? e20 : na, "EMA hồi về", color.new(color.orange, 0))
+plot(showEma ? htfSlow : na, "EMA chậm khung lớn", color.new(color.gray, 0), 2)
+
+bool upTrend   = htfFast > htfSlow and close > htfSlow
+bool downTrend = htfFast < htfSlow and close < htfSlow
+
+bool touchedDn = false   // có nến hồi xuống chạm EMA (cho lệnh Buy)
+bool touchedUp = false   // có nến hồi lên chạm EMA (cho lệnh Sell)
+for i = 0 to pbBars - 1
+    if low[i] <= e20[i]
+        touchedDn := true
+    if high[i] >= e20[i]
+        touchedUp := true
+
+bool longSig  = allowLong and upTrend and touchedDn and close > open and close > high[1] and close > e20
+bool shortSig = allowShort and downTrend and touchedUp and close < open and close < low[1] and close < e20
+
+float stopL = ta.lowest(low, swingBars) - slBuf * atrV
+float stopS = ta.highest(high, swingBars) + slBuf * atrV
+float riskL = close - stopL
+float riskS = stopS - close
+bool  okL   = riskL >= minRiskAtr * atrV and riskL <= maxRiskAtr * atrV
+bool  okS   = riskS >= minRiskAtr * atrV and riskS <= maxRiskAtr * atrV
+
+//---------------------------------------------------------------------------------------------------------------------
+// Giới hạn số lệnh mỗi ngày
+//---------------------------------------------------------------------------------------------------------------------
+var int dayCount = 0
+int dayKey = year(time_close, tzInput) * 10000 + month(time_close, tzInput) * 100 + dayofmonth(time_close, tzInput)
+if dayKey != nz(dayKey[1])
+    dayCount := 0
+
+//---------------------------------------------------------------------------------------------------------------------
+// Lệnh
+//---------------------------------------------------------------------------------------------------------------------
+bool flat = strategy.position_size == 0 and barstate.isconfirmed and not na(htfSlow) and not na(atrV)
+
+if flat and dayCount < maxPerDay and longSig and okL
+    float tp = close + rr * riskL
+    strategy.entry("Buy", strategy.long, qty = riskUsd / riskL)
+    strategy.exit("Buy X", "Buy", stop = stopL, limit = tp)
+    dayCount += 1
+    alert("TREND 1:3 BUY " + syminfo.ticker + " | Entry " + str.tostring(close, format.mintick) + " | SL " + str.tostring(stopL, format.mintick) + " | TP " + str.tostring(tp, format.mintick), alert.freq_once_per_bar_close)
+else if flat and dayCount < maxPerDay and shortSig and okS
+    float tp = close - rr * riskS
+    strategy.entry("Sell", strategy.short, qty = riskUsd / riskS)
+    strategy.exit("Sell X", "Sell", stop = stopS, limit = tp)
+    dayCount += 1
+    alert("TREND 1:3 SELL " + syminfo.ticker + " | Entry " + str.tostring(close, format.mintick) + " | SL " + str.tostring(stopS, format.mintick) + " | TP " + str.tostring(tp, format.mintick), alert.freq_once_per_bar_close)
+
+//---------------------------------------------------------------------------------------------------------------------
+// Bảng thống kê
+//---------------------------------------------------------------------------------------------------------------------
+var int firstTradeTime = na
+if na(firstTradeTime) and strategy.opentrades + strategy.closedtrades > 0
+    firstTradeTime := time
+
+if showStats and barstate.islast
+    var table t = table.new(position.top_right, 2, 8, bgcolor = #161616, frame_color = #2E2E2E, frame_width = 1, border_width = 1, border_color = #2E2E2E)
+    int   total  = strategy.closedtrades
+    float pf     = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
+    float months = na(firstTradeTime) ? na : math.max(1.0, (time - firstTradeTime) / (30.44 * 86400000.0))
+    t.cell(0, 0, "Trend 1:" + str.tostring(rr), text_color = color.white)
+    t.cell(1, 0, timeframe.period == "15" ? "" : "⚠ nên dùng chart 15m", text_color = color.orange)
+    t.cell(0, 1, "Trades", text_color = color.gray),        t.cell(1, 1, str.tostring(total), text_color = color.white)
+    t.cell(0, 2, "Winrate", text_color = color.gray),       t.cell(1, 2, total > 0 ? str.tostring(100.0 * strategy.wintrades / total, "#.#") + "%" : "-", text_color = color.white)
+    t.cell(0, 3, "Hoà vốn cần", text_color = color.gray),   t.cell(1, 3, str.tostring(100.0 / (1 + rr), "#.#") + "% + phí", text_color = color.gray)
+    t.cell(0, 4, "Profit factor", text_color = color.gray), t.cell(1, 4, na(pf) ? "-" : str.tostring(pf, "#.##"), text_color = na(pf) or pf < 1.3 ? color.orange : color.green)
+    t.cell(0, 5, "Net P/L", text_color = color.gray),       t.cell(1, 5, str.tostring(strategy.netprofit, "#.##"), text_color = strategy.netprofit >= 0 ? color.green : color.red)
+    t.cell(0, 6, "TB / tháng", text_color = color.gray),    t.cell(1, 6, na(months) ? "-" : str.tostring(strategy.netprofit / months, "#.##"), text_color = color.yellow)
+    t.cell(0, 7, "Max DD", text_color = color.gray),        t.cell(1, 7, str.tostring(strategy.max_drawdown, "#.##"), text_color = color.red)

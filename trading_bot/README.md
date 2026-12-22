@@ -86,3 +86,34 @@ Kết quả là file Excel cùng định dạng report trong thư mục `reports
 - Bot vào lệnh tại giá đóng nến 15m. Giá khớp thực tế có thể lệch vài tick (slippage).
 - TradingView đóng lệnh "hết session" ở cuối nến 05:00. Bot đóng đúng lúc 05:00.
 - **Không** đổi `network: live` khi chưa test kỹ. Martingale có thể làm cháy tài khoản thật.
+
+---
+
+# Trend Pullback 1:3 (chiến lược theo xu hướng)
+
+Pine: `tradingview/Trend_Pullback_1R3.pine` · Python: `orb_bot/trend.py` – **cùng một bộ luật**.
+
+| | Luật |
+|---|---|
+| Xu hướng | Khung 1H (chỉ nến đã đóng): Buy khi EMA50 > EMA200 và giá > EMA200; Sell ngược lại |
+| Nhịp hồi | Trong 3 nến 15m gần nhất có nến chạm EMA20 |
+| Kích hoạt | Buy: nến xanh đóng trên high nến trước và trên EMA20 · Sell ngược lại |
+| SL | Đáy (đỉnh) thấp (cao) nhất 10 nến gần nhất ∓ 0.1 ATR. Bỏ lệnh nếu SL < 0.5 ATR hoặc > 3 ATR |
+| TP | **3R** |
+| Vốn | Rủi ro **cố định** mỗi lệnh (mặc định 20$), tối đa 3 lệnh/ngày/coin, **không martingale** |
+
+## Kiểm tra trước khi tin
+
+```bat
+python -m orb_bot trend --days 1095
+python -m orb_bot trend --days 1095 --symbols BTCUSDT,ETHUSDT,SOLUSDT
+```
+- Lấy 3 năm nến 15m (không cần API key) cho các coin trong `trend_symbols`.
+- 60% thời gian đầu là **in-sample**, 40% sau là **out-of-sample** (dữ liệu "chưa nhìn thấy").
+- In ra bảng: số lệnh, winrate, profit factor, lời/lỗ, max drawdown, chuỗi thua dài nhất, % tháng có lời, trung bình/tháng, tháng tệ nhất.
+- **ĐẠT** khi out-of-sample có PF ≥ 1.3 và ≥ 60% số tháng có lời (và ≥ 150 lệnh tổng).
+- File Excel có thêm sheet **Theo tháng** để xem từng tháng lời/lỗ bao nhiêu.
+
+Đã kiểm tra: trên dữ liệu giá **ngẫu nhiên**, chiến lược ra winrate ~25% và PF ~0.85, đúng như kỳ vọng khi không có lợi thế (phí ăn mất phần còn lại). Tức là backtest **không nhìn trước tương lai**. Lời hay lỗ trên dữ liệu thật hoàn toàn phụ thuộc vào việc thị trường có xu hướng hay không.
+
+**Để trung bình 100$/tháng:** nếu backtest cho trung bình X$/tháng với rủi ro 20$/lệnh, thì rủi ro cần ≈ 20 × 100 / X. Ví dụ X = 50 → rủi ro 40$/lệnh. Nhớ nhìn **tháng tệ nhất** và **max drawdown** khi nhân rủi ro lên.

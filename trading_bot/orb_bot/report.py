@@ -110,13 +110,13 @@ def build_report(path: str | Path, trades: list[dict], sessions: list[dict], equ
     # ------------------------------------------------------------ Lệnh
     ws = wb.create_sheet("Lệnh")
     titles = ["#", "Phiên", "Chiều", "Loại", "Trạng thái", f"Giờ vào ({tz.key})", "Giá vào", "SL", "TP", "Khối lượng",
-              "Vốn lệnh (USD)", "Chuỗi thua trước", "Giờ ra", "Giá ra", "Lý do ra", "Lời/Lỗ (USDT)", "Phí", "Ghi chú"]
+              "Vốn lệnh (USD)", "Chuỗi thua trước", "Giờ ra", "Giá ra", "Lý do ra", "Lời/Lỗ (USDT)", "Phí", "Ghi chú", "Symbol"]
     _header(ws, 1, titles)
     for r, t in enumerate(trades, 2):
         vals = [t["id"], t["session_date"], "Buy" if t["side"] == "LONG" else "Sell", t["order_type"], t["status"],
                 _local(t["entry_time"] or t["signal_time"], tz), t["entry_price"] or t["planned_entry"], t["sl"], t["tp"],
                 t["qty"], t["stake"], t["loss_streak"], _local(t["exit_time"], tz), t["exit_price"],
-                REASON_VN.get(t["exit_reason"], t["exit_reason"]), t["pnl"], t["fees"], t["note"]]
+                REASON_VN.get(t["exit_reason"], t["exit_reason"]), t["pnl"], t["fees"], t["note"], t.get("symbol")]
         fill = GREY if t["status"] != "CLOSED" else (GREEN if (t["pnl"] or 0) >= 0 else RED)
         for col, v in enumerate(vals, 1):
             c = ws.cell(row=r, column=col, value=v)
@@ -159,6 +159,29 @@ def build_report(path: str | Path, trades: list[dict], sessions: list[dict], equ
         bc.add_data(Reference(ws, min_col=5, min_row=1, max_row=n + 1), titles_from_data=True)
         bc.set_categories(Reference(ws, min_col=1, min_row=2, max_row=n + 1))
         ws.add_chart(bc, "I20")
+    _autosize(ws)
+
+    # ------------------------------------------------------------ Theo tháng
+    ws = wb.create_sheet("Theo tháng")
+    _header(ws, 1, ["Tháng", "Số lệnh", "Thắng", "Thua", "Lời/Lỗ (USDT)", "Lũy kế (USDT)"])
+    months: OrderedDict[str, list] = OrderedDict()
+    for t in sorted((t for t in trades if t["status"] == "CLOSED" and t["pnl"] is not None), key=lambda t: t["exit_time"]):
+        months.setdefault(datetime.fromisoformat(t["exit_time"]).astimezone(tz).strftime("%Y-%m"), []).append(t["pnl"])
+    cum = 0.0
+    for r, (mth, ps) in enumerate(months.items(), 2):
+        cum += sum(ps)
+        for col, v in enumerate([mth, len(ps), sum(p > 0 for p in ps), sum(p <= 0 for p in ps), sum(ps), cum], 1):
+            c = ws.cell(row=r, column=col, value=v)
+            if col >= 5:
+                c.number_format = "#,##0.00"
+            if col == 5:
+                c.fill = GREEN if v >= 0 else RED
+    if months:
+        bc = BarChart()
+        bc.title, bc.height, bc.width = "Lời/Lỗ theo tháng", 8, 18
+        bc.add_data(Reference(ws, min_col=5, min_row=1, max_row=len(months) + 1), titles_from_data=True)
+        bc.set_categories(Reference(ws, min_col=1, min_row=2, max_row=len(months) + 1))
+        ws.add_chart(bc, "H2")
     _autosize(ws)
 
     # ------------------------------------------------------------ Phiên

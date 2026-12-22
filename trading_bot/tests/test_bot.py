@@ -136,7 +136,7 @@ def test_backtest_and_excel(tmp_path):
     p = build_report(tmp_path / "r.xlsx", res["trades"], res["sessions"], res["equity"],
                      {"symbol": "TEST", "next_stake": 10})
     wb = openpyxl.load_workbook(p)
-    assert wb.sheetnames == ["Tổng quan", "Lệnh", "Theo ngày", "Phiên"]
+    assert wb.sheetnames == ["Tổng quan", "Lệnh", "Theo ngày", "Theo tháng", "Phiên"]
     assert wb["Lệnh"].max_row == 3
 
 
