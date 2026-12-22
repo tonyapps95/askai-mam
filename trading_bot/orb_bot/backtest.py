@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -25,21 +26,45 @@ def load_csv(path: str | Path, interval: timedelta = timedelta(minutes=15)) -> l
     return sorted(out, key=lambda c: c.open_time)
 
 
-def fetch_history(client, symbol: str, days: int, interval: str = "15m") -> list[Candle]:
+def _save_csv(path: Path, candles: list[Candle]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["time", "open", "high", "low", "close"])
+        for k in candles:
+            w.writerow([int(k.open_time.timestamp() * 1000), k.open, k.high, k.low, k.close])
+
+
+def fetch_history(client, symbol: str, days: int, interval: str = "15m", cache_dir: str | Path | None = "data/cache",
+                  pause: float = 0.35) -> list[Candle]:
+    """Tải nến lịch sử, đi chậm để không vượt giới hạn của Binance, và lưu cache để lần sau chỉ tải phần mới."""
+    step = timedelta(minutes=int(interval[:-1])) if interval.endswith("m") else timedelta(hours=int(interval[:-1]))
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=days)
+    cache = Path(cache_dir) / f"{symbol}_{interval}.csv" if cache_dir else None
     out: list[Candle] = []
-    cur = int(start.timestamp() * 1000)
+    if cache and cache.exists():
+        old = load_csv(cache, step)
+        if old and old[0].open_time <= start + step:
+            out = old
+    cur = int((out[-1].close_time if out else start).timestamp() * 1000)
+    n = 0
     while True:
-        ks = client.klines(symbol, interval, limit=1500, start_ms=cur)
+        ks = client.klines(symbol, interval, limit=1000, start_ms=cur, retries=8)  # limit 1000 = weight 5
         ks = [k for k in ks if k.close_time <= end]
         if not ks:
             break
         out.extend(ks)
+        n += 1
+        if n % 20 == 0:
+            print(f"  {symbol}: đã tải tới {ks[-1].open_time:%Y-%m-%d}")
         cur = int(ks[-1].close_time.timestamp() * 1000)
-        if len(ks) < 1500:
+        if len(ks) < 1000:
             break
-    return out
+        time.sleep(pause)
+    if cache and out:
+        _save_csv(cache, out)
+    return [k for k in out if k.open_time >= start]
 
 
 def run_backtest(candles: list[Candle], scfg: StrategyConfig, zcfg: SizingConfig, symbol: str = "",

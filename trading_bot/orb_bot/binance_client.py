@@ -52,7 +52,12 @@ class BinanceFutures:
                 log.warning("Lỗi mạng %s %s: %s (thử lại %d)", method, path, e, attempt + 1)
                 time.sleep(2 * (attempt + 1))
                 continue
-            if r.status_code >= 500 or r.status_code == 429:
+            if r.status_code in (429, 418):  # vượt giới hạn tần suất của Binance -> chờ rồi thử lại
+                wait = int(r.headers.get("Retry-After") or 0) or 30 * (attempt + 1)
+                log.warning("Binance %s %s -> %s (gọi quá nhanh), chờ %ss rồi thử lại", method, path, r.status_code, wait)
+                time.sleep(wait)
+                continue
+            if r.status_code >= 500:
                 log.warning("Binance %s %s -> %s, thử lại", method, path, r.status_code)
                 time.sleep(2 * (attempt + 1))
                 continue
@@ -72,9 +77,9 @@ class BinanceFutures:
 
     # ------------------------------------------------------------------ market data
     def klines(self, symbol: str, interval: str = "15m", limit: int = 200, start_ms: int | None = None,
-               end_ms: int | None = None) -> list[Candle]:
+               end_ms: int | None = None, retries: int = 3) -> list[Candle]:
         rows = self._request("GET", "/fapi/v1/klines", {"symbol": symbol, "interval": interval, "limit": limit,
-                                                         "startTime": start_ms, "endTime": end_ms})
+                                                         "startTime": start_ms, "endTime": end_ms}, retries=retries)
         return [Candle(_ms_to_dt(r[0]), float(r[1]), float(r[2]), float(r[3]), float(r[4]), _ms_to_dt(r[6] + 1))
                 for r in rows]
 

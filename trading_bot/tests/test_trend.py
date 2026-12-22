@@ -69,3 +69,30 @@ def test_loss_is_one_r_and_split():
     cut = c[len(c) // 2].open_time
     a, b = split_trades(res["trades"], cut)
     assert len(a) + len(b) == len(res["trades"])
+
+
+class PagingClient:
+    def __init__(self, candles):
+        self.candles, self.calls = candles, 0
+
+    def klines(self, symbol, interval, limit=1000, start_ms=None, retries=3, **kw):
+        self.calls += 1
+        rows = [k for k in self.candles if k.open_time.timestamp() * 1000 >= start_ms]
+        return rows[:limit]
+
+
+def test_fetch_history_pages_and_caches(tmp_path, monkeypatch):
+    import orb_bot.backtest as bt
+    monkeypatch.setattr(bt.time, "sleep", lambda s: None)
+    now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+    now -= timedelta(minutes=now.minute % 15)
+    c = walk(96 * 30)
+    shift = now - c[-1].close_time
+    c = [Candle(k.open_time + shift, k.open, k.high, k.low, k.close, k.close_time + shift) for k in c]
+    cl = PagingClient(c)
+    got = bt.fetch_history(cl, "TEST", 20, cache_dir=tmp_path, pause=0)
+    assert 96 * 20 - 1 <= len(got) <= 96 * 20 and cl.calls >= 2
+    assert (tmp_path / "TEST_15m.csv").exists()
+    cl2 = PagingClient(c)
+    again = bt.fetch_history(cl2, "TEST", 20, cache_dir=tmp_path, pause=0)
+    assert cl2.calls == 1 and [k.close for k in again] == pytest.approx([k.close for k in got])
