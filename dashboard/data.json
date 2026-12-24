@@ -123,9 +123,9 @@
  ],
  "releases": [
   {
-   "v": "Android 2.2.3 (36)",
-   "date": "24/12",
-   "what": "Không còn bị thanh điều hướng che nút (Android 15+); hết lag cả máy sau khi cho chia sẻ màn hình"
+   "v": "Android 2.2.3",
+   "d": "24/12",
+   "n": "Không bị thanh điều hướng che nút (Android 15+), hết lag khi chia sẻ màn hình"
   },
   {
    "v": "Android 2.2.2",
@@ -168,7 +168,7 @@
    {
     "id": "T-001",
     "found": "2026-12-21",
-    "last_seen": "2026-12-21",
+    "last_seen": "2026-12-23",
     "severity": "Vừa",
     "screen": "Trang chủ / Măm nổi",
     "persona": "Người mới tinh",
@@ -200,7 +200,7 @@
    {
     "id": "T-003",
     "found": "2026-12-21",
-    "last_seen": "2026-12-21",
+    "last_seen": "2026-12-23",
     "severity": "Vừa",
     "screen": "Bảng hỏi (Măm nổi)",
     "persona": "Người mới tinh",
@@ -232,7 +232,7 @@
    {
     "id": "T-005",
     "found": "2026-12-21",
-    "last_seen": "2026-12-21",
+    "last_seen": "2026-12-23",
     "severity": "Thấp",
     "screen": "Bảng chia sẻ (Other app)",
     "persona": "Người mới tinh",
@@ -248,7 +248,7 @@
    {
     "id": "T-006",
     "found": "2026-12-21",
-    "last_seen": "2026-12-21",
+    "last_seen": "2026-12-23",
     "severity": "Thấp",
     "screen": "Lần kéo Măm đầu tiên",
     "persona": "Người mới tinh",
@@ -280,7 +280,7 @@
    {
     "id": "T-008",
     "found": "2026-12-21",
-    "last_seen": "2026-12-21",
+    "last_seen": "2026-12-23",
     "severity": "Thấp",
     "screen": "Thanh thẻ dưới đáy",
     "persona": "Người mới tinh",
@@ -296,7 +296,7 @@
    {
     "id": "T-009",
     "found": "2026-12-21",
-    "last_seen": "2026-12-21",
+    "last_seen": "2026-12-23",
     "severity": "Thấp",
     "screen": "Thẻ Hỏi AI",
     "persona": "Người mới tinh",
@@ -420,6 +420,86 @@
     "status": "Mới",
     "decision": "",
     "note": ""
+   },
+   {
+    "id": "T-017",
+    "found": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "severity": "Vừa",
+    "screen": "Bảng hỏi (Hỏi Măm từ chữ)",
+    "persona": "Người hay soi tin giả",
+    "title": "Tin nhắn tiếng Việt không dấu và link chia sẻ bị coi là \"chữ nước ngoài\": gợi ý \"Dịch sang tiếng Việt\", mất câu \"Thông tin này có đúng không?\"",
+    "detail": "App tiếng Việt, tính cách Dễ thương. Đưa SMS lừa đảo không dấu (\"TIN KHAN: tu 0h ngay mai Ngan hang…\") hoặc một link bài báo vào Hỏi Măm: chỉ có Dịch sang tiếng Việt, Giải thích ý nghĩa và ngữ cảnh, Soạn giúp tôi câu trả lời. Cùng cách đó với chữ có dấu thì có \"Thông tin này có đúng không?\". Nguyên nhân: AiApps.looksForeign coi mọi chữ từ 12 chữ cái trở lên mà không có dấu tiếng Việt là tiếng nước ngoài. SMS lừa đảo thường viết không dấu nên đúng lúc cần kiểm chứng nhất lại thiếu câu này.",
+    "steps": "1. App để Tiếng Việt, tính cách Dễ thương. 2. Bôi đen SMS không dấu → Hỏi Măm, hoặc Chia sẻ link bài báo → Hỏi Măm. 3. Xem mục Hỏi nhanh. (Ellen gửi intent PROCESS_TEXT/SEND bằng adb vì máy ảo không có Chrome.)",
+    "suggestion": "Nhận ra link riêng (gợi ý Tóm tắt, Có đúng không?); đoán tiếng Việt không dấu bằng vài từ hay gặp; hoặc đơn giản nhất: luôn có \"Thông tin này có đúng không?\" cả khi chữ bị coi là nước ngoài.",
+    "shot": "reports/2026-12-23/T-017.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-018",
+    "found": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "severity": "Vừa",
+    "screen": "Gom thêm món (Măm nổi)",
+    "persona": "Người hay soi tin giả",
+    "title": "Ảnh món thứ 2 bị dính bong bóng \"1 món · chạm mình để hỏi AI nha!\" của Măm, che mất chữ",
+    "detail": "Đang gom món, bong bóng đếm món nằm đè lên tin nhắn. Kéo Măm ăn tiếp thì ảnh cắt có luôn bong bóng đen này, che một phần nội dung; ảnh đó là thứ được gửi cho AI. Nguyên nhân (đọc code): MamOverlayService.onDragStart chụp khung \"before\" khi bong bóng còn hiện và chỉ vá chỗ Măm, không vá chỗ bong bóng.",
+    "steps": "1. Kéo Măm ăn 1 tin nhắn. 2. Bấm \"＋ Gom thêm món\". 3. Kéo Măm lên tin nhắn đang bị bong bóng che. 4. Chạm Măm mở bảng, xem ảnh nhỏ thứ 2.",
+    "suggestion": "Vá cả vùng bong bóng bằng khung hình chụp sau khi bong bóng tắt (như đang làm với chỗ Măm nằm), hoặc tắt bong bóng rồi mới chụp.",
+    "shot": "reports/2026-12-23/T-018.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-019",
+    "found": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "severity": "Thấp",
+    "screen": "Bảng hỏi – nhiều món",
+    "persona": "Người hay soi tin giả",
+    "title": "Gom nhiều món thì không có câu kiểm chứng nào, chỉ có So sánh / Tóm tắt chung / Đây là gì",
+    "detail": "Người soi tin gom 2 ảnh tin nhắn nghi lừa đảo để hỏi chung nhưng mục Hỏi nhanh không có câu \"có thật không\". Khác T-003 (1 hình): đây là bộ câu riêng cho nhiều món trong AiApps.templates.",
+    "steps": "1. Ăn 2 món bằng \"＋ Gom thêm món\". 2. Chạm Măm mở bảng. 3. Xem mục Hỏi nhanh (tính cách Dễ thương).",
+    "suggestion": "Thêm \"Các thông tin này có đúng không?\" vào bộ câu nhiều món. Nên sửa cùng T-003 và T-017.",
+    "shot": "reports/2026-12-23/T-019.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-020",
+    "found": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "severity": "Thấp",
+    "screen": "Bảng hỏi – tính cách Thám tử",
+    "persona": "Người hay soi tin giả",
+    "title": "Món chỉ có chữ mà vẫn gợi ý \"Ảnh này có bị chỉnh / AI tạo không?\"",
+    "detail": "Tính cách Thám tử luôn hiện đủ 4 câu, không xét món là chữ hay hình. Với món chỉ có chữ, câu hỏi về ảnh vô nghĩa vì không có ảnh nào được gửi kèm.",
+    "steps": "1. Hỏi AI → Tính cách → Thám tử. 2. Bôi đen một đoạn chữ → Hỏi Măm. 3. Xem câu thứ 3.",
+    "suggestion": "Chỉ hiện câu này khi có ít nhất 1 hình.",
+    "shot": "reports/2026-12-23/T-020.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-021",
+    "found": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "severity": "Thấp",
+    "screen": "Thẻ Hỏi AI – Câu hỏi của bạn",
+    "persona": "Người hay soi tin giả",
+    "title": "Thêm nhanh \"Điều này có thật không? Xác minh giùm tôi\" làm Thám tử mất câu lệnh xác minh chi tiết",
+    "detail": "Câu mẫu trùng tên với nút chính của Thám tử nên MyAsks.chips bỏ nút chính, giữ câu ⭐. Câu ⭐ chỉ gửi 1 câu ngắn, còn nút chính gửi câu lệnh chi tiết (Đúng / Sai / Gây hiểu lầm, nguồn, dấu hiệu tin giả). Trên bảng hỏi thấy nút cam đã thành câu ⭐; phần nội dung câu lệnh gửi đi là đọc từ code, chưa đối chiếu bằng app AI thật.",
+    "steps": "1. Chọn Thám tử. 2. Câu hỏi của bạn → Thêm nhanh câu đầu tiên. 3. Bôi đen chữ → Hỏi Măm.",
+    "suggestion": "Cho câu mẫu dùng chung câu lệnh Persona.VERIFY, hoặc giữ bản chi tiết khi trùng tên.",
+    "shot": "reports/2026-12-23/T-021.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
    }
   ],
   "runs": [
@@ -452,13 +532,26 @@
     "steps": 40,
     "new_issues": 6,
     "summary": "Không có feedback Karen giao (feedback.json rỗng). Bản tiếng Anh dịch gần như đầy đủ và tự nhiên: hướng dẫn lần đầu, 3 thẻ, bảng hỏi, gói nhân vật đều không thấy chữ chưa dịch hay bị cắt (soát tĩnh: mọi tr() đều có trong En.kt). Điểm vấp chính nằm ở ẩn/hiện Măm (trang chủ báo sai trạng thái, phải bấm công tắc 2 lần), nút Back không đóng bảng hỏi, và vài lỗi nhỏ: tab 'Character', giá dự phòng VND, đổi ngôn ngữ xong về trang chủ."
+   },
+   {
+    "agent": "Ellen",
+    "date": "2026-12-23",
+    "persona": "Người hay soi tin giả",
+    "scenarios": [
+     "B",
+     "H",
+     "E"
+    ],
+    "steps": 33,
+    "new_issues": 5,
+    "summary": "Không có feedback Karen giao (feedback.json rỗng). Kéo Măm lên SMS, gom 2 món, Hỏi Măm từ chữ/link đều chạy, không treo/văng. Thám tử rất hợp vai này, nhưng ở tính cách mặc định thì đúng loại tin hay lừa đảo (SMS không dấu, link, ảnh chụp, nhiều món) lại không có câu kiểm chứng. Máy ảo không có Chrome và app AI nên chưa thử kịch bản C; phần H gửi intent bằng adb."
    }
   ],
-  "report": "android/qa/reports/2026-12-21.xlsx",
-  "updated": "2026-12-21"
+  "report": "android/qa/reports/2026-12-23.xlsx",
+  "updated": "2026-12-23"
  },
  "fb": {
   "items": [],
-  "updated": "2026-12-21"
+  "updated": "2026-12-23"
  }
 }

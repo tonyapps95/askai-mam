@@ -28,5 +28,18 @@
   "steps": 40,
   "new_issues": 6,
   "summary": "Không có feedback Karen giao (feedback.json rỗng). Bản tiếng Anh dịch gần như đầy đủ và tự nhiên: hướng dẫn lần đầu, 3 thẻ, bảng hỏi, gói nhân vật đều không thấy chữ chưa dịch hay bị cắt (soát tĩnh: mọi tr() đều có trong En.kt). Điểm vấp chính nằm ở ẩn/hiện Măm (trang chủ báo sai trạng thái, phải bấm công tắc 2 lần), nút Back không đóng bảng hỏi, và vài lỗi nhỏ: tab 'Character', giá dự phòng VND, đổi ngôn ngữ xong về trang chủ."
+ },
+ {
+  "agent": "Ellen",
+  "date": "2026-12-23",
+  "persona": "Người hay soi tin giả",
+  "scenarios": [
+   "B",
+   "H",
+   "E"
+  ],
+  "steps": 33,
+  "new_issues": 5,
+  "summary": "Không có feedback Karen giao (feedback.json rỗng). Kéo Măm lên SMS, gom 2 món, Hỏi Măm từ chữ/link đều chạy, không treo/văng. Thám tử rất hợp vai này, nhưng ở tính cách mặc định thì đúng loại tin hay lừa đảo (SMS không dấu, link, ảnh chụp, nhiều món) lại không có câu kiểm chứng. Máy ảo không có Chrome và app AI nên chưa thử kịch bản C; phần H gửi intent bằng adb."
  }
 ]
