@@ -77,6 +77,8 @@ class MamView(context: Context) : View(context) {
 
     // Hình riêng (ảnh thú cưng…)
     private val photo = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    /** Viền ảnh riêng theo màu nhân vật (Thuỷ Cầu xanh, Hoả Cầu đỏ…). */
+    private var ringColor = Color.parseColor("#FF7A59")
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#FF7A59"); style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND
     }
@@ -106,7 +108,9 @@ class MamView(context: Context) : View(context) {
         val slot: PhotoSlot = if (hero.isCustom) StudioPhoto else Avatar
         val avatar = if (hero.isCustom && !look.photo) null else slot.get(context)
         val usePhoto = avatar != null
-        val costume = !look.isPlain && (!usePhoto || hero.isCustom)
+        // Ảnh riêng vẫn đội trang phục của nhân vật (nón, lưới, quả cầu…), chỉ bỏ phần mặt.
+        val costume = !look.isPlain
+        ringColor = Color.parseColor(Hero.body(look.body).dark)
         if (costume) {
             // Chừa chỗ cho nón, búi tóc, vợt…
             r *= if (look.tallHat) 0.8f else 0.86f
@@ -411,7 +415,7 @@ class MamView(context: Context) : View(context) {
         photo.shader.setLocalMatrix(photoMatrix)
         photo.colorFilter = moodFilter(t)
         ring.strokeWidth = ringW
-        ring.color = when (mood) { Mood.SAD -> Color.GRAY; Mood.ANGRY -> Color.parseColor("#E0263F"); else -> Color.parseColor("#FF7A59") }
+        ring.color = when (mood) { Mood.SAD -> Color.GRAY; Mood.ANGRY -> Color.parseColor("#E0263F"); else -> ringColor }
 
         oval.set(cx - r, cy - r, cx + r, cy + r)
         if (mouthStyle && half > 1f) {

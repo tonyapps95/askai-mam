@@ -658,7 +658,6 @@ class MainActivity : Activity() {
             Hero.Style.ZAP -> tr("Thả Lôi Cầu lên một tin nhắn hay tấm hình: sét giật lan sang các món ngay trên và dưới (tối đa 5 món).")
         }
         charCard.addView(text(trf("Cách dùng: {0}", how), 13f, color = t.muted), lp(top = 12))
-        if (Avatar.get(this) != null && !cur.isCustom) charCard.addView(text(tr("Bạn đang dùng hình riêng nên trang phục bị ẩn, nhưng cách gom vẫn theo nhân vật đã chọn."), 12.5f, color = t.muted), lp(top = 6))
 
         val soundRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         soundRow.addView(text(tr("🔊  Âm thanh hiệu ứng"), 14f, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

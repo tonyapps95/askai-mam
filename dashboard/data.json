@@ -2,11 +2,11 @@
  "updated": "2026-12-24",
  "app": {
   "name": "AskAI Măm",
-  "android": "2.2.3",
-  "code": 36,
+  "android": "2.2.4",
+  "code": 37,
   "chrome": "2.1.0"
  },
- "headline": "Bản 36 sửa góp ý tester App Hive: thanh điều hướng che nút, máy lag khi chia sẻ màn hình",
+ "headline": "Bản 37: ảnh riêng có trang phục nhân vật + sửa góp ý App Hive (thanh điều hướng, lag)",
  "road": [
   {
    "t": "Làm app",
@@ -122,6 +122,11 @@
   }
  ],
  "releases": [
+  {
+   "v": "Android 2.2.4",
+   "d": "24/12",
+   "n": "Ảnh riêng vẫn đội trang phục và viền màu theo nhân vật"
+  },
   {
    "v": "Android 2.2.3",
    "d": "24/12",
