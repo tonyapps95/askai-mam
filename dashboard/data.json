@@ -6,7 +6,7 @@
   "code": 37,
   "chrome": "2.1.0"
  },
- "headline": "Bản 37: ảnh riêng có trang phục nhân vật + sửa góp ý App Hive (thanh điều hướng, lag)",
+ "headline": "Bản 37: tạm miễn phí 100% cho tester, ảnh riêng có trang phục, sửa thanh điều hướng + lag",
  "road": [
   {
    "t": "Làm app",
@@ -96,6 +96,10 @@
  },
  "plan": [
   {
+   "when": "Sau đợt test",
+   "what": "Bật lại tính phí, chỉ 3 thứ: hiệu ứng, câu hỏi tự đặt, AI trả lời ngay (ảnh thú cưng luôn miễn phí)"
+  },
+  {
    "when": "22/12",
    "what": "Vào App Hive, bắt đầu đếm 14 ngày (xong)",
    "who": "Anh"
@@ -125,7 +129,7 @@
   {
    "v": "Android 2.2.4",
    "d": "24/12",
-   "n": "Ảnh riêng vẫn đội trang phục và viền màu theo nhân vật"
+   "n": "Ảnh riêng có trang phục nhân vật; tạm miễn phí 100% cho đợt test"
   },
   {
    "v": "Android 2.2.3",

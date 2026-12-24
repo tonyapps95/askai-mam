@@ -726,6 +726,7 @@ internal object En {
         put("8 nhân vật hiệu ứng + Xưởng tự tạo + nhân vật mới sau này", "8 effect characters + Character Studio + future characters")
         put("Xưởng nhân vật", "Character Studio")
         put("Tự tạo nhân vật với ảnh và trang phục riêng", "Create characters with your own photos and costumes")
+        put("🎁 Đang thử nghiệm: mọi nhân vật và hiệu ứng tạm thời miễn phí.", "🎁 Testing period: every character and effect is free for now.")
         put("Mua lẻ từng nhân vật: chạm vào nhân vật có 🔒.", "To buy a single character, tap one with a 🔒.")
         put("Khôi phục giao dịch", "Restore purchases")
         put("Thiết kế và xem thử thoải mái. Muốn đưa nhân vật ra màn hình thì mở khoá Xưởng một lần.", "Design and preview freely. To put your character on screen, unlock the Studio once.")

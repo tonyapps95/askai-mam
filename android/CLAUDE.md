@@ -72,6 +72,10 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 
 ## Kế hoạch kiếm tiền (đã chốt với anh)
 
+> **Cập nhật 24/12/2026 (anh chốt):**
+> - **Đang test kín**: tạm thời MIỄN PHÍ 100% (`Store.FREE_FOR_TESTING = true`): mọi nhân vật hiệu ứng + Xưởng đều mở, ẩn link "Gói nhân vật". Hết đợt test thì đổi về `false`.
+> - **Sau này chỉ tính phí 3 thứ**: (1) hiệu ứng (nhân vật nguyên tố/Hắc Tinh, Xưởng), (2) ⭐ câu hỏi tự đặt, (3) AI trả lời ngay trên bảng (Claude API). Còn lại miễn phí, kể cả tính cách và **ảnh thú cưng làm hình Măm** (luôn miễn phí).
+
 1. Nhân vật + cách gom riêng (xong ở 1.1).
 2. Google Play Billing (từ 1.5.2): bán nhân vật hiệu ứng: Hắc Tinh `hero_gravity` 19k, Lôi Cầu `hero_zap` 19k (từ 1.6), Thuỷ Cầu `hero_water` 19k (từ 1.7), Hoả Cầu `hero_fire` 19k (từ 1.8), Phong Cầu `hero_wind` 19k (từ 1.9), Thổ `hero_earth` / Quang `hero_light` / Ám `hero_dark` 19k (từ 2.0); các nhân vật khác miễn phí (anh cần tạo app + sản phẩm trên Play Console).
 2b. Xưởng tự tạo nhân vật trọn gói kể cả câu thoại: từ 2.1 nằm trong Trọn gói `pack_all` 129k; `studio` riêng 49k chỉ cho ai đã có đủ 8 nhân vật. Bộ Nguyên Tố `pack_elements` 79k.

@@ -53,8 +53,15 @@ object Store {
     const val LIGHT = "hero_light"
     const val DARK = "hero_dark"
 
+    /**
+     * TẠM THỜI MIỄN PHÍ 100% (đợt test kín App Hive): mọi nhân vật hiệu ứng + Xưởng đều mở.
+     * Hết đợt test thì đổi về false. Sau này chỉ tính phí 3 thứ: hiệu ứng, câu hỏi tự đặt, AI trả lời ngay.
+     */
+    const val FREE_FOR_TESTING = true
+
     /** Nhân vật phải mua: các nhân vật hiệu ứng (Hắc Tinh, Lôi Cầu, Thuỷ Cầu…) và Xưởng. */
-    fun isPaid(heroId: String) = heroId == Hero.GRAVITY || heroId == Hero.ZAP || heroId == Hero.WATER || heroId == Hero.FIRE || heroId == Hero.WIND ||
+    fun isPaid(heroId: String) = !FREE_FOR_TESTING && isPaidLater(heroId)
+    private fun isPaidLater(heroId: String) = heroId == Hero.GRAVITY || heroId == Hero.ZAP || heroId == Hero.WATER || heroId == Hero.FIRE || heroId == Hero.WIND ||
         heroId == Hero.EARTH || heroId == Hero.LIGHT || heroId == Hero.DARK || heroId == Hero.CUSTOM
 
     fun productOf(heroId: String) = if (heroId == Hero.CUSTOM) STUDIO else "hero_$heroId"

@@ -672,7 +672,8 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(6), 0, dp(6))
             setOnClickListener { if (Store.ownsEverything(this@MainActivity)) st?.refresh(userAsked = true) else showPacks() }
         })
-        charCard.addView(foot, lp(top = 8))
+        if (!Store.FREE_FOR_TESTING) charCard.addView(foot, lp(top = 8))
+        else charCard.addView(text(tr("🎁 Đang thử nghiệm: mọi nhân vật và hiệu ứng tạm thời miễn phí."), 12.5f, color = t.muted), lp(top = 8))
 
     }
 
