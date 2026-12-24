@@ -91,7 +91,7 @@ class MamOverlayService : Service(), MamHost {
     override fun onDestroy() {
         instance = null
         core?.stop(); core = null
-        grabber.release()
+        grabber.close()
         clearSnap()
         super.onDestroy()
     }
@@ -173,9 +173,12 @@ class MamOverlayService : Service(), MamHost {
         snap = null
     }
 
+    override fun onTouchDown() { if (grabber.ready) grabber.wake() }
+
     override fun onDragStart(panelWasOpen: Boolean) {
         clearSnap()
         if (!grabber.ready) return
+        grabber.wake()
         val c = core ?: return
         val token = snapToken
         val d = resources.displayMetrics.density
@@ -223,6 +226,7 @@ class MamOverlayService : Service(), MamHost {
     override fun onVisibilityChanged() = goForeground(grabber.ready)
 
     override fun onDragEnd() {
+        if (grabber.ready) grabber.wake()
         // Giữ ảnh tới khi cắt xong món thả cuối; ảnh được xoá ở lần kéo sau.
     }
 

@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-22",
+ "updated": "2026-12-24",
  "app": {
   "name": "AskAI Măm",
-  "android": "2.2.2",
-  "code": 35,
+  "android": "2.2.3",
+  "code": 36,
   "chrome": "2.1.0"
  },
- "headline": "App đã lên App Hive (22/12)! Đếm 14 ngày, cần ≥ 12 tester giữ app đến khoảng 05/01/2027",
+ "headline": "Bản 36 sửa góp ý tester App Hive: thanh điều hướng che nút, máy lag khi chia sẻ màn hình",
  "road": [
   {
    "t": "Làm app",
@@ -122,6 +122,11 @@
   }
  ],
  "releases": [
+  {
+   "v": "Android 2.2.3 (36)",
+   "date": "24/12",
+   "what": "Không còn bị thanh điều hướng che nút (Android 15+); hết lag cả máy sau khi cho chia sẻ màn hình"
+  },
   {
    "v": "Android 2.2.2",
    "d": "21/12",

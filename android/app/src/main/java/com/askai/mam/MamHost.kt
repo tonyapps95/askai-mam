@@ -16,6 +16,8 @@ interface MamHost {
     fun findWide(x: Int, y: Int): Target? = find(x, y)
 
     /** Bắt đầu kéo Măm (bảng vừa được cất đi nếu panelWasOpen). */
+    /** Ngón tay vừa chạm vào Măm (có thể sắp kéo). */
+    fun onTouchDown() {}
     fun onDragStart(panelWasOpen: Boolean) {}
     fun onDragEnd() {}
     /** Măm vừa được ẩn/hiện ngay trên màn hình (vd kéo vào nút ✕): cập nhật thông báo. */

@@ -123,6 +123,9 @@ class StudioActivity : Activity() {
         val scroll = ScrollView(this).apply { setBackgroundColor(t.bg); isFillViewport = true; addView(col) }
         root = scroll
         setContentView(scroll)
+        scroll.clipToPadding = false
+        Bars.fit(scroll)
+        Bars.icons(window, t.bg)
         buildOptions(); buildActions(); refreshPreview()
         t.fontify(scroll)
     }

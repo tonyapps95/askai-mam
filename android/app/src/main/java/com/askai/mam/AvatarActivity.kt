@@ -63,6 +63,7 @@ class AvatarActivity : Activity() {
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         setContentView(root)
+        Bars.fit(root)
         root.viewTreeObserver.addOnGlobalLayoutListener { t.fontify(root) }
         showCropStep()
         setBusy(tr("Măm đang tìm bé cưng trong ảnh…"))

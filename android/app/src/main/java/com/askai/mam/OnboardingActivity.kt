@@ -62,6 +62,8 @@ class OnboardingActivity : Activity() {
         col.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(col)
         setContentView(root)
+        Bars.fit(root)
+        Bars.icons(window, t.bg)
         show(savedInstanceState?.getInt("step") ?: 0)
     }
 

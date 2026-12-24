@@ -51,6 +51,7 @@ class AskActivity : Activity(), PanelView.Callbacks {
         }
         root.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(root)
+        Bars.fit(root, bottomTarget = panel, top = false)
         MamTheme(this).fontify(root)
         showResults()
     }

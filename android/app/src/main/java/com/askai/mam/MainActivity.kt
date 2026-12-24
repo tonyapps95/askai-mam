@@ -215,6 +215,9 @@ class MainActivity : Activity() {
         root = FrameLayout(this)
         root.addView(shell)
         setContentView(root)
+        root.setBackgroundColor(t.bg)
+        Bars.fit(root, bottomTarget = navBar)
+        Bars.icons(window, t.bg)
         showTab(savedInstanceState?.getInt("tab") ?: 0)
         // Chữ tạo thêm sau này (đổi kiểu, mở thẻ API…) cũng tự sang font Nunito.
         root.viewTreeObserver.addOnGlobalLayoutListener { fontify(root); refreshFolds() }

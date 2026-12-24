@@ -33,6 +33,32 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
         private set
 
     val ready get() = projection != null
+
+    // Khung hình nhận trên luồng riêng (không làm giật giao diện).
+    private val bgThread = android.os.HandlerThread("MamFrames").apply { start() }
+    private val bg = Handler(bgThread.looper)
+    /** Lúc rảnh thì ngắt màn hình ảo (setSurface(null)): hệ thống thôi vẽ thêm một bản màn hình → máy không bị lag. */
+    @Volatile private var paused = false
+    private val sleep = Runnable { pause() }
+    private val idleMs = 2500L
+
+    /** Sắp cần ảnh (chạm vào Măm, bắt đầu kéo, chụp): bật lại nhận khung hình, tự ngắt sau khi rảnh. */
+    fun wake() {
+        handler.removeCallbacks(sleep)
+        handler.postDelayed(sleep, idleMs)
+        if (!paused) return
+        val r = reader ?: return
+        synchronized(lock) { latest?.close(); latest = null }   // khung cũ đã lỗi thời
+        latestAt = 0L
+        paused = false
+        runCatching { display?.surface = r.surface }
+    }
+
+    private fun pause() {
+        if (paused || display == null) return
+        paused = true
+        runCatching { display?.surface = null }
+    }
     /** Gọi khi hệ thống dừng chia sẻ màn hình (khoá máy, người dùng bấm dừng…). */
     var onStopped: (() -> Unit)? = null
 
@@ -58,10 +84,12 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
             val img = runCatching { ir.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
             synchronized(lock) { latest?.close(); latest = img }
             latestAt = SystemClock.uptimeMillis(); frames++
-        }, handler)
+        }, bg)
         reader = r
+        paused = false
         display = p.createVirtualDisplay("Mam", b.width(), b.height(), dpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, r.surface, null, handler)
+        wake()
     }
 
     /** Xoay màn hình: đổi kích thước khung chụp cho khớp. */
@@ -76,9 +104,9 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
             val img = runCatching { ir.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
             synchronized(lock) { latest?.close(); latest = img }
             latestAt = SystemClock.uptimeMillis(); frames++
-        }, handler)
+        }, bg)
         display?.resize(b.width(), b.height(), ctx.resources.displayMetrics.densityDpi)
-        display?.surface = r.surface
+        if (!paused) display?.surface = r.surface
         reader = r
         synchronized(lock) { latest?.close(); latest = null }
         old.close()
@@ -103,6 +131,7 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
      * (khung đầu tiên sau khi ẩn Măm có thể vẫn còn Măm). Quá giờ thì lấy khung mới nhất đang có.
      */
     fun freshSnapshot(after: Long, timeoutMs: Long = 700, minFrames: Int = 1, done: (Bitmap?) -> Unit) {
+        wake()
         val start = SystemClock.uptimeMillis()
         val startFrames = frames
         val check = object : Runnable {
@@ -117,7 +146,11 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
         handler.postDelayed(check, 60)
     }
 
+    /** Dịch vụ tắt hẳn: thả màn hình ảo và luồng nhận khung. */
+    fun close() { release(); bgThread.quitSafely() }
+
     fun release() {
+        handler.removeCallbacks(sleep); paused = false
         runCatching { display?.release() }; display = null
         synchronized(lock) { latest?.close(); latest = null }
         runCatching { reader?.close() }; reader = null

@@ -253,6 +253,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = e.rawX; downY = e.rawY; dragging = false; target = null
+                    host.onTouchDown()
                     main.postDelayed(longPress, 650)
                 }
                 MotionEvent.ACTION_MOVE -> {
