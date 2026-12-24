@@ -916,6 +916,7 @@ class MainActivity : Activity() {
         }
         modeCards.addView(free)
 
+        if (!BuildConfig.HAS_API) return   // bản CH Play: chỉ có cách miễn phí
         val apiCard = modeCard(api, "Claude API", tr("Trả lời ngay trên màn hình, không rời app đang xem. Cần API key đã nạp credit.")) {
             prefs.useApi = true; buildModes(); buildSteps()
         }

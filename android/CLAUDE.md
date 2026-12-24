@@ -75,6 +75,7 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 > **Cập nhật 24/12/2026 (anh chốt):**
 > - **Đang test kín**: tạm thời MIỄN PHÍ 100% (`Store.FREE_FOR_TESTING = true`): mọi nhân vật hiệu ứng + Xưởng đều mở, ẩn link "Gói nhân vật". Hết đợt test thì đổi về `false`.
 > - **Sau này chỉ tính phí 3 thứ**: (1) hiệu ứng (nhân vật nguyên tố/Hắc Tinh, Xưởng), (2) ⭐ câu hỏi tự đặt, (3) AI trả lời ngay trên bảng (Claude API). Còn lại miễn phí, kể cả tính cách và **ảnh thú cưng làm hình Măm** (luôn miễn phí).
+> - **Bản CH Play không có ô nhập Claude API key** (`BuildConfig.HAS_API = false` ở flavor `play`; `Prefs.useApi` luôn false). Chỉ bản tự cài `full` (anh test) còn chế độ Claude API.
 
 1. Nhân vật + cách gom riêng (xong ở 1.1).
 2. Google Play Billing (từ 1.5.2): bán nhân vật hiệu ứng: Hắc Tinh `hero_gravity` 19k, Lôi Cầu `hero_zap` 19k (từ 1.6), Thuỷ Cầu `hero_water` 19k (từ 1.7), Hoả Cầu `hero_fire` 19k (từ 1.8), Phong Cầu `hero_wind` 19k (từ 1.9), Thổ `hero_earth` / Quang `hero_light` / Ám `hero_dark` 19k (từ 2.0); các nhân vật khác miễn phí (anh cần tạo app + sản phẩm trên Play Console).

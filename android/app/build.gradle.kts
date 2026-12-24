@@ -48,10 +48,13 @@ android {
     productFlavors {
         create("play") {
             dimension = "store"; buildConfigField("boolean", "HAS_EXACT", "false")
+            // Bản CH Play: không có ô nhập Claude API key (chỉ bản tự cài để anh test mới có).
+            buildConfigField("boolean", "HAS_API", "false")
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
         create("full") {
             dimension = "store"; buildConfigField("boolean", "HAS_EXACT", "true")
+            buildConfigField("boolean", "HAS_API", "true")
             // Giữ khoá cũ để máy đã cài bản trước cập nhật thẳng được.
             signingConfig = signingConfigs.getByName("debug")
         }

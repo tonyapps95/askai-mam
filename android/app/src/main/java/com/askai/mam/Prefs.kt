@@ -38,7 +38,7 @@ class Prefs(context: Context) {
 
     /** true: dùng Claude API (trả lời ngay trên màn hình). false: mở app AI miễn phí. */
     var useApi: Boolean
-        get() = sp.getBoolean("use_api", false)
+        get() = BuildConfig.HAS_API && sp.getBoolean("use_api", false)
         set(v) = sp.edit().putBoolean("use_api", v).apply()
 
     /** App AI đã chọn lần trước ở chế độ miễn phí. */
