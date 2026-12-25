@@ -35,7 +35,13 @@ class HighlightView(context: Context) : View(context) {
     private var coachOnRight = true
     private val coachText = tr("Kéo mình thả lên hình\nhoặc chữ nhé! 😋")
 
+    /** Lời nhắc chỉ hiện 8 giây mỗi lần Măm chạy, rồi tự tắt (không che nội dung, không giữ lớp phủ hiện mãi). */
+    private var coachExpired = false
+    private val expireCoach = Runnable { coachExpired = true; coachAnchor = null; invalidate() }
+
     fun showCoach(anchor: Rect?, mamOnRight: Boolean) {
+        if (anchor != null && coachExpired) return
+        if (anchor != null && coachAnchor == null) { removeCallbacks(expireCoach); postDelayed(expireCoach, 8000) }
         coachAnchor = anchor; coachOnRight = mamOnRight; invalidate()
     }
 
@@ -1596,6 +1602,27 @@ class HighlightView(context: Context) : View(context) {
         lines.forEachIndexed { i, s ->
             canvas.drawText(s, box.left + pad, box.top + pad + 14 * d * 0.85f + i * lh, coachPaint)
         }
+    }
+
+    // ---- Tự ẩn lớp phủ khi không có gì để vẽ ----
+    // Lớp phủ trong suốt toàn màn hình mà cứ hiện thì máy phải ghép thêm một lớp cho MỌI khung hình của mọi app
+    // → máy yếu bị lag. Không có gì để vẽ thì cho ẩn (INVISIBLE: hệ thống bỏ qua cửa sổ này), cần vẽ thì tự hiện lại.
+    private val hideIfIdle = Runnable { if (!hasContent()) visibility = INVISIBLE }
+    private fun hasContent() = target != null || coachAnchor != null || trayAnchor != null || dismissState != 0 || netTrail != null
+
+    init { visibility = INVISIBLE }
+
+    override fun invalidate() {
+        removeCallbacks(hideIfIdle)
+        if (visibility != VISIBLE) visibility = VISIBLE
+        super.invalidate()
+    }
+
+    override fun draw(canvas: Canvas) {
+        super.draw(canvas)
+        // Hoạt ảnh nào còn chạy thì sẽ gọi invalidate() ở khung sau và huỷ lệnh ẩn này.
+        removeCallbacks(hideIfIdle)
+        postDelayed(hideIfIdle, 700)
     }
 
     override fun onDraw(canvas: Canvas) {

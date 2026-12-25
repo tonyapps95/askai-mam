@@ -20,27 +20,16 @@ class MamTile : TileService() {
     override fun onStartListening() = update()
 
     override fun onClick() {
-        if (!MamCore.running && MamOverlayService.canRun(this) && !Prefs.isServiceOn(this)) {
-            Prefs(this).overlayOn = true
-            MamOverlayService.startIfAllowed(this)
-            update(); return
+        // Luôn đi qua màn trong suốt: đóng thanh thông báo để thấy Măm, và Android 12+ chỉ cho bật dịch vụ từ màn đang hiện.
+        val intent = Intent(this, TileActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startActivityAndCollapse(
+                PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            startActivityAndCollapse(intent)
         }
-        if (!MamCore.running) {
-            // Chưa bật, hoặc máy đã tắt ngầm Măm: mở app để hướng dẫn bật lại.
-            val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (Build.VERSION.SDK_INT >= 34) {
-                startActivityAndCollapse(
-                    PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                startActivityAndCollapse(intent)
-            }
-            return
-        }
-        val prefs = Prefs(this)
-        prefs.mamVisible = !prefs.mamVisible
-        update()
     }
 
     private fun update() {

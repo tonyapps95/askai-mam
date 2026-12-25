@@ -320,7 +320,12 @@ class MamView(context: Context) : View(context) {
 
     private fun scheduleNext() {
         // Trạng thái nghỉ chỉ cần ~15 khung/giây để tiết kiệm pin.
-        if (mood == Mood.IDLE || mood == Mood.HAPPY || mood == Mood.SAD || mood == Mood.SUSPICIOUS) postInvalidateDelayed(if (currentHero().look.tool.let { it != null && it.ordinal >= Hero.Style.GRAVITY.ordinal }) 40 else 66)
+        if (mood == Mood.IDLE || mood == Mood.HAPPY || mood == Mood.SAD || mood == Mood.SUSPICIOUS) postInvalidateDelayed(when {
+            // Đang ngủ gật: chỉ cần vài khung/giây (đỡ tốn pin, đỡ lag).
+            asleep((SystemClock.uptimeMillis() - moodStart) / 1000f) -> 250L
+            currentHero().look.tool.let { it != null && it.ordinal >= Hero.Style.GRAVITY.ordinal } -> 50L
+            else -> 80L
+        })
         else postInvalidateOnAnimation()
     }
 
