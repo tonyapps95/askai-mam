@@ -41,12 +41,14 @@ import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.CameraNotAvailableException
 import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationException
+import org.json.JSONArray
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /**
  * Màn hình đo bằng camera. Hai chế độ:
- * - đo tường ([WallFlow]): trả về một [Wall] cho [MainActivity];
+ * - quét phòng: ô cam tự hiện trên tường, sàn đã nhận ra; chọn tường hoặc tự chấm góc ([WallFlow]).
+ *   Trả về danh sách [Wall] cho [MainActivity];
  * - đo tự do ([FREE]): bấm hai điểm bất kỳ, xem khoảng cách và khoảng cách tới vật đang ngắm.
  *
  * Mọi thứ của ARCore và [flow] chỉ đụng tới trên luồng GL.
@@ -59,8 +61,9 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     private lateinit var hint: TextView
     private lateinit var add: TextView
     private lateinit var undo: TextView
-    private lateinit var done: View
+    private lateinit var done: TextView
     private val free by lazy { intent.getBooleanExtra(FREE, false) }
+    private val material by lazy { Store(this).material }
 
     @Volatile private var session: Session? = null
     private var askedInstall = false
@@ -72,6 +75,9 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     private var width = 0
     private var height = 0
     private val flow = WallFlow()
+    /** Đang quét tự động; false = đang kẻ khung một bức tường bằng [flow]. */
+    private var scanning = true
+    private var aimedWall: Surface? = null
     private var floor: Plane? = null
     private var anchorA: Anchor? = null
     private var anchorB: Anchor? = null
@@ -105,9 +111,9 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             addView(title); addView(hint, ui.lp(2))
         }
         val glass = 0xCC101613.toInt()
-        undo = ui.button("Hoàn tác", glass, Color.WHITE) { act(::undoGl) }
-        add = ui.button("Chấm điểm", Color.parseColor("#F6C667"), Color.parseColor("#17231E")) { act(::addGl) }
-        done = ui.button(if (free) "Đóng" else "Lưu tường", glass, Color.WHITE) { if (free) finish() else act(::saveGl) }
+        undo = ui.button("", glass, Color.WHITE) { act(::undoGl) }
+        add = ui.button("", Color.parseColor("#F6C667"), Color.parseColor("#17231E")) { act(::addGl) }
+        done = ui.button("", glass, Color.WHITE) { if (free) finish() else act(::doneGl) }
         val bar = ui.row().apply {
             addView(undo, ui.weight()); addView(add, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f).apply { leftMargin = ui.dp(8) })
             addView(done, ui.weight(8))
@@ -122,7 +128,7 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             root.requestLayout(); i
         }
         setContentView(root)
-        show(Panel("Đang mở camera…", "", null, false, free))
+        show(Panel("Đang mở camera…", "", null, null, null))
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -227,14 +233,14 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             bg.draw(frame)
             val cam = frame.camera
             if (cam.trackingState != TrackingState.TRACKING) {
-                lastRay = null; lastTarget = null; lastHit = null
-                publish(Scene(), Panel("Đang nhận diện không gian", lost(cam), null, false, free))
+                lastRay = null; lastTarget = null; lastHit = null; aimedWall = null
+                publish(Scene(), Panel("Đang nhận diện không gian", lost(cam), null, null, if (free || scanning) "Đóng" else null))
                 return
             }
             val vp = viewProjection(cam)
             lastRay = centerRay(vp)
-            if (free) drawFree(frame, Projector(vp, width.toFloat(), height.toFloat()))
-            else drawWall(s, cam, Projector(vp, width.toFloat(), height.toFloat()))
+            val b = SceneBuilder(Projector(vp, width.toFloat(), height.toFloat()), width.toFloat(), height.toFloat())
+            if (free) drawFree(frame, b) else if (scanning) drawScan(s, cam, b) else drawWall(s, cam, b)
         } catch (e: Exception) {
             // Một khung hình lỗi (vd camera vừa bị tạm dừng) không được làm sập app.
             Log.w("GridChecker", "frame", e)
@@ -275,7 +281,76 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             it.extentX * it.extentZ >= 0.15f && cam.pose.ty() - it.centerPose.ty() >= 0.9f
     }.minByOrNull { it.centerPose.ty() }
 
-    private fun drawWall(s: Session, cam: Camera, pr: Projector) {
+    /** Lưới của mỗi mặt phẳng neo tại chỗ thấy nó lần đầu, và lúc từng ô hiện ra. */
+    private class Seen(val origin: V3, val u: V3) { val born = HashMap<Pair<Int, Int>, Long>() }
+    private val seen = HashMap<Plane, Seen>()
+
+    /** Tường đã lưu trong lần quét này, vẫn vẽ tiếp để thấy cả phòng. */
+    private class Kept(val a: Anchor, val b: Anchor, val wall: Wall) { val frame get() = WallFrame(a.pose.let { V3(it.tx(), it.ty(), it.tz()) }, b.pose.let { V3(it.tx(), it.ty(), it.tz()) }) }
+    private val kept = ArrayList<Kept>()
+
+    private fun surfaces(s: Session, floorY: Float?): List<Pair<Seen, Surface>> = s.getAllTrackables(Plane::class.java).mapNotNull { p ->
+        if (p.trackingState != TrackingState.TRACKING || p.subsumedBy != null) return@mapNotNull null
+        val wall = p.type == Plane.Type.VERTICAL
+        val c = p.centerPose
+        val n = c.yAxis
+        val u = if (wall) V3(n[2], 0f, -n[0]).takeIf { it.len > 0.5f }?.unit() ?: return@mapNotNull null
+        else c.xAxis.let { V3(it[0], 0f, it[2]) }.takeIf { it.len > 0.5f }?.unit() ?: return@mapNotNull null
+        val first = seen.getOrPut(p) { Seen(c.v(), u) }
+        val axisU = if (wall) u else first.u
+        val axisV = if (wall) UP else V3(axisU.z, 0f, -axisU.x)
+        // Kéo gốc lưới về đúng mặt phẳng hiện tại; tường thì hàng ô đầu tiên bắt đầu từ sàn.
+        val normal = V3(n[0], n[1], n[2])
+        var o = first.origin - normal * (first.origin - c.v()).dot(normal)
+        if (wall && floorY != null) o = V3(o.x, floorY, o.z)
+        val buf = p.polygon ?: return@mapNotNull null
+        buf.rewind()
+        val poly = ArrayList<Pair<Float, Float>>()
+        while (buf.remaining() >= 2) {
+            val w = c.transformPoint(floatArrayOf(buf.get(), 0f, buf.get()))
+            val d = V3(w[0], w[1], w[2]) - o
+            poly += d.dot(axisU) to d.dot(axisV)
+        }
+        if (poly.size < 3) return@mapNotNull null
+        val name = when {
+            wall -> "Tường"
+            p.type == Plane.Type.HORIZONTAL_DOWNWARD_FACING -> "Trần"
+            floorY == null || o.y - floorY < 0.1f -> "Sàn"
+            else -> "Mặt cao ${Fmt.m((o.y - floorY).toDouble())}:"
+        }
+        val f = Surface(name, wall, o, axisU, axisV, poly)
+        if (f.w * f.h < 0.2) null else first to f
+    }
+
+    /** Mặt này chính là một bức tường đã lưu, khỏi vẽ chồng. */
+    private fun isKept(f: Surface) = f.wall && kept.any { k ->
+        val fr = k.frame
+        val (x, _) = fr.local(f.at((f.u0 + f.u1) / 2, (f.v0 + f.v1) / 2))
+        x > -0.3f && x < fr.width + 0.3f && fr.near(f.at(f.u0, f.v0)) && fr.near(f.at(f.u1, f.v0))
+    }
+
+    private fun drawScan(s: Session, cam: Camera, b: SceneBuilder) {
+        val floorY = findFloor(s, cam)?.also { floor = it }?.centerPose?.ty()
+        val now = System.nanoTime()
+        val ray = lastRay!!
+        val eye = cam.pose.v()
+        val list = surfaces(s, floorY).filterNot { isKept(it.second) }
+            .sortedByDescending { (_, f) -> (f.at((f.u0 + f.u1) / 2, (f.v0 + f.v1) / 2) - eye).len }
+        seen.keys.removeAll { it.trackingState == TrackingState.STOPPED || it.subsumedBy != null }
+        val aim = list.mapNotNull { (_, f) -> f.aimed(ray)?.let { f to it } }.minByOrNull { it.second }?.first
+        val size = CellSize.of(material)
+        for ((mem, f) in list) b.surface(f, size, f === aim) { k -> (now - mem.born.getOrPut(k) { now }) / 1e9f }
+        for (k in kept) b.wall(k.frame, k.wall, material, true)
+        aimedWall = aim?.takeIf { it.wall }
+        val (t, h) = when {
+            list.isEmpty() && kept.isEmpty() -> "Đang quét phòng" to "Đưa máy qua lại chậm chậm, bắt đầu từ sàn rồi lên tường. Ô cam sẽ tự hiện ra."
+            aimedWall != null -> "Đang ngắm tường" to "Quét hết mép tường cho đủ ô rồi bấm Chọn tường. Thiếu mép thì bấm Chấm góc."
+            else -> "Đang quét phòng" to "Tường trơn không hiện ô thì bấm Chấm góc để kẻ khung."
+        }
+        publish(b.build(aim != null), Panel(t, h, "Chấm góc", "Chọn tường" to (aimedWall != null), if (kept.isEmpty()) "Đóng" else "Xong (${kept.size})"))
+    }
+
+    private fun drawWall(s: Session, cam: Camera, b: SceneBuilder) {
         if (flow.step == Step.FLOOR || flow.step == Step.CORNER_A) {
             floor = findFloor(s, cam)
             flow.step = if (floor == null) Step.FLOOR else Step.CORNER_A
@@ -287,65 +362,43 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
         val target = flow.target(ray, floor?.centerPose?.ty())
         lastTarget = target
 
-        val lines = ArrayList<Scene.Line>(); val fills = ArrayList<Scene.Fill>()
-        val dots = ArrayList<FloatArray>(); val labels = ArrayList<Scene.Label>()
-        fun line(p: V3, q: V3, live: Boolean, label: String? = null) {
-            val l = pr.line(p, q) ?: return
-            lines += Scene.Line(l, live)
-            if (label != null) labels += Scene.Label((l[0] + l[2]) / 2, (l[1] + l[3]) / 2, label)
-        }
+        for (k in kept) b.wall(k.frame, k.wall, material, false)
         val a = flow.a; val f = flow.frame
         if (a != null && f == null) {
-            pr.point(a)?.let { dots += it }
-            if (target != null) line(a, target, true, Fmt.both((target - a).len.toDouble()))
+            b.dot(a)
+            if (target != null) b.line(a, target, true, Fmt.both((target - a).len.toDouble()))
         }
         if (f != null) {
             val live = flow.step == Step.HEIGHT
             val h = if (live) flow.heightAt(ray) ?: 0f else flow.height
-            val quad = listOf(f.at(0f, 0f), f.at(f.width, 0f), f.at(f.width, h), f.at(0f, h))
-            line(quad[0], quad[1], false, Fmt.both(f.width.toDouble()))
-            if (h > 0f) {
-                line(quad[1], quad[2], live); line(quad[2], quad[3], live)
-                line(quad[3], quad[0], live, Fmt.both(h.toDouble()))
-                fill(pr, quad, false)?.let { fills += it }
-            }
             val pending = flow.corner?.let { c -> if (target == null) null else flow.onWall(ray)?.let { WallFlow.rect(c, it) } }
-            for (o in flow.openings + listOfNotNull(pending)) {
-                val x0 = o.x.toFloat(); val y0 = o.y.toFloat(); val x1 = x0 + o.w.toFloat(); val y1 = y0 + o.h.toFloat()
-                val q = listOf(f.at(x0, y0), f.at(x1, y0), f.at(x1, y1), f.at(x0, y1))
-                fill(pr, q, true)?.let { fills += it }
-                val c = pr.point(f.at((x0 + x1) / 2, (y0 + y1) / 2)) ?: continue
-                labels += Scene.Label(c[0], c[1], "${Fmt.num(o.w)} × ${Fmt.m(o.h)}")
+            if (h > 0f) {
+                b.wall(f, Wall("", f.width.toDouble(), h.toDouble(), flow.openings + listOfNotNull(pending)), material, false)
+                b.line(f.at(f.width, 0f), f.at(f.width, h), live); b.line(f.at(f.width, h), f.at(0f, h), live)
+                b.line(f.at(0f, h), f.at(0f, 0f), live, Fmt.both(h.toDouble()))
             }
+            b.line(f.at(0f, 0f), f.at(f.width, 0f), false, Fmt.both(f.width.toDouble()))
         }
-        publish(Scene(lines, fills, dots, labels, target != null), wallPanel(target != null))
+        publish(b.build(target != null), wallPanel(target != null))
     }
 
-    private fun fill(pr: Projector, q: List<V3>, hole: Boolean): Scene.Fill? {
-        val pts = q.map { pr.point(it) ?: return null }
-        return Scene.Fill(pts, hole)
-    }
-
-    private fun wallPanel(ok: Boolean): Panel {
-        val canUndo = flow.step != Step.FLOOR && flow.step != Step.CORNER_A
-        return when (flow.step) {
-            Step.FLOOR -> Panel("Tìm mặt sàn", "Đứng thẳng, chĩa camera xuống sàn và đưa qua lại chậm chậm.", null, false, false)
-            Step.CORNER_A -> Panel("1/3 · Chân tường bên trái", "Đặt tâm ngắm đúng chỗ tường chạm sàn rồi chấm. Bị đồ che thì cứ ngắm vào vị trí góc phía sau.", add("Chấm góc trái", ok), false, false)
-            Step.CORNER_B -> Panel("2/3 · Chân tường bên phải", "Đi ngang sang phải, ngắm chỗ tường chạm sàn ở đầu kia.", add("Chấm góc phải", ok), canUndo, false)
-            Step.HEIGHT -> Panel("3/3 · Mép trên", "Ngẩng máy lên, ngắm mép trần hoặc chỗ muốn dán tới.", add("Chốt chiều cao", ok), canUndo, false)
-            Step.DONE -> {
-                val w = flow.frame?.width?.toDouble() ?: 0.0
-                Panel("${Fmt.num(w)} × ${Fmt.m(flow.height.toDouble())}",
-                    "Diện tích ${Fmt.num(w * flow.height)} m². Có cửa thì trừ ra, không thì lưu luôn.", "Trừ cửa" to true, canUndo, true)
-            }
-            Step.OPEN_A -> Panel("Trừ cửa · góc thứ nhất", "Ngắm một góc của cửa hoặc cửa sổ.", add("Chấm góc cửa", ok), canUndo, false)
-            Step.OPEN_B -> Panel("Trừ cửa · góc đối diện", "Ngắm góc chéo với góc vừa chấm.", add("Chấm góc đối", ok), canUndo, false)
+    private fun wallPanel(ok: Boolean): Panel = when (flow.step) {
+        Step.FLOOR -> Panel("Tìm mặt sàn", "Đứng thẳng, chĩa camera xuống sàn và đưa qua lại chậm chậm.", BACK, null, null)
+        Step.CORNER_A -> Panel("1/3 · Chân tường bên trái", "Đặt tâm ngắm đúng chỗ tường chạm sàn rồi chấm. Bị đồ che thì cứ ngắm vào vị trí góc phía sau.", BACK, add("Chấm góc trái", ok), null)
+        Step.CORNER_B -> Panel("2/3 · Chân tường bên phải", "Đi ngang sang phải, ngắm chỗ tường chạm sàn ở đầu kia.", UNDO, add("Chấm góc phải", ok), null)
+        Step.HEIGHT -> Panel("3/3 · Mép trên", "Ngẩng máy lên, ngắm mép trần hoặc chỗ muốn dán tới.", UNDO, add("Chốt chiều cao", ok), null)
+        Step.DONE -> {
+            val wall = Wall("", flow.frame?.width?.toDouble() ?: 0.1, flow.height.toDouble(), flow.openings.toList())
+            Panel("${Fmt.num(wall.w)} × ${Fmt.m(wall.h)} · ${Calc.result(listOf(wall), material).base} ${material.unit}",
+                "Sai mép trên thì Hoàn tác để chốt lại. Có cửa thì trừ ra, không thì lưu luôn.", UNDO, "Trừ cửa" to true, "Lưu tường")
         }
+        Step.OPEN_A -> Panel("Trừ cửa · góc thứ nhất", "Ngắm một góc của cửa hoặc cửa sổ.", UNDO, add("Chấm góc cửa", ok), null)
+        Step.OPEN_B -> Panel("Trừ cửa · góc đối diện", "Ngắm góc chéo với góc vừa chấm.", UNDO, add("Chấm góc đối", ok), null)
     }
 
     private fun add(s: String, on: Boolean) = s to on
 
-    private fun drawFree(frame: Frame, pr: Projector) {
+    private fun drawFree(frame: Frame, b: SceneBuilder) {
         val hit = frame.hitTest(width / 2f, height / 2f).firstOrNull {
             val t = it.trackable
             (t is Plane && t.isPoseInPolygon(it.hitPose)) || t is DepthPoint ||
@@ -354,12 +407,7 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
         lastHit = hit
         val target = hit?.hitPose?.v()
         val pts = marks.map { it.pose.v() }
-        val lines = ArrayList<Scene.Line>(); val labels = ArrayList<Scene.Label>()
-        fun line(p: V3, q: V3, live: Boolean) {
-            val l = pr.line(p, q) ?: return
-            lines += Scene.Line(l, live)
-            labels += Scene.Label((l[0] + l[2]) / 2, (l[1] + l[3]) / 2, Fmt.both((q - p).len.toDouble()))
-        }
+        fun line(p: V3, q: V3, live: Boolean) = b.line(p, q, live, Fmt.both((q - p).len.toDouble()))
         for (i in 0 until pts.size - 1 step 2) line(pts[i], pts[i + 1], false)
         val open = pts.size % 2 == 1
         if (open && target != null) line(pts.last(), target, true)
@@ -369,13 +417,15 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             open -> "Ngắm điểm cuối rồi chấm để có khoảng cách."
             else -> "Ngắm điểm đầu của vật cần đo rồi chấm."
         }
-        publish(Scene(lines, emptyList(), pts.mapNotNull { pr.point(it) }, labels, hit != null),
-            Panel(far, tip, (if (open) "Chấm điểm cuối" else "Chấm điểm đầu") to (hit != null), pts.isNotEmpty(), true))
+        pts.forEach(b::dot)
+        publish(b.build(hit != null), Panel(far, tip, if (pts.isEmpty()) null else UNDO,
+            (if (open) "Chấm điểm cuối" else "Chấm điểm đầu") to (hit != null), "Đóng"))
     }
 
     private fun addGl() {
         if (free) { lastHit?.let { h -> runCatching { marks += h.createAnchor() }; lastHit = null }; return }
         val ray = lastRay ?: return
+        if (scanning) { aimedWall?.let(::take); return }
         when (flow.step) {
             Step.CORNER_A -> anchor(lastTarget)?.let { anchorA = it; flow.a = it.pose.v(); flow.step = Step.CORNER_B }
             Step.CORNER_B -> anchor(lastTarget)?.let { anchorB = it; flow.b = it.pose.v(); flow.step = Step.HEIGHT }
@@ -392,26 +442,44 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
 
     private fun undoGl() {
         if (free) { marks.removeLastOrNull()?.detach(); return }
+        if (scanning) { scanning = false; return }
+        if (flow.step == Step.FLOOR || flow.step == Step.CORNER_A) { scanning = true; return }
         flow.undo()
         if (flow.a == null) { anchorA?.detach(); anchorA = null }
         if (flow.b == null) { anchorB?.detach(); anchorB = null }
     }
 
+    /** Lấy phần tường đã quét làm khung: từ sàn lên tới mép cao nhất đã thấy. */
+    private fun take(f: Surface) {
+        val base = floor?.takeIf { it.trackingState == TrackingState.TRACKING }?.centerPose?.ty()?.let { it - f.origin.y } ?: f.v0
+        if (f.w < 0.2 || f.v1 - base < 0.2f) return
+        val a = anchor(f.at(f.u0, base)) ?: return
+        val b = anchor(f.at(f.u1, base)) ?: run { a.detach(); return }
+        anchorA = a; anchorB = b; flow.a = a.pose.v(); flow.b = b.pose.v()
+        flow.height = f.v1 - base; flow.step = Step.DONE; scanning = false
+    }
+
+    private fun doneGl() { if (scanning) runOnUiThread { finish() } else saveGl() }
+
     private fun saveGl() {
         val f = flow.frame ?: return
         if (flow.step != Step.DONE) return
-        val wall = Wall("", f.width.toDouble(), flow.height.toDouble(), flow.openings.toList())
+        kept += Kept(anchorA ?: return, anchorB ?: return, Wall("Tường ${kept.size + 1}", f.width.toDouble(), flow.height.toDouble(), flow.openings.toList()))
+        // Neo giờ thuộc về bức tường đã lưu; làm lại từ đầu cho bức tiếp theo.
+        anchorA = null; anchorB = null
+        flow.reset(); scanning = true
+        val json = JSONArray().also { a -> kept.forEach { a.put(it.wall.toJson()) } }.toString()
         runOnUiThread {
-            setResult(RESULT_OK, Intent().putExtra(WALL, wall.toJson().toString()))
-            Toast.makeText(this, "Đã lưu tường", Toast.LENGTH_SHORT).show()
-            finish()
+            // Đặt kết quả sau mỗi lần lưu, nên bấm nút Back cũng không mất.
+            setResult(RESULT_OK, Intent().putExtra(WALLS, json))
+            Toast.makeText(this, "Đã lưu tường, quét tiếp bức khác hoặc bấm Xong", Toast.LENGTH_SHORT).show()
         }
     }
 
     // ================= Giao diện =================
 
-    /** [button]: chữ và trạng thái của nút giữa, null = ẩn. */
-    private data class Panel(val title: String, val hint: String, val button: Pair<String, Boolean>?, val undo: Boolean, val done: Boolean)
+    /** Chữ trên ba nút, null = ẩn. Nút giữa kèm trạng thái bấm được hay chưa. */
+    private data class Panel(val title: String, val hint: String, val left: String?, val main: Pair<String, Boolean>?, val right: String?)
 
     private var shown: Panel? = null
 
@@ -422,14 +490,16 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
         shown = p
         title.text = p.title; hint.text = p.hint
         hint.visibility = if (p.hint.isEmpty()) View.GONE else View.VISIBLE
-        add.visibility = if (p.button == null) View.INVISIBLE else View.VISIBLE
-        p.button?.let { add.text = it.first; add.isEnabled = it.second; add.alpha = if (it.second) 1f else 0.5f }
-        undo.visibility = if (p.undo) View.VISIBLE else View.INVISIBLE
-        done.visibility = if (p.done) View.VISIBLE else View.INVISIBLE
+        fun put(v: TextView, t: String?) { v.visibility = if (t == null) View.INVISIBLE else View.VISIBLE; if (t != null) v.text = t }
+        put(undo, p.left); put(add, p.main?.first); put(done, p.right)
+        val on = p.main?.second == true
+        add.isEnabled = on; add.alpha = if (on) 1f else 0.5f
     }
 
     companion object {
         const val FREE = "free"
-        const val WALL = "wall"
+        const val WALLS = "walls"
+        private const val UNDO = "Hoàn tác"
+        private const val BACK = "Quét tiếp"
     }
 }

@@ -37,8 +37,11 @@ class WallFrame(val a: V3, b: V3) {
     private val normal = V3(-u.z, 0f, u.x)
 
     fun at(x: Float, y: Float) = a + u * x + UP * y
+    fun local(p: V3) = (p - a).let { it.dot(u) to it.y }
+    /** Cách mặt tường dưới 15 cm. */
+    fun near(p: V3) = abs((p - a).dot(normal)) < 0.15f
     /** Điểm đang ngắm trên tường: (cách a bao nhiêu, cao bao nhiêu). */
-    fun aim(ray: Ray): Pair<Float, Float>? = ray.hit(a, normal)?.let { p -> (p - a).let { it.dot(u) to it.y } }
+    fun aim(ray: Ray): Pair<Float, Float>? = ray.hit(a, normal)?.let(::local)
 }
 
 enum class Step { FLOOR, CORNER_A, CORNER_B, HEIGHT, DONE, OPEN_A, OPEN_B }
@@ -93,6 +96,8 @@ class WallFlow {
         }
         return true
     }
+
+    fun reset() { step = Step.FLOOR; a = null; b = null; height = 0f; openings.clear(); corner = null }
 
     fun undo() {
         when (step) {

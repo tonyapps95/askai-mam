@@ -19,7 +19,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import org.json.JSONObject
+import org.json.JSONArray
 
 /** Màn hình chính: các bức tường, loại đồ dán và số lượng cần mua. */
 class MainActivity : Activity() {
@@ -54,8 +54,8 @@ class MainActivity : Activity() {
 
         val body = ui.column()
         body.addView(ui.text("GridChecker", 28, bold = true))
-        body.addView(ui.text("Đo bằng camera, biết ngay cần mua bao nhiêu.", 15, ui.color(R.color.muted)), ui.lp(2))
-        body.addView(ui.primary("Đo tường bằng camera") { startActivityForResult(Intent(this, MeasureActivity::class.java), REQ_WALL) }, ui.lp(16))
+        body.addView(ui.text("Quét phòng, ô hiện ngay trên tường kèm kích thước.", 15, ui.color(R.color.muted)), ui.lp(2))
+        body.addView(ui.primary("Quét phòng bằng camera") { startActivityForResult(Intent(this, MeasureActivity::class.java), REQ_WALL) }, ui.lp(16))
         body.addView(ui.row().apply {
             addView(ui.secondary("Đo khoảng cách") { startActivity(Intent(this@MainActivity, MeasureActivity::class.java).putExtra(MeasureActivity.FREE, true)) }, ui.weight())
             addView(ui.secondary("Nhập tay") { edit(-1) }, ui.weight(8))
@@ -85,9 +85,10 @@ class MainActivity : Activity() {
     }
 
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
-        val json = data?.getStringExtra(MeasureActivity.WALL) ?: return
+        val json = data?.getStringExtra(MeasureActivity.WALLS) ?: return
         if (req != REQ_WALL || res != RESULT_OK) return
-        save(walls + Wall.fromJson(JSONObject(json)).copy(name = nextName()))
+        val a = JSONArray(json)
+        for (i in 0 until a.length()) save(walls + Wall.fromJson(a.getJSONObject(i)).copy(name = nextName()))
     }
 
     private fun section(s: String) = ui.text(s, 18, bold = true).apply { isAccessibilityHeading = true }
@@ -105,7 +106,7 @@ class MainActivity : Activity() {
     private fun showWalls() {
         wallBox.removeAllViews()
         if (walls.isEmpty()) {
-            wallBox.addView(ui.text("Chưa có tường nào. Đo bằng camera hoặc nhập tay để bắt đầu.", 15, ui.color(R.color.muted)), ui.lp(8))
+            wallBox.addView(ui.text("Chưa có tường nào. Quét phòng hoặc nhập tay để bắt đầu.", 15, ui.color(R.color.muted)), ui.lp(8))
             return
         }
         walls.forEachIndexed { i, w ->

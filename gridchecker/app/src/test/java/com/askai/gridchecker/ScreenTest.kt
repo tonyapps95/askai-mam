@@ -55,10 +55,10 @@ class ScreenTest {
     private val door = Opening(1.0, 0.0, 0.9, 2.1)
     private fun start() = Robolectric.buildActivity(MainActivity::class.java).setup().get()
     private fun addWall(a: Activity) {
-        a.content().tap("Đo tường bằng camera")
+        a.content().tap("Quét phòng bằng camera")
         val asked = shadowOf(a).nextStartedActivityForResult
         shadowOf(a).receiveResult(asked.intent, Activity.RESULT_OK,
-            Intent().putExtra(MeasureActivity.WALL, Wall("", 3.6, 2.7, listOf(door)).toJson().toString()))
+            Intent().putExtra(MeasureActivity.WALLS, "[${Wall("", 3.6, 2.7, listOf(door)).toJson()}]"))
     }
 
     @Test fun measuredWallGivesCount() {
@@ -97,17 +97,27 @@ class ScreenTest {
 
     @Test @Config(qualifiers = "+night") fun dark() { val a = start(); addWall(a); shotAll(a, "5_toi") }
 
-    /** Dựng cảnh đo thật bằng WallFlow + Projector, chỉ thiếu hình camera. */
-    @Test fun overlay() {
+    /** Dựng cảnh quét phòng bằng đúng code vẽ thật, chỉ thiếu hình camera. */
+    @Test fun roomOverlay() {
         val w = 1080f; val h = 2340f
         val o = OverlayView(RuntimeEnvironment.getApplication())
-        val n = 0.05f; val f = 50f; val sy = 1.1f; val sx = sy * h / w
+        val n = 0.05f; val f = 50f; val sy = 1.3f; val sx = sy * h / w
         val pr = Projector(floatArrayOf(sx, 0f, 0f, 0f, 0f, sy, 0f, 0f, 0f, 0f, (f + n) / (n - f), -1f, 0f, 0f, 2 * f * n / (n - f), 0f), w, h)
-        val fr = WallFrame(V3(-0.9f, -1.4f, -5f), V3(0.9f, -1.4f, -5f))
-        val q = listOf(fr.at(0f, 0f), fr.at(1.8f, 0f), fr.at(1.8f, 2.7f), fr.at(0f, 2.7f))
-        val l = q.indices.map { pr.line(q[it], q[(it + 1) % 4])!! }
-        o.scene = Scene(l.mapIndexed { i, p -> Scene.Line(p, i > 0) }, listOf(Scene.Fill(q.map { pr.point(it)!! }, false)), emptyList(),
-            listOf(0, 3).map { Scene.Label((l[it][0] + l[it][2]) / 2, (l[it][1] + l[it][3]) / 2, Fmt.both(if (it == 0) 1.8 else 2.7)) }, true)
-        o.layout(0, 0, w.toInt(), h.toInt()); o.setBackgroundColor(0xFF8A8F8C.toInt()); shot(o, "6_do")
+        val m = Material(Kind.TILE, 70.0, 77.0, 10)
+        fun room(name: String, scene: (SceneBuilder) -> Unit) {
+            val b = SceneBuilder(pr, w, h); scene(b); o.scene = b.build(true)
+            assertTrue(o.scene.fills.size > 5)
+            o.layout(0, 0, w.toInt(), h.toInt()); o.setBackgroundColor(0xFFB9B4AA.toInt()); shot(o, name)
+        }
+        room("6_quet") { b ->
+            // Vùng quét méo như ARCore trả về, chưa phủ hết tường
+            val back = Surface("Tường", true, V3(-1f, -1.4f, -4f), V3(1f, 0f, 0f), UP, listOf(0f to 0.1f, 2.1f to 0f, 2.1f to 2.0f, 1.2f to 2.4f, 0f to 2.3f))
+            val floor = Surface("Sàn", false, V3(-1f, -1.4f, -4f), V3(1f, 0f, 0f), V3(0f, 0f, 1f), listOf(0f to 0f, 2.1f to 0f, 1.9f to 2f, 0.2f to 2f))
+            b.surface(floor, CellSize.of(m), false) { 1f }
+            b.surface(back, CellSize.of(m), true) { 1f }
+        }
+        room("7_tuong") { b ->
+            b.wall(WallFrame(V3(-0.9f, -1.4f, -4f), V3(0.95f, -1.4f, -4f)), Wall("Tường 1", 1.85, 2.5, listOf(Opening(0.8, 0.0, 0.6, 1.5))), m, true)
+        }
     }
 }
