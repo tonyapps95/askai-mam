@@ -177,7 +177,7 @@
    {
     "id": "T-001",
     "found": "2026-12-21",
-    "last_seen": "2026-12-23",
+    "last_seen": "2026-12-25",
     "severity": "Vừa",
     "screen": "Trang chủ / Măm nổi",
     "persona": "Người mới tinh",
@@ -186,14 +186,14 @@
     "steps": "1. Xoá dữ liệu app, làm hết hướng dẫn. 2. Bấm \"Done! Enter the app\". 3. Nhìn mục Ready? ở trang chủ.",
     "suggestion": "Bong bóng nhắc chỉ hiện vài giây hoặc tắt khi chạm; khi đang ở trong app AskAI Măm thì ẩn Măm nổi (hoặc thu nhỏ/đẩy sát mép) để không che nút.",
     "shot": "",
-    "status": "Mới",
+    "status": "Đã sửa (bản 37)",
     "decision": "",
-    "note": "Ảnh chụp bị mất (lần đầu chưa đẩy được lên GitHub)"
+    "note": "Bong bóng tự tắt sau 8 giây"
    },
    {
     "id": "T-002",
     "found": "2026-12-21",
-    "last_seen": "2026-12-21",
+    "last_seen": "2026-12-25",
     "severity": "Vừa",
     "screen": "Hướng dẫn lần đầu – bước 3",
     "persona": "Người mới tinh",
@@ -209,7 +209,7 @@
    {
     "id": "T-003",
     "found": "2026-12-21",
-    "last_seen": "2026-12-23",
+    "last_seen": "2026-12-25",
     "severity": "Vừa",
     "screen": "Bảng hỏi (Măm nổi)",
     "persona": "Người mới tinh",
@@ -257,7 +257,7 @@
    {
     "id": "T-006",
     "found": "2026-12-21",
-    "last_seen": "2026-12-23",
+    "last_seen": "2026-12-25",
     "severity": "Thấp",
     "screen": "Lần kéo Măm đầu tiên",
     "persona": "Người mới tinh",
@@ -289,7 +289,7 @@
    {
     "id": "T-008",
     "found": "2026-12-21",
-    "last_seen": "2026-12-23",
+    "last_seen": "2026-12-25",
     "severity": "Thấp",
     "screen": "Thanh thẻ dưới đáy",
     "persona": "Người mới tinh",
@@ -509,6 +509,166 @@
     "status": "Mới",
     "decision": "",
     "note": ""
+   },
+   {
+    "id": "T-022",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Cao",
+    "screen": "Bảng hỏi (Măm nổi) – ô \"Hỏi gì khác\"",
+    "persona": "Người lớn tuổi",
+    "title": "Mở bàn phím là ô nhập và nút gửi ➤ biến mất, phải gõ mù",
+    "detail": "Chạm \"Hỏi gì khác nè…\", bàn phím lên thì bảng bị cắt đáy: chỉ còn phần đầu và 1–2 câu gợi ý, ô nhập và nút ➤ nằm ngoài bảng, không thấy mình đang gõ gì. Xảy ra cả ở cỡ chữ thường (1.0) lẫn chữ to (1.3). Măm nổi còn che phím P/L trên bàn phím. Bấm phím gửi của bàn phím thì câu vẫn gửi được. Nguyên nhân có thể (đọc code): MaxHeightScrollView trong PanelView luôn xin tối đa 42% màn hình, bỏ qua chiều cao còn lại khi bàn phím mở, nên đẩy hàng nhập ra ngoài.",
+    "steps": "1. Kéo Măm ăn 1 tin nhắn. 2. Chạm ô \"Hỏi gì khác nè…\" (chạm lần 2 nếu bàn phím chưa lên, xem T-026). 3. Nhìn bảng khi bàn phím mở.",
+    "suggestion": "Khi bàn phím mở: ẩn phần câu gợi ý hoặc cho vùng cuộn co lại theo chỗ còn trống, giữ ô nhập luôn nằm ngay trên bàn phím; tạm giấu Măm nổi lúc đang gõ.",
+    "shot": "reports/2026-12-25/T-022.png",
+    "status": "Mới",
+    "decision": "",
+    "note": "Máy ảo Android 11, màn hình 1080x2280."
+   },
+   {
+    "id": "T-023",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Vừa",
+    "screen": "Măm nổi – kéo thả",
+    "persona": "Người lớn tuổi",
+    "title": "Giữ Măm khoảng 1 giây rồi mới kéo thì app Măm bật lên, che mất tin nhắn và Măm ăn nhầm",
+    "detail": "Hướng dẫn lần đầu dặn \"Giữ Măm… rồi kéo\". Làm đúng vậy (ấn giữ rồi mới kéo) thì mốc nhấn giữ 650ms mở trang chính AskAI Măm đè lên app Tin nhắn. Kéo tiếp và thả thì Măm ăn thẻ \"Mẹo hay\" của chính nó chứ không phải tin nhắn. Người thao tác chậm rất dễ gặp và không hiểu tin nhắn đi đâu. Nguyên nhân (đọc code): MamCore.longPress.",
+    "steps": "1. Mở một tin nhắn. 2. Ấn giữ Măm khoảng 1 giây. 3. Kéo xuống tin nhắn rồi thả. 4. Xem món trong bảng.",
+    "suggestion": "Chỉ mở app khi đã nhấc tay mà không kéo, hoặc bỏ nhấn giữ (đã có thông báo và biểu tượng app).",
+    "shot": "reports/2026-12-25/T-023.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-024",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Vừa",
+    "screen": "Bảng hỏi – ảnh món đã ăn",
+    "persona": "Người lớn tuổi",
+    "title": "Chạm vào ảnh nhỏ để xem thì món bị xoá, bảng đóng luôn, không hỏi lại",
+    "detail": "Ảnh món rất nhỏ nên người mắt kém chạm vào để xem to. Thực tế cả tấm ảnh là nút xoá (không chỉ dấu ✕): món biến mất và vì chỉ có 1 món nên bảng đóng, phải kéo lại từ đầu. Nguyên nhân (đọc code): PanelView gắn onRemoveItem cho cả khung ảnh.",
+    "steps": "1. Kéo Măm ăn 1 món. 2. Chạm vào giữa ảnh nhỏ (không chạm ✕).",
+    "suggestion": "Chạm ảnh = phóng to để kiểm tra Măm ăn đúng chưa; chỉ dấu ✕ (vùng chạm rộng hơn) mới xoá.",
+    "shot": "reports/2026-12-25/T-024.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-025",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Vừa",
+    "screen": "Măm nổi – ảnh cắt",
+    "persona": "Người lớn tuổi",
+    "title": "Đôi khi ảnh món ăn dính cả Măm, nút ✕ \"Kéo vào đây để ẩn\" và lớp tối, che mất chữ",
+    "detail": "Kéo Măm lên tin nhắn BHXH: ảnh cắt lấy cả vùng rộng, có hình Măm đè lên chữ, nút ✕ và nền tối. Đó là ảnh sẽ gửi cho AI. Chập chờn: 1 trong 4 lần kéo lên tin nhắn. Khả năng (đọc code, chưa chứng minh): từ bản 36, lúc rảnh app ngắt màn hình ảo và xoá khung cũ, nên khi kéo nhanh không còn khung sạch (before = null) và dùng luôn khung có Măm. Khác T-018 (bong bóng đếm món). Máy ảo chậm nên có thể gặp nhiều hơn máy thật.",
+    "steps": "1. Để Măm nghỉ hơn 3 giây. 2. Kéo Măm lên tin nhắn rồi thả. 3. Nhìn ảnh nhỏ trong bảng. Lặp vài lần.",
+    "suggestion": "Nên thử lại trên máy thật. Nếu không có khung sạch thì ẩn Măm và lớp phủ rồi chụp lại trước khi cắt.",
+    "shot": "reports/2026-12-25/T-025.png",
+    "status": "Mới",
+    "decision": "",
+    "note": "Cần xác nhận trên máy thật."
+   },
+   {
+    "id": "T-026",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Vừa",
+    "screen": "Bảng hỏi (Măm nổi) – ô \"Hỏi gì khác\"",
+    "persona": "Người lớn tuổi",
+    "title": "Chạm ô nhập lần đầu bàn phím không lên, phải chạm lần 2",
+    "detail": "Cả 3 lần mở bảng, chạm ô nhập rồi chờ 12–16 giây bàn phím vẫn không hiện; 2 lần thử chạm tiếp thì lên ngay. Trong 3 lần có 1 lần máy ảo chưa bật bàn phím ảo nên chỉ 2 lần là chắc. Khả năng (đọc code): onInputFocusChanged gọi showSoftInput khi cửa sổ bảng chưa kịp nhận focus.",
+    "steps": "1. Kéo Măm ăn 1 món. 2. Chạm \"Hỏi gì khác nè…\" một lần, chờ. 3. Chạm lần nữa.",
+    "suggestion": "Gọi mở bàn phím sau khi cửa sổ đã có focus (onWindowFocusChanged). Nên thử lại trên máy thật.",
+    "shot": "reports/2026-12-25/T-026.png",
+    "status": "Mới",
+    "decision": "",
+    "note": "Có thể do máy ảo chậm; cần xác nhận trên máy thật."
+   },
+   {
+    "id": "T-027",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Vừa",
+    "screen": "Trang chủ – Mẹo hay",
+    "persona": "Người lớn tuổi",
+    "title": "Để cỡ chữ to, các thẻ Mẹo hay bị cắt mất nửa nội dung",
+    "detail": "Với cỡ chữ hệ thống 1.3 (mức người lớn tuổi hay dùng), thẻ chỉ hiện 2 dòng đầu (\"Kéo Măm thả lên hình hoặc…\"), dòng sau bị xén ngang, không cuộn hay mở ra đọc được. Khung thẻ cố định 132x108dp trong MainActivity.",
+    "steps": "1. Cài đặt máy → Cỡ chữ lớn nhất. 2. Mở app, xem Mẹo hay ở trang chủ.",
+    "suggestion": "Để chiều cao thẻ tự giãn theo chữ (wrap_content, tối thiểu 108dp).",
+    "shot": "reports/2026-12-25/T-027.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-028",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Thấp",
+    "screen": "Hướng dẫn lần đầu – bước 3",
+    "persona": "Người lớn tuổi",
+    "title": "Cỡ chữ to: câu mẫu \"Có thật không? Kiểm chứng giúp tôi\" bị cắt dòng thứ 2",
+    "detail": "Nút mẫu cao cố định 46dp nên khi chữ xuống dòng thì dòng \"giúp tôi\" bị xén một nửa. Đây lại là câu nổi bật nhất màn.",
+    "steps": "1. Cỡ chữ máy 1.3. 2. Xoá dữ liệu app, làm hướng dẫn tới khi Măm ăn bài mẫu.",
+    "suggestion": "Đổi chiều cao cố định thành tối thiểu 46dp.",
+    "shot": "reports/2026-12-25/T-028.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-029",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Thấp",
+    "screen": "Thẻ Nhân vật",
+    "persona": "Người lớn tuổi",
+    "title": "Dòng \"Chạm vào nhân vật để xem thử\" nhưng chạm vào lưới là đổi nhân vật luôn",
+    "detail": "Chạm Bé Mũm để xem thử thì app đổi hẳn sang Bé Mũm, Măm nổi cũng đổi theo cách gom khác. Từ bản miễn phí 100% mọi nhân vật đều vậy. Người lớn tuổi thấy Măm quen thuộc biến mất, không biết cách lấy lại. (Hình lớn phía trên mới là chỗ xem thử.)",
+    "steps": "1. Thẻ Nhân vật. 2. Chạm một nhân vật khác trong lưới.",
+    "suggestion": "Sửa chữ thành \"Chạm hình lớn để xem thử · chạm ô dưới để đổi\", hoặc chạm lưới chỉ xem, có nút \"Dùng\" riêng.",
+    "shot": "reports/2026-12-25/T-029.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-030",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Thấp",
+    "screen": "Thẻ Nhân vật – ô đang chọn",
+    "persona": "Người lớn tuổi",
+    "title": "Cỡ chữ to: dòng \"✓ Đang dùng\" bị cắt khi tên nhân vật dài 2 dòng",
+    "detail": "Chọn Bé Mũm ôm chữ (tên 2 dòng) ở cỡ chữ 1.3: dòng \"✓ Đang dùng\" chỉ còn thấy phần đỉnh chữ.",
+    "steps": "1. Cỡ chữ máy 1.3. 2. Thẻ Nhân vật → chọn Bé Mũm ôm chữ.",
+    "suggestion": "Cho ô giãn theo chữ, hoặc thay dòng chữ bằng dấu ✓ ở góc.",
+    "shot": "reports/2026-12-25/T-030.png",
+    "status": "Mới",
+    "decision": "",
+    "note": ""
+   },
+   {
+    "id": "T-031",
+    "found": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "severity": "Thấp",
+    "screen": "Toàn app – màu chữ",
+    "persona": "Người lớn tuổi",
+    "title": "Chữ cam nhỏ trên nền trắng và chữ trắng trên nút cam khó đọc với mắt kém",
+    "detail": "Màu #FF7A59 trên nền trắng có độ tương phản 2,57:1 (khuyến nghị WCAG cho chữ thường là 4,5:1). Gặp ở \"Xem cả các bước đã xong ›\" và \"Chạm vào nhân vật để xem thử\" (12sp).",
+    "steps": "1. Mở trang chủ và thẻ Nhân vật, nhìn các dòng chữ cam nhỏ.",
+    "suggestion": "Dùng tông cam đậm hơn cho chữ (nút giữ màu cũ), và không để chữ cam dưới 14sp.",
+    "shot": "reports/2026-12-25/T-031.png",
+    "status": "Mới",
+    "decision": "",
+    "note": "Tính theo mã màu trong MamTheme.kt."
    }
   ],
   "runs": [
@@ -554,13 +714,142 @@
     "steps": 33,
     "new_issues": 5,
     "summary": "Không có feedback Karen giao (feedback.json rỗng). Kéo Măm lên SMS, gom 2 món, Hỏi Măm từ chữ/link đều chạy, không treo/văng. Thám tử rất hợp vai này, nhưng ở tính cách mặc định thì đúng loại tin hay lừa đảo (SMS không dấu, link, ảnh chụp, nhiều món) lại không có câu kiểm chứng. Máy ảo không có Chrome và app AI nên chưa thử kịch bản C; phần H gửi intent bằng adb."
+   },
+   {
+    "agent": "Ellen",
+    "date": "2026-12-25",
+    "persona": "Người lớn tuổi",
+    "scenarios": [
+     "A",
+     "B",
+     "D",
+     "E"
+    ],
+    "steps": 26,
+    "new_issues": 10,
+    "summary": "Không có feedback Karen giao (feedback.json rỗng). Bản 2.2.4, cỡ chữ máy 1.3, tiếng Việt. Hướng dẫn, thẻ Nhân vật và Hỏi AI phần lớn đọc tốt ở chữ to, không treo/văng. Vướng nặng nhất là gõ câu hỏi riêng (bàn phím che mất ô nhập, cả ở cỡ chữ thường) và ấn giữ Măm trước khi kéo thì bị nhảy sang app Măm. Máy ảo không có app AI và Chrome nên chưa thử tới bước AI trả lời."
    }
   ],
-  "report": "android/qa/reports/2026-12-23.xlsx",
-  "updated": "2026-12-23"
+  "report": "tong-hop.xlsx",
+  "updated": "2026-12-25"
  },
  "fb": {
-  "items": [],
-  "updated": "2026-12-23"
+  "items": [
+   {
+    "id": "K-001",
+    "date": "2026-12-24",
+    "last_seen": "2026-12-25",
+    "sources": [
+     "App Hive"
+    ],
+    "count": 3,
+    "quote": "Thanh điều hướng của điện thoại che nút \"Let's start\" và thanh thẻ dưới đáy",
+    "type": "Lỗi",
+    "verdict": "Hợp lý",
+    "reason": "Tester mô tả cụ thể",
+    "priority": "Cao",
+    "for_ellen": "",
+    "status": "Đã sửa (bản 37)",
+    "ellen": "",
+    "decision": "",
+    "note": "App chừa chỗ cho thanh điều hướng (Android 15+)"
+   },
+   {
+    "id": "K-002",
+    "date": "2026-12-24",
+    "last_seen": "2026-12-25",
+    "sources": [
+     "App Hive"
+    ],
+    "count": 1,
+    "quote": "Sau khi cho chia sẻ màn hình, cả máy giật lag, không chuyển app được",
+    "type": "Lỗi",
+    "verdict": "Hợp lý",
+    "reason": "Tester mô tả cụ thể",
+    "priority": "Cao",
+    "for_ellen": "",
+    "status": "Đã sửa (bản 37)",
+    "ellen": "",
+    "decision": "",
+    "note": "Ngưng nhận hình khi rảnh, xử lý trên luồng riêng – cần tester xác nhận"
+   },
+   {
+    "id": "K-003",
+    "date": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "sources": [
+     "App Hive"
+    ],
+    "count": 1,
+    "quote": "Măm cứ hiện trên màn hình là máy lag, có lúc đứng máy",
+    "type": "Lỗi",
+    "verdict": "Hợp lý",
+    "reason": "Tester mô tả cụ thể",
+    "priority": "Cao",
+    "for_ellen": "",
+    "status": "Đã sửa (bản 37)",
+    "ellen": "",
+    "decision": "",
+    "note": "Lớp phủ toàn màn hình tự ẩn khi không dùng – cần tester xác nhận"
+   },
+   {
+    "id": "K-004",
+    "date": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "sources": [
+     "App Hive"
+    ],
+    "count": 1,
+    "quote": "Bấm ô Măm trong cài đặt nhanh không thấy gì xảy ra",
+    "type": "Lỗi",
+    "verdict": "Hợp lý",
+    "reason": "Tester mô tả cụ thể",
+    "priority": "Vừa",
+    "for_ellen": "",
+    "status": "Đã sửa (bản 37)",
+    "ellen": "",
+    "decision": "",
+    "note": "Ô đóng thanh thông báo, bật được Măm trên Android 12+, có thông báo"
+   },
+   {
+    "id": "K-005",
+    "date": "2026-12-25",
+    "last_seen": "2026-12-25",
+    "sources": [
+     "App Hive"
+    ],
+    "count": 1,
+    "quote": "App xin quá nhiều quyền",
+    "type": "Góp ý",
+    "verdict": "Hợp lý",
+    "reason": "Tester mô tả cụ thể",
+    "priority": "Vừa",
+    "for_ellen": "",
+    "status": "Chờ anh duyệt",
+    "ellen": "",
+    "decision": "",
+    "note": "Có thể cho bước \"pin không giới hạn\" thành tuỳ chọn"
+   },
+   {
+    "id": "K-006",
+    "date": "2026-12-24",
+    "last_seen": "2026-12-25",
+    "sources": [
+     "App Hive"
+    ],
+    "count": 1,
+    "quote": "Muốn có thêm tiếng Anh hoặc ngôn ngữ khác",
+    "type": "Góp ý",
+    "verdict": "Hợp lý",
+    "reason": "Tester mô tả cụ thể",
+    "priority": "Thấp",
+    "for_ellen": "",
+    "status": "Chờ anh duyệt",
+    "ellen": "",
+    "decision": "",
+    "note": "App đã có tiếng Anh; thêm ngôn ngữ khác để sau"
+   }
+  ],
+  "updated": "2026-12-25"
  }
 }

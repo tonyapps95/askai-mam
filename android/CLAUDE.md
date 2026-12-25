@@ -101,4 +101,4 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
   Nguồn: `android/qa/feedback/inbox.md` (anh dán, repo công khai nên không dán thông tin cá nhân) + GitHub Issues có nhãn/tiêu đề "Feedback".
   Kết quả: `android/qa/feedback/feedback.json` (K-xxx), mục "Chờ Ellen" giao Ellen kiểm.
 - **Ellen** (agent test): ngày lẻ 1:47 sáng, trig_01B9n67bgC4KCCjrR5dHJEwZ. Hướng dẫn `android/qa/QA_AGENT.md`; kiểm feedback Karen giao trước rồi test theo vai.
-- Excel `android/qa/reports/latest.xlsx` có trang "Feedback (Karen)"; dashboard có mục "Feedback Karen gom" (data.json `fb`).
+- **Từ 25/12/2026 (anh chốt): không đẩy kết quả lên GitHub.** Dữ liệu nằm trong `data.json` của trang tổng quan (`qa` = lỗi, `fb` = feedback). Mỗi lần chạy: đọc data.json từ trang → cập nhật → `python3 android/qa/tong_hop.py data.json tong-hop.xlsx` (Excel 2 sheet **Feedback** + **Bug issue**) → đăng lại `data.json` + `tong-hop.xlsx`. Anh tải bằng nút "File tổng hợp" trên trang. Claude cũng cập nhật file này khi sửa lỗi (đổi trạng thái "Đã sửa (bản xx)").

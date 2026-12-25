@@ -231,8 +231,8 @@ footer{color:var(--mute);font-size:13px;padding:20px 0 40px;font-family:"Share T
   <div class="qhead">
     <div><h2>Lỗi Ellen tìm ra</h2><p class="sub" style="margin-bottom:0">Chọn Sửa / Bỏ qua / Để sau ở từng mục. Emily đọc được lựa chọn của anh.</p></div>
     <div class="bar">
-      <button class="btn" id="dl" hidden>⬇ Tải Excel</button>
-      <a class="btn ghost" id="gh" href="https://github.com/tonyapps95/askai-mam/raw/main/android/qa/reports/latest.xlsx">Excel trên GitHub</a>
+      <button class="btn" id="dl" hidden>⬇ File tổng hợp (Feedback + Bug)</button>
+      <a class="btn ghost" id="gh" href="tong-hop.xlsx" download>Mở file tổng hợp</a>
     </div>
   </div>
   <div class="stats" id="stats"></div>
@@ -439,8 +439,8 @@ fetch('data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => { D 
     $('#dl').hidden = false;
     $('#dl').onclick = async () => {
       if (!D) return;
-      try { const data = await makeXlsx(); await dl.save({ filename: 'AskAI-Mam-loi-test-' + (D.qa?.updated || D.updated) + '.xlsx', data }); toast('Đã tải file Excel'); }
-      catch (e) { if (e?.code !== 'declined') toast('Không tải được, dùng nút "Excel trên GitHub" nha'); }
+      try { const r = await fetch('tong-hop.xlsx', { cache: 'no-store' }); const data = new Uint8Array(await r.arrayBuffer()); await dl.save({ filename: 'AskAI-Mam-tong-hop-' + (D.qa?.updated || D.updated) + '.xlsx', data }); toast('Đã tải file tổng hợp'); }
+      catch (e) { if (e?.code !== 'declined') toast('Không tải được, thử nút "Mở file tổng hợp" nha'); }
     };
   }
   db = await c.use('db');
