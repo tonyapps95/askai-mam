@@ -3,6 +3,7 @@
 | Thư mục | Nội dung |
 |---|---|
 | `android/` | App điện thoại Android (Kotlin). Xem `android/README.md`. |
+| `gridchecker/` | App Android riêng: đo tường bằng camera, tính số miếng dán cần mua. Xem `gridchecker/README.md`. |
 | `desktop/` | Tiện ích trình duyệt Măm cho máy tính (Chrome / Edge / Cốc Cốc). |
 
 ## Cài bản máy tính
