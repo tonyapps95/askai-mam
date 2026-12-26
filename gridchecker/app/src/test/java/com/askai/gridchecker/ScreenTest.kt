@@ -67,7 +67,9 @@ class ScreenTest {
     }
 
     @Test fun measuredWallGivesCount() {
-        val a = start(); shotAll(a, "1_trong"); addWall(a)
+        val a = start(); idle()
+        assertEquals("lúc đầu chỉ có một nút", 1, all(a.content()).count { it.isShown && it.isClickable })
+        shotAll(a, "1_trong"); addWall(a)
         val r = Calc.result(listOf(Wall("", 3.6, 2.7, listOf(door))), Material(Kind.TILE, 70.0, 77.0, 10))
         assertTrue("${r.buy} miếng" in a.content().texts())
         a.content().input("Giá một miếng (₫)").setText("15.000")
@@ -87,17 +89,15 @@ class ScreenTest {
         assertTrue(a.content().texts().any { it.startsWith("Kích thước đồ dán chưa đúng") })
     }
 
-    @Test fun typeWallByHand() {
-        val a = start(); a.content().tap("Nhập tay"); idle()
+    @Test fun fixMeasuredWall() {
+        val a = start(); addWall(a); a.content().tap("Tường 1").let { all(a.content()).first { v -> v.contentDescription?.startsWith("Sửa Tường 1") == true }.performClick() }; idle()
         val d = ShadowDialog.getLatestDialog() as AlertDialog
         val v = d.window!!.decorView
-        d.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); idle()
+        v.input("Rộng (m)").setText(""); d.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); idle()
         assertTrue("để trống thì không lưu", d.isShowing)
-        v.input("Rộng (m)").setText("4,2"); v.input("Cao (m)").setText("2.8")
-        v.tap("Trừ thêm cửa / cửa sổ")
-        v.input("Rộng (m)", 1).setText("0,9"); v.input("Cao (m)", 1).setText("2,1"); shot(v, "4_nhap_tay")
+        v.input("Rộng (m)").setText("4,2"); shot(v, "4_sua")
         d.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); idle()
-        assertEquals(Wall("Tường 1", 4.2, 2.8, listOf(Opening(0.0, 0.0, 0.9, 2.1))), Store(a).walls.single())
+        assertEquals(Wall("Tường 1", 4.2, 2.7, listOf(door)), Store(a).walls.single())
     }
 
     @Test @Config(qualifiers = "+night") fun dark() { val a = start(); addWall(a); shotAll(a, "5_toi") }
@@ -116,19 +116,31 @@ class ScreenTest {
         d.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); idle()
         assertEquals(1.6f, Store(a).eyeHeight, 0.001f)
         /** Xoay máy: [yaw] sang phải, [pitch] ngửa lên, tính bằng độ. */
+        var clock = 1_000_000_000L
         fun look(yaw: Double, pitch: Double) {
             val y = Math.toRadians(-yaw) / 2; val p = Math.toRadians(90 + pitch) / 2
-            val e = org.robolectric.shadows.SensorEventBuilder.newBuilder().setSensor(sensor).setValues(floatArrayOf(
-                (Math.cos(y) * Math.sin(p)).toFloat(), (Math.sin(y) * Math.sin(p)).toFloat(), (Math.sin(y) * Math.cos(p)).toFloat(), (Math.cos(y) * Math.cos(p)).toFloat())).build()
-            repeat(40) { a.onSensorChanged(e) }
+            fun event() = org.robolectric.shadows.SensorEventBuilder.newBuilder().setSensor(sensor).setValues(floatArrayOf(
+                (Math.cos(y) * Math.sin(p)).toFloat(), (Math.sin(y) * Math.sin(p)).toFloat(), (Math.sin(y) * Math.cos(p)).toFloat(), (Math.cos(y) * Math.cos(p)).toFloat())).setTimestamp(clock).build()
+            repeat(60) { clock += 20_000_000; a.onSensorChanged(event()) }
         }
         // Tường cách trục người 3 m, rộng 3 m, cao 2,6 m. Máy cách trục 0,35 m.
-        val yaw = Math.toDegrees(Math.atan2(1.5, 3.0)); val dist = Math.hypot(1.5, 3.0) - 0.35
-        look(0.0, 0.0); a.content().tap("Kẻ tường"); look(-yaw, Math.toDegrees(Math.atan2(-1.6, dist)))
-        a.content().tap("Chấm góc trái"); look(yaw, Math.toDegrees(Math.atan2(-1.6, dist)))
-        a.content().tap("Chấm góc phải"); look(0.0, Math.toDegrees(Math.atan2(1.0, 2.65)))
-        shot(a.content(), "8_cam_bien")
-        a.content().tap("Chốt chiều cao"); look(0.0, 0.0)
+        val yaw = Math.toDegrees(Math.atan2(1.5, 3.0))
+        fun press(button: String, yaw: Double, pitch: Double) { look(yaw, pitch); a.content().tap(button); look(yaw, pitch) }
+        fun down(d: Double) = Math.toDegrees(Math.atan2(-1.6, d - 0.35))
+        // Chỉnh chuẩn bằng vật dài 1,8 m nằm ngang trước mặt, cách 2,5 m
+        val half = Math.toDegrees(Math.atan2(0.9, 2.5)); val reach = Math.hypot(0.9, 2.5)
+        look(0.0, -20.0); shot(a.content(), "7b_chinh_chuan")
+        press("Chấm đầu này", -half, down(reach)); press("Chấm đầu kia", half, down(reach)); idle()
+        val q = ShadowDialog.getLatestDialog() as AlertDialog
+        all(q.window!!.decorView).filterIsInstance<EditText>().single().setText("180")
+        q.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); idle()
+        assertTrue(Store(a).calibrated); assertEquals(1.6f, Store(a).eyeHeight, 0.01f)
+
+        val far = Math.hypot(1.5, 3.0)
+        look(0.0, 0.0); a.content().tap("Kẻ tường")
+        press("Chấm góc trái", -yaw, down(far)); press("Chấm góc phải", yaw, down(far))
+        look(0.0, Math.toDegrees(Math.atan2(1.0, 2.65))); shot(a.content(), "8_cam_bien")
+        press("Chốt chiều cao", 0.0, Math.toDegrees(Math.atan2(1.0, 2.65)))
         a.content().tap("Lưu tường"); look(0.0, -20.0); shot(a.content(), "9_cam_bien_xong")
         val w = Wall.fromJson(org.json.JSONArray(shadowOf(a).resultIntent.getStringExtra(MeasureActivity.WALLS)).getJSONObject(0))
         assertEquals(3.0, w.w, 0.02); assertEquals(2.6, w.h, 0.02)

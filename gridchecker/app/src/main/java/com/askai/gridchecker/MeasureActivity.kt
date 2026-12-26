@@ -17,11 +17,8 @@ import com.google.ar.core.Anchor
 import com.google.ar.core.ArCoreApk
 import com.google.ar.core.Camera
 import com.google.ar.core.Config
-import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
-import com.google.ar.core.HitResult
 import com.google.ar.core.Plane
-import com.google.ar.core.Point
 import com.google.ar.core.Pose
 import com.google.ar.core.Session
 import com.google.ar.core.TrackingFailureReason
@@ -33,17 +30,15 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /**
- * Màn hình đo bằng camera. Hai chế độ:
- * - quét phòng: ô cam tự hiện trên tường, sàn đã nhận ra; chọn tường hoặc tự chấm góc ([WallFlow]).
- *   Trả về danh sách [Wall] cho [MainActivity];
- * - đo tự do ([FREE]): bấm hai điểm bất kỳ, xem khoảng cách và khoảng cách tới vật đang ngắm.
+ * Màn hình đo bằng camera với ARCore.
+ * Quét phòng: ô cam tự hiện trên tường, sàn đã nhận ra; chọn tường hoặc tự chấm góc ([WallFlow]).
+ * Trả về danh sách [Wall] cho [MainActivity];
  *
  * Mọi thứ của ARCore và [flow] chỉ đụng tới trên luồng GL.
  */
 class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     private lateinit var hud: Hud
     private lateinit var gl: GLSurfaceView
-    private val free by lazy { intent.getBooleanExtra(FREE, false) }
     private val material by lazy { Store(this).material }
 
     @Volatile private var session: Session? = null
@@ -62,11 +57,8 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     private var floor: Plane? = null
     private var anchorA: Anchor? = null
     private var anchorB: Anchor? = null
-    /** Các điểm đã chấm ở chế độ tự do, cứ hai điểm là một đoạn. */
-    private val marks = ArrayList<Anchor>()
     private var lastRay: Ray? = null
     private var lastTarget: V3? = null
-    private var lastHit: HitResult? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -78,7 +70,7 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             setEGLConfigChooser(8, 8, 8, 8, 16, 0)
             setRenderer(this@MeasureActivity)
         }
-        hud = Hud(this, gl, left = { act(::undoGl) }, main = { act(::addGl) }, right = { if (free) finish() else act(::doneGl) })
+        hud = Hud(this, gl, left = { act(::undoGl) }, main = { act(::addGl) }, right = { act(::doneGl) })
         hud.show(Panel("Đang mở camera…", "", null, null, null))
     }
 
@@ -116,7 +108,7 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     override fun onRequestPermissionsResult(code: Int, p: Array<String>, r: IntArray) {
         if (r.isEmpty()) { askedCamera = false; return }   // hộp thoại bị ngắt giữa chừng, onResume sẽ hỏi lại
         if (r[0] == PackageManager.PERMISSION_GRANTED) return   // onResume sẽ chạy tiếp
-        stop("Cần quyền camera", "Không có camera thì app không đo được. Anh/chị có thể bật quyền trong Cài đặt, hoặc nhập kích thước bằng tay.", settings = true)
+        stop("Cần quyền camera", "Không có camera thì app không đo được. Anh/chị có thể bật quyền trong Cài đặt, rồi quét lại.", settings = true)
     }
 
     private fun createSession(): Boolean {
@@ -147,7 +139,7 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     private fun useSensors() {
         leaving = true
         Store(this).noAr = true
-        startActivity(Intent(this, SensorActivity::class.java).putExtra(FREE, free).addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT))
+        startActivity(Intent(this, SensorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT))
         finish()
     }
 
@@ -191,14 +183,14 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             bg.draw(frame)
             val cam = frame.camera
             if (cam.trackingState != TrackingState.TRACKING) {
-                lastRay = null; lastTarget = null; lastHit = null; aimedWall = null
-                publish(Scene(), Panel("Đang nhận diện không gian", lost(cam), null, null, if (free || scanning) "Đóng" else null))
+                lastRay = null; lastTarget = null; aimedWall = null
+                publish(Scene(), Panel("Đang nhận diện không gian", lost(cam), null, null, if (scanning) "Đóng" else null))
                 return
             }
             val vp = viewProjection(cam)
             lastRay = centerRay(vp)
             val b = SceneBuilder(Projector(vp, width.toFloat(), height.toFloat()), width.toFloat(), height.toFloat())
-            if (free) drawFree(frame, b) else if (scanning) drawScan(s, cam, b) else drawWall(s, cam, b)
+            if (scanning) drawScan(s, cam, b) else drawWall(s, cam, b)
         } catch (e: Exception) {
             // Một khung hình lỗi (vd camera vừa bị tạm dừng) không được làm sập app.
             Log.w("GridChecker", "frame", e)
@@ -325,32 +317,7 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
         publish(b.build(target != null), wallPanel(flow, target != null, material))
     }
 
-    private fun drawFree(frame: Frame, b: SceneBuilder) {
-        val hit = frame.hitTest(width / 2f, height / 2f).firstOrNull {
-            val t = it.trackable
-            (t is Plane && t.isPoseInPolygon(it.hitPose)) || t is DepthPoint ||
-                (t is Point && t.orientationMode == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL)
-        }
-        lastHit = hit
-        val target = hit?.hitPose?.v()
-        val pts = marks.map { it.pose.v() }
-        fun line(p: V3, q: V3, live: Boolean) = b.line(p, q, live, Fmt.both((q - p).len.toDouble()))
-        for (i in 0 until pts.size - 1 step 2) line(pts[i], pts[i + 1], false)
-        val open = pts.size % 2 == 1
-        if (open && target != null) line(pts.last(), target, true)
-        val far = hit?.let { "Cách máy ${Fmt.both(it.distance.toDouble())}" } ?: "Chưa bắt được bề mặt"
-        val tip = when {
-            hit == null -> "Đưa máy qua lại chậm chậm, chĩa vào chỗ có hoa văn."
-            open -> "Ngắm điểm cuối rồi chấm để có khoảng cách."
-            else -> "Ngắm điểm đầu của vật cần đo rồi chấm."
-        }
-        pts.forEach(b::dot)
-        publish(b.build(hit != null), Panel(far, tip, if (pts.isEmpty()) null else UNDO,
-            (if (open) "Chấm điểm cuối" else "Chấm điểm đầu") to (hit != null), "Đóng"))
-    }
-
     private fun addGl() {
-        if (free) { lastHit?.let { h -> runCatching { marks += h.createAnchor() }; lastHit = null }; return }
         val ray = lastRay ?: return
         if (scanning) { aimedWall?.let(::take); return }
         when (flow.step) {
@@ -368,7 +335,6 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     }
 
     private fun undoGl() {
-        if (free) { marks.removeLastOrNull()?.detach(); return }
         if (scanning) { scanning = false; return }
         if (flow.step == Step.FLOOR || flow.step == Step.CORNER_A) { scanning = true; return }
         flow.undo()
@@ -408,7 +374,6 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     private fun publish(scene: Scene, panel: Panel) = runOnUiThread { hud.overlay.scene = scene; hud.show(panel) }
 
     companion object {
-        const val FREE = "free"
         const val WALLS = "walls"
     }
 }

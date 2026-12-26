@@ -1,8 +1,10 @@
 package com.askai.gridchecker
 
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Điểm / véc-tơ trong không gian ARCore: mét, trục y hướng lên trời. */
@@ -50,7 +52,10 @@ class WallFrame(val a: V3, b: V3) {
  * Tư thế máy khi chỉ có cảm biến xoay (không ARCore): người đứng yên một chỗ và xoay người.
  * Gốc toạ độ ở ngay trục người, ngang tầm máy; sàn ở y = -độ cao máy.
  */
-class TurnPose(private val right: V3, private val up: V3, private val back: V3) {
+class TurnPose(private val right: V3, up0: V3, back0: V3, tilt: Float = 0f) {
+    // Camera hiếm khi thẳng tuyệt đối với thân máy: [tilt] (radian, dương = ngửa lên) bù phần lệch đó.
+    private val up = up0 * cos(tilt) + back0 * sin(tilt)
+    private val back = back0 * cos(tilt) - up0 * sin(tilt)
     /** Máy cầm trước mặt nên khi xoay người nó chạy theo một vòng tròn nhỏ. */
     val eye: V3
     val ray: Ray
@@ -75,9 +80,9 @@ class TurnPose(private val right: V3, private val up: V3, private val back: V3) 
         const val ARM = 0.35f
 
         /** [r]: ma trận 3×3 của SensorManager (máy → thế giới, z hướng lên trời), đổi sang trục y hướng lên. */
-        fun from(r: FloatArray): TurnPose {
+        fun from(r: FloatArray, tilt: Float = 0f): TurnPose {
             fun axis(k: Int) = V3(r[k], r[6 + k], -r[3 + k]).unit()
-            return TurnPose(axis(0), axis(1), axis(2))
+            return TurnPose(axis(0), axis(1), axis(2), tilt)
         }
 
         /** Tiêu cự theo điểm ảnh khi hình 4:3 phủ kín màn hình (cắt phần thừa). Kích thước cảm biến tính bằng mm. */
@@ -86,6 +91,71 @@ class TurnPose(private val right: V3, private val up: V3, private val back: V3) 
             val shownLong = max(max(w, h), min(w, h) * 4 / 3)
             return focal / long * shownLong
         }
+    }
+}
+
+/** Kết quả chỉnh chuẩn: độ cao máy (mét) và độ lệch nghiêng của camera (radian). */
+data class Calibration(val eye: Float, val tilt: Float) {
+    companion object {
+        /**
+         * Tìm độ cao và độ nghiêng sao cho hai lần ngắm [r1], [r2] cách nhau đúng [length] mét trên sàn.
+         * Có nhiều đáp án, nên chọn đáp án gần nhất với độ cao [guess] đã biết (lệch cỡ 4 cm) và camera thẳng (lệch cỡ 0,8°).
+         * Null nếu không có đáp án hợp lý, tức là chấm nhầm hoặc nhập nhầm.
+         */
+        fun solve(r1: FloatArray, r2: FloatArray, length: Float, guess: Float): Calibration? {
+            var best: Calibration? = null; var low = Float.MAX_VALUE
+            for (k in -300..300) {
+                val tilt = Math.toRadians(k / 100.0).toFloat()
+                val a = TurnPose.from(r1, tilt); val c = TurnPose.from(r2, tilt)
+                fun gap(eye: Float): Float? { val p = a.ray.floor(-eye) ?: return null; val q = c.ray.floor(-eye) ?: return null; return (p - q).len }
+                // Khoảng cách tăng gần như thẳng theo độ cao nên vài bước cát tuyến là đủ.
+                var eye = guess
+                var ok = true
+                for (n in 0 until 6) {
+                    val g = gap(eye); val g2 = gap(eye + 0.01f)
+                    if (g == null || g2 == null || abs(g2 - g) < 1e-5f) { ok = false; break }
+                    eye += ((length - g) / (g2 - g) * 0.01f).coerceIn(-0.3f, 0.3f)
+                }
+                val end = if (ok) gap(eye) else null
+                if (end == null || abs(end - length) > 0.005f || eye !in 0.6f..2.3f) continue
+                val cost = sq((eye - guess) / 0.04f) + sq(k / 80f)
+                if (cost < low) { low = cost; best = Calibration(eye, tilt) }
+            }
+            return best?.takeIf { low < 25f }
+        }
+
+        private fun sq(v: Float) = v * v
+    }
+}
+
+/**
+ * Lấy trung bình tư thế máy trong lúc giữ yên. Bỏ [SETTLE] giây đầu vì ngón tay vừa chạm làm máy rung.
+ * Thời gian tính theo đồng hồ của cảm biến (nano giây).
+ */
+class Steady {
+    private var start = 0L
+    private val samples = ArrayList<FloatArray>()
+
+    /** Trả về null khi chưa đủ mẫu. */
+    fun add(r: FloatArray, time: Long): Result? {
+        if (start == 0L) start = time
+        val t = (time - start) / 1e9f
+        if (t < SETTLE) return null
+        samples += r
+        if (t < SETTLE + HOLD || samples.size < 8) return null
+        val mean = FloatArray(9) { i -> samples.map { it[i] }.average().toFloat() }
+        // Độ rung = lệch chuẩn của hướng ngắm (cột 2 của ma trận), radian.
+        val shake = sqrt(samples.map { s -> (0..2).sumOf { k -> ((s[k * 3 + 2] - mean[k * 3 + 2]).let { it * it }).toDouble() } }.average()).toFloat()
+        return Result(mean, shake <= MAX_SHAKE)
+    }
+
+    class Result(val rotation: FloatArray, val steady: Boolean)
+
+    companion object {
+        const val SETTLE = 0.25f
+        const val HOLD = 0.7f
+        /** 0,5 độ. */
+        const val MAX_SHAKE = 0.0087f
     }
 }
 

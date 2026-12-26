@@ -7,14 +7,14 @@ App Android đo tường bằng camera (mét và yard), rồi tính số miếng
 - **Chọn tường**: lấy bức tường đang ngắm làm khung, trừ cửa nếu có, rồi Lưu. Quét tiếp bức khác, cuối cùng bấm Xong.
 - **Chấm góc**: tường trơn không hiện ô thì tự chấm chân tường trái, chân tường phải, rồi mép trên.
 
-Mặt tường được dựng từ hai điểm trên sàn, nên tường trơn một màu vẫn đo được. "Đo khoảng cách" dùng cho vật bất kỳ: chấm hai điểm.
- Muốn chắc số, đo hai lần rồi so lại, và kiểm tra với một vật đã biết kích thước.
+Mặt tường được dựng từ hai điểm trên sàn, nên tường trơn một màu vẫn đo được. Sai số thì chạm vào tường ở màn hình chính để sửa số.
 
 ## Máy không có ARCore
 App tự chuyển sang `SensorActivity`: camera + cảm biến xoay. Độ cao máy (hỏi chiều cao người đo một lần) và góc nghiêng cho ra điểm đang ngắm trên sàn.
 - Phải đứng yên một chỗ, máy ngang mắt, chỉ xoay người. Ô cam có sẵn trên sàn; tường thì chấm góc (Kẻ tường).
-- **Chỉnh lại**: chấm hai đầu một vật trên sàn đã biết độ dài để app tự sửa tỉ lệ. Nên làm trước khi đo.
-- Kém chính xác hơn ARCore; góc nghiêng lệch 1° ở tường cách 3 m là lệch khoảng 14 cm.
+- **Chỉnh chuẩn** (lần đầu app tự hỏi, sau đó là nút Chỉnh lại): chấm hai đầu một vật trên sàn đã biết độ dài, tốt nhất dài trên 1 m và gần chân tường. `Calibration.solve` tìm độ cao máy và độ lệch nghiêng của camera.
+- Mỗi lần chấm, `Steady` lấy trung bình khoảng 0,7 giây giữ yên máy; rung quá thì báo chấm lại.
+- `AccuracyTest` mô phỏng sai số trước và sau khi có hai bước trên.
 
 ## Cách tính (`Calc.kt`)
 - **Miếng**: xếp lưới từ góc dưới bên trái, bỏ ô nằm trọn trong cửa, miếng cắt ở mép tận dụng lại phần thừa. Cộng thêm % dự phòng.

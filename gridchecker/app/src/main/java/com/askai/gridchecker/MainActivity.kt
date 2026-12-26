@@ -8,6 +8,7 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.text.method.DigitsKeyListener
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -26,6 +27,9 @@ import org.json.JSONArray
 class MainActivity : Activity() {
     private lateinit var ui: Ui
     private lateinit var store: Store
+    /** Mọi thứ ngoài nút quét; chỉ hiện khi đã có tường. */
+    private lateinit var details: LinearLayout
+    private lateinit var body: LinearLayout
     private lateinit var wallBox: LinearLayout
     private lateinit var chipRow: LinearLayout
     private lateinit var fields: LinearLayout
@@ -53,30 +57,27 @@ class MainActivity : Activity() {
         walls = store.walls
         store.material.let { material = it; kind = it.kind }
 
-        val body = ui.column()
+        body = ui.column()
         body.addView(ui.text("GridChecker", 28, bold = true))
         body.addView(ui.text("Quét phòng, ô hiện ngay trên tường kèm kích thước.", 15, ui.color(R.color.muted)), ui.lp(2))
-        body.addView(ui.primary("Quét phòng bằng camera") { measure(false) }, ui.lp(16))
-        body.addView(ui.row().apply {
-            addView(ui.secondary("Đo khoảng cách") { measure(true) }, ui.weight())
-            addView(ui.secondary("Nhập tay") { edit(-1) }, ui.weight(8))
-        }, ui.lp(8))
+        body.addView(ui.primary("Quét phòng bằng camera") { measure() }, ui.lp(16))
+        details = ui.column(); body.addView(details)
 
-        body.addView(section("Tường cần dán"), ui.lp(24))
-        wallBox = ui.column(); body.addView(wallBox)
-        body.addView(section("Loại đồ dán"), ui.lp(24))
+        details.addView(section("Tường cần dán"), ui.lp(24))
+        wallBox = ui.column(); details.addView(wallBox)
+        details.addView(section("Loại đồ dán"), ui.lp(24))
         chipRow = ui.row()
         val chips = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }
-        body.addView(chips, ui.lp(8))
+        details.addView(chips, ui.lp(8))
         // Mở app là thấy ngay loại đang chọn, kể cả khi nó nằm cuối hàng.
         chips.post { (0 until chipRow.childCount).map(chipRow::getChildAt).find { it.isSelected }?.let { chips.scrollTo(it.left, 0) } }
-        fields = ui.column(); body.addView(fields)
-        body.addView(section("Cần mua"), ui.lp(24))
-        resultBox = ui.card(); body.addView(resultBox, ui.lp(8))
-        body.addView(ui.text("Phần đo bằng camera chạy trên Dịch vụ Google Play cho AR (ARCore) của Google LLC, theo Chính sách quyền riêng tư của Google. " +
+        fields = ui.column(); details.addView(fields)
+        details.addView(section("Cần mua"), ui.lp(24))
+        resultBox = ui.card(); details.addView(resultBox, ui.lp(8))
+        details.addView(ui.text("Trên máy có ARCore, phần đo chạy trên Dịch vụ Google Play cho AR (ARCore) của Google LLC, theo Chính sách quyền riêng tư của Google. " +
             "App không lưu và không gửi hình ảnh đi đâu.", 12, ui.color(R.color.muted)), ui.lp(24))
 
-        val scroll = ScrollView(this).apply { clipToPadding = false; addView(body) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; isFillViewport = true; addView(body) }
         ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             val m = ui.dp(16); v.setPadding(b.left + m, b.top + m, b.right + m, b.bottom + m); i
@@ -88,15 +89,15 @@ class MainActivity : Activity() {
     }
 
     /** Có ARCore thì dùng ARCore (chính xác hơn), không thì đo bằng cảm biến xoay. */
-    private fun measure(free: Boolean) {
-        fun open(c: Class<*>) = startActivityForResult(Intent(this, c).putExtra(MeasureActivity.FREE, free), if (free) REQ_FREE else REQ_WALL)
+    private fun measure() {
+        fun open(c: Class<*>) = startActivityForResult(Intent(this, c), REQ_WALL)
         val ar = runCatching { ArCoreApk.getInstance().checkAvailability(this) }.getOrDefault(ArCoreApk.Availability.UNKNOWN_ERROR)
         when {
             ar == ArCoreApk.Availability.SUPPORTED_INSTALLED -> open(MeasureActivity::class.java)
             store.noAr || !ar.isSupported -> open(SensorActivity::class.java)
             else -> AlertDialog.Builder(this).setTitle("Chọn cách đo")
                 .setMessage("Cài thêm \"Dịch vụ Google Play cho AR\" thì đo chính xác hơn và ô tự hiện trên tường. Nếu CH Play báo máy không dùng được, chọn đo luôn.")
-                .setPositiveButton("Đo luôn") { _, _ -> open(SensorActivity::class.java) }
+                .setPositiveButton("Đo luôn") { _, _ -> store.noAr = true; open(SensorActivity::class.java) }
                 .setNegativeButton("Cài thêm") { _, _ -> open(MeasureActivity::class.java) }.show()
         }
     }
@@ -122,10 +123,8 @@ class MainActivity : Activity() {
 
     private fun showWalls() {
         wallBox.removeAllViews()
-        if (walls.isEmpty()) {
-            wallBox.addView(ui.text("Chưa có tường nào. Quét phòng hoặc nhập tay để bắt đầu.", 15, ui.color(R.color.muted)), ui.lp(8))
-            return
-        }
+        details.visibility = if (walls.isEmpty()) View.GONE else View.VISIBLE
+        body.gravity = if (walls.isEmpty()) Gravity.CENTER_VERTICAL else Gravity.TOP
         walls.forEachIndexed { i, w ->
             wallBox.addView(ui.card().apply {
                 addView(ui.row().apply {
@@ -142,12 +141,12 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Hộp thoại thêm (index = -1) hoặc sửa tường. */
+    /** Hộp thoại sửa số đo của một bức tường. */
     private fun edit(index: Int) {
-        val old = walls.getOrNull(index)
+        val old = walls.getOrNull(index) ?: return
         val box = ui.column().apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0) }
-        val name = field(old?.name ?: nextName(), number = false)
-        val w = field(old?.let { Fmt.input(it.w) } ?: ""); val h = field(old?.let { Fmt.input(it.h) } ?: "")
+        val name = field(old.name, number = false)
+        val w = field(Fmt.input(old.w)); val h = field(Fmt.input(old.h))
         box.addView(labeled("Tên", name))
         box.addView(pair(labeled("Rộng (m)", w), labeled("Cao (m)", h)), ui.lp(8))
 
@@ -160,7 +159,7 @@ class MainActivity : Activity() {
             card.addView(ui.row().apply {
                 addView(ui.text("Cửa / cửa sổ", 15, bold = true), ui.weight())
                 addView(ui.text("Bỏ ô này", 15, ui.color(R.color.danger), true).apply {
-                    minHeight = ui.dp(48); gravity = android.view.Gravity.CENTER_VERTICAL
+                    minHeight = ui.dp(48); gravity = Gravity.CENTER_VERTICAL
                     setOnClickListener { doors.remove(f); doorBox.removeView(card) }
                 })
             })
@@ -168,13 +167,13 @@ class MainActivity : Activity() {
             card.addView(pair(labeled("Cách mép trái (m)", f[2]), labeled("Cách sàn (m)", f[3])), ui.lp(4))
             doorBox.addView(card, ui.lp(12))
         }
-        old?.openings?.forEach(::door)
+        old.openings.forEach(::door)
         box.addView(ui.secondary("Trừ thêm cửa / cửa sổ") { door(null) }, ui.lp(12))
 
-        val dialog = AlertDialog.Builder(this).setTitle(if (old == null) "Nhập kích thước tường" else "Sửa tường")
+        val dialog = AlertDialog.Builder(this).setTitle("Sửa tường")
             .setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton("Lưu", null).setNegativeButton("Huỷ", null)
-            .apply { if (old != null) setNeutralButton("Xoá tường") { _, _ -> save(walls.filterIndexed { i, _ -> i != index }) } }
+            .setNeutralButton("Xoá tường") { _, _ -> save(walls.filterIndexed { i, _ -> i != index }) }
             .show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             // Số không bị sửa thì giữ nguyên độ chính xác đã đo, không lấy số làm tròn trong ô.
@@ -183,16 +182,16 @@ class MainActivity : Activity() {
                 e.error = if (v == null || v < min || v > max) "Nhập từ ${Fmt.input(min)} đến ${Fmt.input(max)}" else null
                 return v.takeIf { e.error == null }
             }
-            val ww = read(w, old?.w, 0.1, 50.0); val hh = read(h, old?.h, 0.1, 20.0)
+            val ww = read(w, old.w, 0.1, 50.0); val hh = read(h, old.h, 0.1, 20.0)
             val list = doors.map { f ->
                 val a = read(f[0], null, 0.05, 50.0); val b = read(f[1], null, 0.05, 20.0)
                 val x = read(f[2], null, 0.0, 50.0); val y = read(f[3], null, 0.0, 20.0)
                 if (a == null || b == null || x == null || y == null) null else Opening(x, y, a, b)
             }
             if (ww == null || hh == null || list.any { it == null }) return@setOnClickListener
-            val wall = Wall(name.text.toString().trim().ifEmpty { nextName() }, ww, hh, list.filterNotNull())
+            val wall = Wall(name.text.toString().trim().ifEmpty { old.name }, ww, hh, list.filterNotNull())
             if (wall.net < 0.01) { w.error = "Cửa đã chiếm hết tường"; return@setOnClickListener }
-            save(if (old == null) walls + wall else walls.mapIndexed { i, x -> if (i == index) wall else x })
+            save(walls.mapIndexed { i, x -> if (i == index) wall else x })
             dialog.dismiss()
         }
     }
@@ -261,8 +260,9 @@ class MainActivity : Activity() {
         resultBox.removeAllViews()
         val m = material
         val grey = ui.color(R.color.muted)
-        if (walls.isEmpty() || m == null) {
-            resultBox.addView(ui.text(if (m == null) "Kích thước đồ dán chưa đúng, xem lại các ô báo đỏ ở trên." else "Thêm một bức tường để xem số lượng cần mua.", 15, grey))
+        if (walls.isEmpty()) return
+        if (m == null) {
+            resultBox.addView(ui.text("Kích thước đồ dán chưa đúng, xem lại các ô báo đỏ ở trên.", 15, grey))
             return
         }
         val r = Calc.result(walls, m)
@@ -316,5 +316,5 @@ class MainActivity : Activity() {
 
     private fun pair(a: View, b: View) = ui.row().apply { addView(a, ui.weight()); addView(b, ui.weight(8)) }
 
-    private companion object { const val REQ_WALL = 1; const val REQ_FREE = 2 }
+    private companion object { const val REQ_WALL = 1 }
 }

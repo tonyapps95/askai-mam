@@ -46,14 +46,15 @@ class SensorActivity : ComponentActivity(), SensorEventListener {
         listOf(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_ROTATION_VECTOR, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
             .firstNotNullOfOrNull { sensors.getDefaultSensor(it) }
     }
-    private val free by lazy { intent.getBooleanExtra(MeasureActivity.FREE, false) }
 
-    private enum class Mode { SCAN, WALL, POINTS, CALIBRATE }
+    private enum class Mode { SCAN, WALL, CALIBRATE }
     private var mode = Mode.SCAN
     private val flow = WallFlow()
     private val kept = ArrayList<Pair<WallFrame, Wall>>()
-    /** Các điểm chấm trên sàn (đo tự do hoặc chỉnh chuẩn). */
-    private val marks = ArrayList<V3>()
+    /** Tư thế máy lúc chấm hai đầu vật mẫu khi chỉnh chuẩn. */
+    private val marks = ArrayList<FloatArray>()
+    /** Khác null = vừa bấm chấm điểm, đang lấy trung bình trong lúc giữ yên máy. */
+    private var steady: Steady? = null
     private var smooth: FloatArray? = null
     private var pose: TurnPose? = null
     /** Góc nhìn camera: tiêu cự (mm) và cỡ cảm biến; giá trị đầu là cỡ phổ biến, dùng tạm tới khi đọc được của máy. */
@@ -64,11 +65,10 @@ class SensorActivity : ComponentActivity(), SensorEventListener {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         store = Store(this); material = store.material
-        if (free) mode = Mode.POINTS
         preview = PreviewView(this).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
         hud = Hud(this, preview, ::left, ::main, ::right)
         hud.show(Panel("Đang mở camera…", "", null, null, "Đóng"))
-        if (sensor == null) return stop("Máy thiếu cảm biến", "Điện thoại không có cảm biến xoay nên không đo bằng camera được. Anh/chị vẫn nhập kích thước bằng tay được.")
+        if (sensor == null) return stop("Máy thiếu cảm biến", "Điện thoại không có cảm biến xoay nên không đo bằng camera được. ")
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) begin()
         else if (state == null) requestPermissions(arrayOf(Manifest.permission.CAMERA), 1)
     }
@@ -77,7 +77,7 @@ class SensorActivity : ComponentActivity(), SensorEventListener {
     override fun onRequestPermissionsResult(code: Int, p: Array<String>, r: IntArray) {
         @Suppress("DEPRECATION") super.onRequestPermissionsResult(code, p, r)
         if (r.firstOrNull() == PackageManager.PERMISSION_GRANTED) begin()
-        else stop("Cần quyền camera", "Không có camera thì app không đo được. Anh/chị có thể bật quyền trong Cài đặt, hoặc nhập kích thước bằng tay.", true)
+        else stop("Cần quyền camera", "Không có camera thì app không đo được. Anh/chị có thể bật quyền trong Cài đặt, rồi quét lại.", true)
     }
 
     override fun onResume() {
@@ -91,6 +91,7 @@ class SensorActivity : ComponentActivity(), SensorEventListener {
         if (started) return
         started = true
         openCamera()
+        if (!store.calibrated) mode = Mode.CALIBRATE
         if (store.eyeHeight <= 0f) askHeight()
     }
 
@@ -126,13 +127,18 @@ class SensorActivity : ComponentActivity(), SensorEventListener {
         SensorManager.getRotationMatrixFromVector(r, e.values)
         // Làm mượt rung tay, trễ chừng 50 ms.
         smooth = smooth?.let { old -> FloatArray(9) { old[it] + (r[it] - old[it]) * 0.35f } } ?: r
-        pose = TurnPose.from(smooth!!)
+        pose = TurnPose.from(smooth!!, store.tilt)
+        steady?.add(r, e.timestamp)?.let { s ->
+            steady = null
+            if (s.steady) mark(s.rotation)
+            else Toast.makeText(this, "Máy hơi rung, giữ chắc hai tay rồi chấm lại nhé", Toast.LENGTH_SHORT).show()
+        }
         if (started && !asking && !isFinishing) draw()
     }
 
     private fun floorY() = -(store.eyeHeight.takeIf { it > 0 } ?: 1.5f)
 
-    private fun aimFloor() = pose?.ray?.floor(floorY())
+    private fun floorAt(r: FloatArray) = TurnPose.from(r, store.tilt).ray.floor(floorY())
 
     private fun draw() {
         val o = hud.overlay
@@ -159,53 +165,55 @@ class SensorActivity : ComponentActivity(), SensorEventListener {
                 for ((fr, wall) in kept) b.wall(fr, wall, material, false)
                 b.flow(flow, p.ray, t, material)
                 o.scene = b.build(t != null)
+                val far = t != null && flow.step <= Step.CORNER_B && V3(t.x, 0f, t.z).len > 5f
                 val panel = wallPanel(flow, t != null, material)
-                hud.show(if (flow.step == Step.CORNER_B) panel.copy(hint = "Đứng yên, xoay người sang phải, ngắm chỗ tường chạm sàn ở đầu kia.") else panel)
+                present(if (far) panel.copy(hint = "Điểm này xa hơn 5 m nên dễ sai. Đứng gần tường hơn rồi kẻ lại thì chuẩn hơn.")
+                else if (flow.step == Step.CORNER_B) panel.copy(hint = "Đứng yên, xoay người sang phải, ngắm chỗ tường chạm sàn ở đầu kia.") else panel)
             }
-            Mode.POINTS, Mode.CALIBRATE -> {
-                val t = aimFloor()
-                for (i in 0 until marks.size - 1 step 2) b.line(marks[i], marks[i + 1], false, Fmt.both((marks[i + 1] - marks[i]).len.toDouble()))
-                val open = marks.size % 2 == 1
-                if (open && t != null) b.line(marks.last(), t, true, Fmt.both((t - marks.last()).len.toDouble()))
-                marks.forEach(b::dot)
+            Mode.CALIBRATE -> {
+                val t = p.ray.floor(y)
+                val first = marks.firstOrNull()?.let(::floorAt)
+                if (first != null) { b.dot(first); if (t != null) b.line(first, t, true, Fmt.both((t - first).len.toDouble())) }
                 o.scene = b.build(t != null)
-                val button = (if (open) "Chấm điểm cuối" else "Chấm điểm đầu") to (t != null)
-                hud.show(if (mode == Mode.CALIBRATE) Panel("Chỉnh chuẩn", "Chấm hai đầu một vật nằm trên sàn mà anh/chị biết độ dài, càng dài càng tốt: dãy 3 viên gạch, tờ A4 (29,7 cm).",
-                    if (open) UNDO else BACK, button, null)
-                else Panel(t?.let { "Cách chỗ đứng ${Fmt.both(V3(it.x, 0f, it.z).len.toDouble())}" } ?: "Chĩa máy xuống sàn",
-                    "Máy này đo được khoảng cách giữa hai điểm trên sàn. Đứng yên, máy ngang mắt.", if (marks.isEmpty()) null else UNDO, button, "Đóng"))
+                present(Panel("Chỉnh chuẩn cho máy của anh/chị",
+                    if (first == null) "Chọn một vật nằm trên sàn, gần chân tường, đã biết độ dài (vd dãy 3 viên gạch). Ngắm một đầu rồi chấm."
+                    else "Giờ ngắm đầu bên kia rồi chấm.",
+                    if (first == null) "Bỏ qua" else UNDO, (if (first == null) "Chấm đầu này" else "Chấm đầu kia") to (t != null), null))
             }
         }
     }
 
+    /** Trong lúc lấy mẫu thì khoá nút và nhắc giữ yên. */
+    private fun present(p: Panel) = hud.show(if (steady == null) p else p.copy(title = "Giữ yên máy…", main = p.main?.copy(second = false)))
+
     // ---------------- Nút ----------------
 
     private fun left() {
+        steady = null
         when (mode) {
             Mode.SCAN -> { marks.clear(); mode = Mode.CALIBRATE }
             Mode.WALL -> if (flow.step == Step.CORNER_A) mode = Mode.SCAN else flow.undo()
-            Mode.POINTS -> marks.removeLastOrNull()
             Mode.CALIBRATE -> if (marks.removeLastOrNull() == null) mode = Mode.SCAN
         }
     }
 
     private fun main() {
-        val p = pose ?: return
-        when (mode) {
-            Mode.SCAN -> { flow.reset(); flow.step = Step.CORNER_A; mode = Mode.WALL }
-            Mode.WALL -> {
-                val t = flow.target(p.ray, floorY())
-                when (flow.step) {
-                    Step.CORNER_A -> if (t != null) { flow.a = t; flow.step = Step.CORNER_B }
-                    Step.CORNER_B -> if (t != null) { flow.b = t; flow.step = Step.HEIGHT }
-                    Step.DONE -> flow.step = Step.OPEN_A
-                    else -> flow.mark(p.ray)
-                }
-            }
-            Mode.POINTS, Mode.CALIBRATE -> {
-                marks += aimFloor() ?: return
-                if (mode == Mode.CALIBRATE && marks.size == 2) askLength((marks[1] - marks[0]).len)
-            }
+        if (mode == Mode.SCAN) { flow.reset(); flow.step = Step.CORNER_A; mode = Mode.WALL }
+        else if (mode == Mode.WALL && flow.step == Step.DONE) flow.step = Step.OPEN_A
+        else steady = Steady()   // chấm điểm: đợi lấy trung bình xong mới ghi, xem mark()
+    }
+
+    /** Ghi điểm đang ngắm theo tư thế trung bình [r]. */
+    private fun mark(r: FloatArray) {
+        val p = TurnPose.from(r, store.tilt)
+        if (mode == Mode.CALIBRATE) {
+            if (floorAt(r) == null) return
+            marks += r
+            if (marks.size == 2) askLength()
+        } else if (mode == Mode.WALL) when (flow.step) {
+            Step.CORNER_A -> flow.target(p.ray, floorY())?.let { flow.a = it; flow.step = Step.CORNER_B }
+            Step.CORNER_B -> flow.target(p.ray, floorY())?.let { flow.b = it; flow.step = Step.HEIGHT }
+            else -> flow.mark(p.ray)
         }
     }
 
@@ -223,17 +231,17 @@ class SensorActivity : ComponentActivity(), SensorEventListener {
 
     private fun askHeight() = ask("Anh/chị cao bao nhiêu?",
         "App dùng chiều cao để biết máy cách sàn bao xa. Khi đo, cầm máy ngang mắt.", "Chiều cao (cm)", "165", 100.0, 220.0, cancel = false) {
-        store.eyeHeight = (it / 100 - EYE_BELOW_TOP).toFloat()
+        store.eyeHeight = (it / 100 - EYE_BELOW_TOP).toFloat(); store.bodyEye = store.eyeHeight
     }
 
-    private fun askLength(measured: Float) = ask("Độ dài thật là bao nhiêu?",
-        "App đang đo được ${Fmt.num(measured * 100.0, 1)} cm. Nhập số đúng để app tự chỉnh.", "Độ dài thật (cm)", "", 5.0, 1000.0, cancel = true) {
-        val eye = -floorY() * (it / 100 / measured).toFloat()
-        // Lệch quá xa nghĩa là chấm nhầm, không lưu số vô lý.
-        if (measured > 0.03f && eye in 0.6f..2.3f) {
-            store.eyeHeight = eye
-            Toast.makeText(this, if (kept.isEmpty()) "Đã chỉnh chuẩn" else "Đã chỉnh chuẩn. Tường kẻ trước đó giữ số cũ, nên kẻ lại.", Toast.LENGTH_LONG).show()
-        } else Toast.makeText(this, "Số này lệch quá nhiều, thử chấm lại hai đầu nhé", Toast.LENGTH_LONG).show()
+    private fun askLength() = ask("Độ dài thật là bao nhiêu?",
+        "Nhập độ dài giữa hai đầu vừa chấm. Ví dụ 3 viên gạch 60 cm là 180.", "Độ dài thật (cm)", "", 20.0, 1000.0, cancel = true) {
+        val c = Calibration.solve(marks[0], marks[1], (it / 100).toFloat(), store.bodyEye)
+        if (c == null) Toast.makeText(this, "Số này lệch quá nhiều, thử chấm lại hai đầu nhé", Toast.LENGTH_LONG).show()
+        else {
+            store.eyeHeight = c.eye; store.tilt = c.tilt; store.calibrated = true
+            Toast.makeText(this, if (kept.isEmpty()) "Đã chỉnh chuẩn, giờ kẻ tường thôi" else "Đã chỉnh chuẩn. Tường kẻ trước đó giữ số cũ, nên kẻ lại.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun ask(title: String, msg: String, label: String, value: String, min: Double, max: Double, cancel: Boolean, ok: (Double) -> Unit) {
@@ -248,7 +256,7 @@ class SensorActivity : ComponentActivity(), SensorEventListener {
             .setView(FrameLayout(this).apply { setPadding(m, 0, m, 0); addView(e) })
             .setPositiveButton("Xong", null).setCancelable(cancel)
             .apply { if (cancel) setNegativeButton("Huỷ", null) }
-            .setOnDismissListener { asking = false; if (mode == Mode.CALIBRATE) { marks.clear(); mode = Mode.SCAN } }.show()
+            .setOnDismissListener { asking = false; if (marks.size == 2) { marks.clear(); mode = if (store.calibrated) Mode.SCAN else Mode.CALIBRATE } }.show()
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val v = Fmt.parse(e.text.toString())
             if (v == null || v < min || v > max) e.error = "Nhập từ ${Fmt.input(min)} đến ${Fmt.input(max)}" else { ok(v); d.dismiss() }
