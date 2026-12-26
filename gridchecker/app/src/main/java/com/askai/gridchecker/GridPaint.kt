@@ -76,6 +76,8 @@ class Surface(val name: String, val wall: Boolean, val origin: V3, val u: V3, va
 
 /** Gom hình vẽ cho một khung hình. Không phụ thuộc Android / ARCore. */
 class SceneBuilder(private val pr: Projector, private val width: Float, private val height: Float) {
+    /** Ô nào có tâm không qua được điều kiện này thì không vẽ. */
+    var keep: (V3) -> Boolean = { true }
     private val lines = ArrayList<Scene.Line>()
     private val fills = ArrayList<Scene.Fill>()
     private val dots = ArrayList<FloatArray>()
@@ -84,7 +86,7 @@ class SceneBuilder(private val pr: Projector, private val width: Float, private 
     fun line(p: V3, q: V3, live: Boolean, label: String? = null) {
         val l = pr.line(p, q) ?: return
         lines += Scene.Line(l, live)
-        if (label != null) labels += Scene.Label((l[0] + l[2]) / 2, (l[1] + l[3]) / 2, label)
+        if (label != null) labels += Scene.Label((l[0] + l[2]) / 2, onScreen((l[1] + l[3]) / 2), label)
     }
 
     fun dot(p: V3) { pr.point(p)?.let { dots += it } }
@@ -98,9 +100,9 @@ class SceneBuilder(private val pr: Projector, private val width: Float, private 
     }
 
     /** Ô cam nổi dần lên trên mặt vừa quét. [age] trả về tuổi của ô, tính bằng giây. */
-    fun surface(s: Surface, size: CellSize, strong: Boolean, age: (Pair<Int, Int>) -> Float) {
+    fun surface(s: Surface, size: CellSize, strong: Boolean, summary: Boolean = true, age: (Pair<Int, Int>) -> Float) {
         val c = size.fit(s.w, s.h)
-        val cells = s.cells(c)
+        val cells = s.cells(c).filter { (i, j) -> keep(s.at(((i + 0.5) * c.w).toFloat(), ((j + 0.5) * c.h).toFloat())) }
         if (cells.isEmpty()) return
         val text = cm(c.w, c.h)
         for (k in cells) {
@@ -109,7 +111,7 @@ class SceneBuilder(private val pr: Projector, private val width: Float, private 
             val x = k.first * c.w; val y = k.second * c.h
             quad(s::at, x + gap, y + gap, x + c.w - gap, y + c.h - gap, Scene.Paint.CELL, text, t * if (strong) 1f else 0.65f)
         }
-        pill(s.at((s.u0 + s.u1) / 2, s.v1),
+        if (summary) pill(s.at((s.u0 + s.u1) / 2, s.v1),
             "${s.name} ${Fmt.num(s.w)} × ${Fmt.m(s.h)}\n${Fmt.num(s.w * Fmt.YARDS_PER_METER)} × ${Fmt.yd(s.h)} · ${cells.size} ô")
     }
 
@@ -128,11 +130,33 @@ class SceneBuilder(private val pr: Projector, private val width: Float, private 
             "${wall.name}: ${Fmt.num(wall.w)} × ${Fmt.m(wall.h)}\n${Fmt.num(wall.w * Fmt.YARDS_PER_METER)} × ${Fmt.yd(wall.h)} · ${Calc.result(listOf(wall), m).base} ${m.unit}")
     }
 
+    /** Bức tường đang kẻ dở. */
+    fun flow(flow: WallFlow, ray: Ray, target: V3?, m: Material) {
+        val a = flow.a; val f = flow.frame
+        if (a != null && f == null) {
+            dot(a)
+            if (target != null) line(a, target, true, Fmt.both((target - a).len.toDouble()))
+        }
+        if (f != null) {
+            val live = flow.step == Step.HEIGHT
+            val h = if (live) flow.heightAt(ray) ?: 0f else flow.height
+            val pending = flow.corner?.let { c -> if (target == null) null else flow.onWall(ray)?.let { WallFlow.rect(c, it) } }
+            if (h > 0f) {
+                wall(f, Wall("", f.width.toDouble(), h.toDouble(), flow.openings + listOfNotNull(pending)), m, false)
+                line(f.at(f.width, 0f), f.at(f.width, h), live); line(f.at(f.width, h), f.at(0f, h), live)
+                line(f.at(0f, h), f.at(0f, 0f), live, Fmt.both(h.toDouble()))
+            }
+            line(f.at(0f, 0f), f.at(f.width, 0f), false, Fmt.both(f.width.toDouble()))
+        }
+    }
+
+    private fun onScreen(y: Float) = y.coerceIn(height * 0.24f, height * 0.82f)
+
     /** Nhãn tóm tắt, đẩy vào phần màn hình không bị bảng chữ và nút che. */
     private fun pill(p: V3, text: String) {
         val s = pr.point(p) ?: return
         if (s[0] < -width * 0.3f || s[0] > width * 1.3f) return
-        labels += Scene.Label(s[0], s[1].coerceIn(height * 0.24f, height * 0.82f), text)
+        labels += Scene.Label(s[0], onScreen(s[1]), text)
     }
 
     fun build(aimed: Boolean) = Scene(lines, fills, dots, labels, aimed)

@@ -52,10 +52,15 @@ class ScreenTest {
         s.measure(View.MeasureSpec.makeMeasureSpec(a.content().width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
         s.layout(0, 0, s.measuredWidth, s.measuredHeight); shot(s, name)
     }
+    /** Máy giả không có CH Play, giống máy không hỗ trợ ARCore. */
+    @org.junit.Before fun noPlayStore() = shadowOf(RuntimeEnvironment.getApplication())
+        .declareActionUnbindable("com.google.android.play.core.install.BIND_INSTALL_SERVICE")
+
     private val door = Opening(1.0, 0.0, 0.9, 2.1)
     private fun start() = Robolectric.buildActivity(MainActivity::class.java).setup().get()
     private fun addWall(a: Activity) {
-        a.content().tap("Quét phòng bằng camera")
+        a.content().tap("Quét phòng bằng camera"); idle()
+        (ShadowDialog.getLatestDialog() as? AlertDialog)?.takeIf { it.isShowing }?.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick(); idle()
         val asked = shadowOf(a).nextStartedActivityForResult
         shadowOf(a).receiveResult(asked.intent, Activity.RESULT_OK,
             Intent().putExtra(MeasureActivity.WALLS, "[${Wall("", 3.6, 2.7, listOf(door)).toJson()}]"))
@@ -96,6 +101,39 @@ class ScreenTest {
     }
 
     @Test @Config(qualifiers = "+night") fun dark() { val a = start(); addWall(a); shotAll(a, "5_toi") }
+
+    /** Mở màn đo cảm biến, hỏi chiều cao một lần rồi kẻ xong một bức tường bằng cảm biến giả. */
+    @Test fun sensorMeasuresWall() {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(android.Manifest.permission.CAMERA)
+        val sm = app.getSystemService(android.hardware.SensorManager::class.java)
+        val sensor = org.robolectric.shadows.ShadowSensor.newInstance(android.hardware.Sensor.TYPE_GAME_ROTATION_VECTOR)
+        shadowOf(sm).addSensor(sensor)
+        val a = Robolectric.buildActivity(SensorActivity::class.java).setup().get(); idle()
+        // Máy giả không có camera nên có thêm hộp thoại báo lỗi camera; ở đây chỉ thử phần cảm biến.
+        val d = ShadowDialog.getShownDialogs().filterIsInstance<AlertDialog>().first { x -> all(x.window!!.decorView).any { it is EditText } }
+        all(d.window!!.decorView).filterIsInstance<EditText>().single().setText("172")
+        d.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); idle()
+        assertEquals(1.6f, Store(a).eyeHeight, 0.001f)
+        /** Xoay máy: [yaw] sang phải, [pitch] ngửa lên, tính bằng độ. */
+        fun look(yaw: Double, pitch: Double) {
+            val y = Math.toRadians(-yaw) / 2; val p = Math.toRadians(90 + pitch) / 2
+            val e = org.robolectric.shadows.SensorEventBuilder.newBuilder().setSensor(sensor).setValues(floatArrayOf(
+                (Math.cos(y) * Math.sin(p)).toFloat(), (Math.sin(y) * Math.sin(p)).toFloat(), (Math.sin(y) * Math.cos(p)).toFloat(), (Math.cos(y) * Math.cos(p)).toFloat())).build()
+            repeat(40) { a.onSensorChanged(e) }
+        }
+        // Tường cách trục người 3 m, rộng 3 m, cao 2,6 m. Máy cách trục 0,35 m.
+        val yaw = Math.toDegrees(Math.atan2(1.5, 3.0)); val dist = Math.hypot(1.5, 3.0) - 0.35
+        look(0.0, 0.0); a.content().tap("Kẻ tường"); look(-yaw, Math.toDegrees(Math.atan2(-1.6, dist)))
+        a.content().tap("Chấm góc trái"); look(yaw, Math.toDegrees(Math.atan2(-1.6, dist)))
+        a.content().tap("Chấm góc phải"); look(0.0, Math.toDegrees(Math.atan2(1.0, 2.65)))
+        shot(a.content(), "8_cam_bien")
+        a.content().tap("Chốt chiều cao"); look(0.0, 0.0)
+        a.content().tap("Lưu tường"); look(0.0, -20.0); shot(a.content(), "9_cam_bien_xong")
+        val w = Wall.fromJson(org.json.JSONArray(shadowOf(a).resultIntent.getStringExtra(MeasureActivity.WALLS)).getJSONObject(0))
+        assertEquals(3.0, w.w, 0.02); assertEquals(2.6, w.h, 0.02)
+        a.content().tap("Xong"); assertTrue(a.isFinishing)
+    }
 
     /** Dựng cảnh quét phòng bằng đúng code vẽ thật, chỉ thiếu hình camera. */
     @Test fun roomOverlay() {

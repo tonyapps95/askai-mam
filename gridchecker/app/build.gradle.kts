@@ -11,8 +11,8 @@ android {
         applicationId = "com.askai.gridchecker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
     buildTypes {
         release {
@@ -35,6 +35,12 @@ dependencies {
     implementation("androidx.core:core:1.15.0")
     // ARCore: đo khoảng cách thật bằng camera + cảm biến chuyển động.
     implementation("com.google.ar:core:1.58.0")
+    // Đo không cần ARCore: camera xem trước + cảm biến xoay.
+    val camerax = "1.4.2"
+    implementation("androidx.activity:activity:1.10.1")
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     // Chạy giao diện thật trên JVM, không cần máy ảo.

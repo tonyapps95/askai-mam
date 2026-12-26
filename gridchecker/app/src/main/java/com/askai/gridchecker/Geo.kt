@@ -40,8 +40,53 @@ class WallFrame(val a: V3, b: V3) {
     fun local(p: V3) = (p - a).let { it.dot(u) to it.y }
     /** Cách mặt tường dưới 15 cm. */
     fun near(p: V3) = abs((p - a).dot(normal)) < 0.15f
+    /** Điểm p nằm khuất sau bức tường khi nhìn từ [eye]. */
+    fun hides(p: V3, eye: V3) = (p - a).dot(normal) * (eye - a).dot(normal) < 0
     /** Điểm đang ngắm trên tường: (cách a bao nhiêu, cao bao nhiêu). */
     fun aim(ray: Ray): Pair<Float, Float>? = ray.hit(a, normal)?.let(::local)
+}
+
+/**
+ * Tư thế máy khi chỉ có cảm biến xoay (không ARCore): người đứng yên một chỗ và xoay người.
+ * Gốc toạ độ ở ngay trục người, ngang tầm máy; sàn ở y = -độ cao máy.
+ */
+class TurnPose(private val right: V3, private val up: V3, private val back: V3) {
+    /** Máy cầm trước mặt nên khi xoay người nó chạy theo một vòng tròn nhỏ. */
+    val eye: V3
+    val ray: Ray
+
+    init {
+        val fwd = back * -1f
+        // Hướng mặt người, kể cả khi máy đang chúi xuống hoặc ngửa lên.
+        val h = V3(fwd.x - up.x * fwd.y, 0f, fwd.z - up.z * fwd.y)
+        eye = if (h.len > 0.05f) h.unit() * ARM else V3(0f, 0f, 0f)
+        ray = Ray(eye, fwd.unit())
+    }
+
+    /** Projection × view, [fx] [fy] = tiêu cự chia nửa bề ngang / nửa bề dọc màn hình. */
+    fun viewProjection(fx: Float, fy: Float): FloatArray {
+        val n = 0.05f; val f = 50f; val a = (f + n) / (n - f); val b = 2 * f * n / (n - f)
+        fun row(v: V3, k: Float) = floatArrayOf(v.x * k, v.y * k, v.z * k, -v.dot(eye) * k)
+        val rows = listOf(row(right, fx), row(up, fy), row(back, a).also { it[3] += b }, row(back, -1f))
+        return FloatArray(16) { rows[it % 4][it / 4] }
+    }
+
+    companion object {
+        const val ARM = 0.35f
+
+        /** [r]: ma trận 3×3 của SensorManager (máy → thế giới, z hướng lên trời), đổi sang trục y hướng lên. */
+        fun from(r: FloatArray): TurnPose {
+            fun axis(k: Int) = V3(r[k], r[6 + k], -r[3 + k]).unit()
+            return TurnPose(axis(0), axis(1), axis(2))
+        }
+
+        /** Tiêu cự theo điểm ảnh khi hình 4:3 phủ kín màn hình (cắt phần thừa). Kích thước cảm biến tính bằng mm. */
+        fun focalPx(focal: Float, sensorA: Float, sensorB: Float, w: Float, h: Float): Float {
+            val long = min(max(sensorA, sensorB), min(sensorA, sensorB) * 4 / 3)
+            val shownLong = max(max(w, h), min(w, h) * 4 / 3)
+            return focal / long * shownLong
+        }
+    }
 }
 
 enum class Step { FLOOR, CORNER_A, CORNER_B, HEIGHT, DONE, OPEN_A, OPEN_B }

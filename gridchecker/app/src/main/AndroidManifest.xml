@@ -31,5 +31,11 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/AppTheme.Camera" />
+        <activity
+            android:name=".SensorActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboardHidden"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/AppTheme.Camera" />
     </application>
 </manifest>

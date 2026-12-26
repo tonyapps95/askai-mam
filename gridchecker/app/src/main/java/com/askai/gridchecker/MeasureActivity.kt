@@ -5,7 +5,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.net.Uri
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
@@ -13,19 +12,7 @@ import android.opengl.Matrix
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
-import android.view.Gravity
-import android.view.HapticFeedbackConstants
-import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowManager
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import com.google.ar.core.Anchor
 import com.google.ar.core.ArCoreApk
 import com.google.ar.core.Camera
@@ -54,14 +41,8 @@ import javax.microedition.khronos.opengles.GL10
  * Mọi thứ của ARCore và [flow] chỉ đụng tới trên luồng GL.
  */
 class MeasureActivity : Activity(), GLSurfaceView.Renderer {
-    private lateinit var ui: Ui
+    private lateinit var hud: Hud
     private lateinit var gl: GLSurfaceView
-    private lateinit var overlay: OverlayView
-    private lateinit var title: TextView
-    private lateinit var hint: TextView
-    private lateinit var add: TextView
-    private lateinit var undo: TextView
-    private lateinit var done: TextView
     private val free by lazy { intent.getBooleanExtra(FREE, false) }
     private val material by lazy { Store(this).material }
 
@@ -89,10 +70,7 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        ui = Ui(this)
         askedCamera = state?.getBoolean("askedCamera") ?: false
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         gl = GLSurfaceView(this).apply {
             preserveEGLContextOnPause = true
@@ -100,35 +78,8 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             setEGLConfigChooser(8, 8, 8, 8, 16, 0)
             setRenderer(this@MeasureActivity)
         }
-        overlay = OverlayView(this)
-        val root = FrameLayout(this)
-        root.addView(gl); root.addView(overlay)
-
-        title = ui.text("", 18, Color.WHITE, true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-        hint = ui.text("", 15, 0xFFE3EAE6.toInt())
-        val top = ui.column().apply {
-            background = ui.round(0xCC101613.toInt(), 14); setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
-            addView(title); addView(hint, ui.lp(2))
-        }
-        val glass = 0xCC101613.toInt()
-        undo = ui.button("", glass, Color.WHITE) { act(::undoGl) }
-        add = ui.button("", Color.parseColor("#F6C667"), Color.parseColor("#17231E")) { act(::addGl) }
-        done = ui.button("", glass, Color.WHITE) { if (free) finish() else act(::doneGl) }
-        val bar = ui.row().apply {
-            addView(undo, ui.weight()); addView(add, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f).apply { leftMargin = ui.dp(8) })
-            addView(done, ui.weight(8))
-        }
-        root.addView(top, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP))
-        root.addView(bar, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
-            val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val m = ui.dp(12)
-            (top.layoutParams as FrameLayout.LayoutParams).setMargins(b.left + m, b.top + m, b.right + m, 0)
-            (bar.layoutParams as FrameLayout.LayoutParams).setMargins(b.left + m, 0, b.right + m, b.bottom + m)
-            root.requestLayout(); i
-        }
-        setContentView(root)
-        show(Panel("Đang mở camera…", "", null, null, null))
+        hud = Hud(this, gl, left = { act(::undoGl) }, main = { act(::addGl) }, right = { if (free) finish() else act(::doneGl) })
+        hud.show(Panel("Đang mở camera…", "", null, null, null))
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -184,12 +135,20 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
             session = s
             return true
         } catch (e: UnavailableUserDeclinedInstallationException) {
-            stop("Cần cài thêm ARCore", "Đo bằng camera cần \"Dịch vụ Google Play cho AR\" (miễn phí). Không cài thì anh/chị vẫn nhập kích thước bằng tay được.")
+            useSensors()
         } catch (e: Exception) {
             Log.w("GridChecker", "ARCore", e)
-            stop("Máy này chưa đo bằng camera được", "Điện thoại không hỗ trợ ARCore của Google, hoặc ARCore cần cập nhật. Anh/chị vẫn nhập kích thước bằng tay được.")
+            useSensors()
         }
         return false
+    }
+
+    /** ARCore không cài / không chạy được: nhớ lại rồi chuyển sang cách đo bằng cảm biến, kết quả vẫn trả về màn hình chính. */
+    private fun useSensors() {
+        leaving = true
+        Store(this).noAr = true
+        startActivity(Intent(this, SensorActivity::class.java).putExtra(FREE, free).addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT))
+        finish()
     }
 
     private fun stop(t: String, msg: String, settings: Boolean = false) {
@@ -205,7 +164,6 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
     }
 
     private fun act(f: () -> Unit) {
-        overlay.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         gl.queueEvent(f)
     }
 
@@ -363,40 +321,9 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
         lastTarget = target
 
         for (k in kept) b.wall(k.frame, k.wall, material, false)
-        val a = flow.a; val f = flow.frame
-        if (a != null && f == null) {
-            b.dot(a)
-            if (target != null) b.line(a, target, true, Fmt.both((target - a).len.toDouble()))
-        }
-        if (f != null) {
-            val live = flow.step == Step.HEIGHT
-            val h = if (live) flow.heightAt(ray) ?: 0f else flow.height
-            val pending = flow.corner?.let { c -> if (target == null) null else flow.onWall(ray)?.let { WallFlow.rect(c, it) } }
-            if (h > 0f) {
-                b.wall(f, Wall("", f.width.toDouble(), h.toDouble(), flow.openings + listOfNotNull(pending)), material, false)
-                b.line(f.at(f.width, 0f), f.at(f.width, h), live); b.line(f.at(f.width, h), f.at(0f, h), live)
-                b.line(f.at(0f, h), f.at(0f, 0f), live, Fmt.both(h.toDouble()))
-            }
-            b.line(f.at(0f, 0f), f.at(f.width, 0f), false, Fmt.both(f.width.toDouble()))
-        }
-        publish(b.build(target != null), wallPanel(target != null))
+        b.flow(flow, ray, target, material)
+        publish(b.build(target != null), wallPanel(flow, target != null, material))
     }
-
-    private fun wallPanel(ok: Boolean): Panel = when (flow.step) {
-        Step.FLOOR -> Panel("Tìm mặt sàn", "Đứng thẳng, chĩa camera xuống sàn và đưa qua lại chậm chậm.", BACK, null, null)
-        Step.CORNER_A -> Panel("1/3 · Chân tường bên trái", "Đặt tâm ngắm đúng chỗ tường chạm sàn rồi chấm. Bị đồ che thì cứ ngắm vào vị trí góc phía sau.", BACK, add("Chấm góc trái", ok), null)
-        Step.CORNER_B -> Panel("2/3 · Chân tường bên phải", "Đi ngang sang phải, ngắm chỗ tường chạm sàn ở đầu kia.", UNDO, add("Chấm góc phải", ok), null)
-        Step.HEIGHT -> Panel("3/3 · Mép trên", "Ngẩng máy lên, ngắm mép trần hoặc chỗ muốn dán tới.", UNDO, add("Chốt chiều cao", ok), null)
-        Step.DONE -> {
-            val wall = Wall("", flow.frame?.width?.toDouble() ?: 0.1, flow.height.toDouble(), flow.openings.toList())
-            Panel("${Fmt.num(wall.w)} × ${Fmt.m(wall.h)} · ${Calc.result(listOf(wall), material).base} ${material.unit}",
-                "Sai mép trên thì Hoàn tác để chốt lại. Có cửa thì trừ ra, không thì lưu luôn.", UNDO, "Trừ cửa" to true, "Lưu tường")
-        }
-        Step.OPEN_A -> Panel("Trừ cửa · góc thứ nhất", "Ngắm một góc của cửa hoặc cửa sổ.", UNDO, add("Chấm góc cửa", ok), null)
-        Step.OPEN_B -> Panel("Trừ cửa · góc đối diện", "Ngắm góc chéo với góc vừa chấm.", UNDO, add("Chấm góc đối", ok), null)
-    }
-
-    private fun add(s: String, on: Boolean) = s to on
 
     private fun drawFree(frame: Frame, b: SceneBuilder) {
         val hit = frame.hitTest(width / 2f, height / 2f).firstOrNull {
@@ -478,28 +405,10 @@ class MeasureActivity : Activity(), GLSurfaceView.Renderer {
 
     // ================= Giao diện =================
 
-    /** Chữ trên ba nút, null = ẩn. Nút giữa kèm trạng thái bấm được hay chưa. */
-    private data class Panel(val title: String, val hint: String, val left: String?, val main: Pair<String, Boolean>?, val right: String?)
-
-    private var shown: Panel? = null
-
-    private fun publish(scene: Scene, panel: Panel) = runOnUiThread { overlay.scene = scene; show(panel) }
-
-    private fun show(p: Panel) {
-        if (p == shown) return
-        shown = p
-        title.text = p.title; hint.text = p.hint
-        hint.visibility = if (p.hint.isEmpty()) View.GONE else View.VISIBLE
-        fun put(v: TextView, t: String?) { v.visibility = if (t == null) View.INVISIBLE else View.VISIBLE; if (t != null) v.text = t }
-        put(undo, p.left); put(add, p.main?.first); put(done, p.right)
-        val on = p.main?.second == true
-        add.isEnabled = on; add.alpha = if (on) 1f else 0.5f
-    }
+    private fun publish(scene: Scene, panel: Panel) = runOnUiThread { hud.overlay.scene = scene; hud.show(panel) }
 
     companion object {
         const val FREE = "free"
         const val WALLS = "walls"
-        private const val UNDO = "Hoàn tác"
-        private const val BACK = "Quét tiếp"
     }
 }

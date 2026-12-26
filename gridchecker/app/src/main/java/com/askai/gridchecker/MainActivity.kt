@@ -16,6 +16,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.google.ar.core.ArCoreApk
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -55,9 +56,9 @@ class MainActivity : Activity() {
         val body = ui.column()
         body.addView(ui.text("GridChecker", 28, bold = true))
         body.addView(ui.text("Quét phòng, ô hiện ngay trên tường kèm kích thước.", 15, ui.color(R.color.muted)), ui.lp(2))
-        body.addView(ui.primary("Quét phòng bằng camera") { startActivityForResult(Intent(this, MeasureActivity::class.java), REQ_WALL) }, ui.lp(16))
+        body.addView(ui.primary("Quét phòng bằng camera") { measure(false) }, ui.lp(16))
         body.addView(ui.row().apply {
-            addView(ui.secondary("Đo khoảng cách") { startActivity(Intent(this@MainActivity, MeasureActivity::class.java).putExtra(MeasureActivity.FREE, true)) }, ui.weight())
+            addView(ui.secondary("Đo khoảng cách") { measure(true) }, ui.weight())
             addView(ui.secondary("Nhập tay") { edit(-1) }, ui.weight(8))
         }, ui.lp(8))
 
@@ -81,7 +82,23 @@ class MainActivity : Activity() {
             val m = ui.dp(16); v.setPadding(b.left + m, b.top + m, b.right + m, b.bottom + m); i
         }
         setContentView(scroll)
+        // Hỏi trước ở nền để lúc bấm nút đã có câu trả lời.
+        runCatching { ArCoreApk.getInstance().checkAvailability(this) }
         showWalls(); showChips(); showFields(); showResult()
+    }
+
+    /** Có ARCore thì dùng ARCore (chính xác hơn), không thì đo bằng cảm biến xoay. */
+    private fun measure(free: Boolean) {
+        fun open(c: Class<*>) = startActivityForResult(Intent(this, c).putExtra(MeasureActivity.FREE, free), if (free) REQ_FREE else REQ_WALL)
+        val ar = runCatching { ArCoreApk.getInstance().checkAvailability(this) }.getOrDefault(ArCoreApk.Availability.UNKNOWN_ERROR)
+        when {
+            ar == ArCoreApk.Availability.SUPPORTED_INSTALLED -> open(MeasureActivity::class.java)
+            store.noAr || !ar.isSupported -> open(SensorActivity::class.java)
+            else -> AlertDialog.Builder(this).setTitle("Chọn cách đo")
+                .setMessage("Cài thêm \"Dịch vụ Google Play cho AR\" thì đo chính xác hơn và ô tự hiện trên tường. Nếu CH Play báo máy không dùng được, chọn đo luôn.")
+                .setPositiveButton("Đo luôn") { _, _ -> open(SensorActivity::class.java) }
+                .setNegativeButton("Cài thêm") { _, _ -> open(MeasureActivity::class.java) }.show()
+        }
     }
 
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
@@ -299,5 +316,5 @@ class MainActivity : Activity() {
 
     private fun pair(a: View, b: View) = ui.row().apply { addView(a, ui.weight()); addView(b, ui.weight(8)) }
 
-    private companion object { const val REQ_WALL = 1 }
+    private companion object { const val REQ_WALL = 1; const val REQ_FREE = 2 }
 }

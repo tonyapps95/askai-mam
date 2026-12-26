@@ -14,8 +14,9 @@ class OverlayView(context: Context) : View(context) {
 
     private val d = resources.displayMetrics.density
     private val sp = resources.displayMetrics.scaledDensity
-    private val ink = Color.parseColor("#17231E")
-    private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+    private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; isFakeBoldText = true
+        color = Color.WHITE; setShadowLayer(3 * resources.displayMetrics.density, 0f, 0f, Color.BLACK)   // rõ trên cả tường trắng lẫn phòng tối
+    }
     private val amber = Color.parseColor("#F6C667")
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -77,7 +78,6 @@ class OverlayView(context: Context) : View(context) {
         val size = minOf(room / small.measureText(f.text) * 100f, tall, 15 * sp)
         if (size < 9 * sp) return
         small.textSize = size
-        small.color = if (f.paint == Scene.Paint.HOLE) Color.WHITE else ink
         c.drawText(f.text, p.sumOf { it[0].toDouble() }.toFloat() / 4, p.sumOf { it[1].toDouble() }.toFloat() / 4 - (small.ascent() + small.descent()) / 2, small)
     }
 }

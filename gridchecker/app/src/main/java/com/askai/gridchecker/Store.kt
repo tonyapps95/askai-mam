@@ -8,6 +8,16 @@ import org.json.JSONObject
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("gridchecker", Context.MODE_PRIVATE)
 
+    /** Máy này đã thử và không dùng được ARCore. */
+    var noAr: Boolean
+        get() = prefs.getBoolean("no_ar", false)
+        set(v) = prefs.edit().putBoolean("no_ar", v).apply()
+
+    /** Độ cao của máy so với sàn khi cầm ngang mắt, mét. 0 = chưa hỏi. */
+    var eyeHeight: Float
+        get() = prefs.getFloat("eye_height", 0f)
+        set(v) = prefs.edit().putFloat("eye_height", v).apply()
+
     var walls: List<Wall>
         get() = runCatching {
             val a = JSONArray(prefs.getString("walls", "[]"))
