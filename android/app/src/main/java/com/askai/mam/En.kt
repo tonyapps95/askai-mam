@@ -45,6 +45,7 @@ internal object En {
         put("Măm đã đổi hình ✓", "Măm's look changed ✓")
         put("Đặt miệng cho bé", "Set the mouth")
         put("Kéo vạch cam vào đúng khe miệng. Thả tay ra để xem bé há miệng ăn.", "Drag the orange line onto the mouth. Let go to see it open and eat.")
+        put("Xong", "Done")
         put("Độ rộng miệng", "Mouth width")
         put("Quay lại", "Back")
         put("Kéo/chụm 2 ngón để chỉnh lại khung", "Drag/pinch with 2 fingers to adjust the frame")

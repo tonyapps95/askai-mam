@@ -90,7 +90,6 @@ class AvatarActivity : Activity() {
                     cropper.focus(found.cx, found.cy, found.size)
                     hint.text = trf("Măm đã tìm thấy {0} 🎯\nKéo/chụm 2 ngón nếu muốn chỉnh lại", PetCutout.className(found.cls))
                 } else {
-                    cutoutOn = false; refreshChip()
                     hint.text = tr("Măm chưa nhận ra thú cưng nào 🤔\nKéo/chụm 2 ngón để đặt đầu bé vào vòng tròn")
                 }
             }
@@ -208,7 +207,7 @@ class AvatarActivity : Activity() {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         bar.addView(button(tr("Quay lại"), filled = false, dark = false) { showCropStep(); hint.text = tr("Kéo/chụm 2 ngón để chỉnh lại khung") },
             LinearLayout.LayoutParams(0, t.dp(50), 1f).apply { rightMargin = t.dp(12) })
-        bar.addView(button("Xong", filled = true) {
+        bar.addView(button(tr("Xong"), filled = true) {
             slot.saveRig(this, sticker, editor.mx, editor.my, editor.mw)
             prefs.avatarStyle = Prefs.STYLE_JAW
             Toast.makeText(this, tr("Măm đã đổi hình ✓"), Toast.LENGTH_SHORT).show()
