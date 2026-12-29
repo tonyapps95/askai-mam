@@ -193,6 +193,7 @@ class MainActivity : Activity() {
         askPage.addView(fold(2, "🌐", if (L.en) "Language" else "Ngôn ngữ · Language", langCard) {
             when (L.setting(this)) { L.VI -> "Tiếng Việt"; L.EN -> "English"; else -> tr("Tự động theo máy") + " (" + (if (L.en) "English" else "Tiếng Việt") + ")" }
         }, lp(top = 10))
+        langFold = folds.last()
         buildLanguage(langCard)
         val fbCard = card()
         askPage.addView(fold(2, "💌", tr("Góp ý"), fbCard) { tr("Gửi góp ý, báo lỗi cho người làm app") }, lp(top = 10))
@@ -219,7 +220,10 @@ class MainActivity : Activity() {
         root.setBackgroundColor(t.bg)
         Bars.fit(root, bottomTarget = navBar)
         Bars.icons(window, t.bg)
-        showTab(savedInstanceState?.getInt("tab") ?: 0)
+        // Vừa đổi ngôn ngữ: mở lại đúng thẻ Hỏi AI + mục Ngôn ngữ, không quay về trang chủ.
+        val backToLang = savedInstanceState == null && intent.getBooleanExtra(EXTRA_LANG_DONE, false)
+        showTab(savedInstanceState?.getInt("tab") ?: if (backToLang) 2 else 0)
+        if (backToLang) langFold?.let { f -> scroll.post { toggleFold(f) } }
         // Chữ tạo thêm sau này (đổi kiểu, mở thẻ API…) cũng tự sang font Nunito.
         root.viewTreeObserver.addOnGlobalLayoutListener { fontify(root); refreshFolds() }
     }
@@ -557,7 +561,7 @@ class MainActivity : Activity() {
         }
     }
 
-    companion object { private const val REQ_PICK = 7 }
+    companion object { private const val REQ_PICK = 7; private const val EXTRA_LANG_DONE = "lang_done" }
 
     // ------------------------------------------------------------ tính cách
 
@@ -1042,7 +1046,7 @@ class MainActivity : Activity() {
             box.addView(pill(if (v == cur) "✓ $label" else label, v == cur) {
                 if (v == L.setting(this)) return@pill
                 L.save(this, v)
-                val i = packageManager.getLaunchIntentForPackage(packageName)!!
+                val i = Intent(this, MainActivity::class.java).putExtra(EXTRA_LANG_DONE, true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 startActivity(i)
                 Runtime.getRuntime().exit(0)
@@ -1071,6 +1075,7 @@ class MainActivity : Activity() {
 
     private class Fold(val page: Int, val box: LinearLayout, val body: View, val sub: TextView, val chevron: TextView, val summary: () -> String)
     private val folds = mutableListOf<Fold>()
+    private var langFold: Fold? = null
 
     /** Thẻ gập: một dòng (biểu tượng, tên, tóm tắt, ›); chạm để mở nội dung. Mỗi trang chỉ mở một mục. */
     private fun fold(page: Int, icon: String, title: String, body: LinearLayout, summary: () -> String): LinearLayout {
