@@ -84,6 +84,8 @@ dependencies {
     implementation("com.android.billingclient:billing-ktx:8.0.0")
     // Mô hình DeepLab v3 (tách mèo/chó/người khỏi nền), chạy ngay trên máy, không cần mạng.
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
+    // Bản CH Play: báo và tải bản mới ngay trong app (In-app updates).
+    "playImplementation"("com.google.android.play:app-update:2.1.0")
 }
 
 kotlin {

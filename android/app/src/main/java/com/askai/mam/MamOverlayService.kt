@@ -65,6 +65,7 @@ class MamOverlayService : Service(), MamHost {
 
     override fun onCreate() {
         super.onCreate()
+        Updates.notifyIfNew(this)
         CrashLog.install(this)
         instance = this
         grabber = ScreenGrabber(this, main)

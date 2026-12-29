@@ -49,6 +49,11 @@ Kéo linh vật **Măm** thả lên hình hoặc chữ trong app bất kỳ (Zal
 | 2.2.1 | **Phần mua bán nhẹ nhàng hơn** (anh yêu cầu: không phô trương chuyện tiền): ô nhân vật chỉ còn 🔒 (bỏ giá, bỏ "Miễn phí/Đã mua"); thẻ nhân vật chưa mua chỉ còn 1 nút viền "Mở khoá · 19.000 ₫" (bỏ nút cả bộ 79k và câu quảng cáo); bỏ khung "💎 Mua theo gói", thay bằng link nhỏ "Gói nhân vật ›" cuối thẻ mở hộp thoại `showPacks()` (Bộ Nguyên Tố, Trọn gói/Xưởng, Khôi phục); chân thẻ "Không quảng cáo, không thuê bao."; Xưởng: nút chính là "Lưu bản nháp", nút mở khoá dạng viền, chữ ngắn gọn |
 | 1.0.1 | Sửa: bài Facebook (chữ trên nền trơn) chỉ ăn được từng chữ → giờ ăn **cả bài**, nhãn "Cả bài", không lan qua dải phân cách giữa 2 bài |
 
+## Báo bản mới cho người dùng (từ bản 37, `Updates.kt` + `PlayUpdate.kt` theo flavor)
+- Bản `play`: thư viện `com.google.android.play:app-update` (In-app updates, kiểu linh hoạt). Măm đang trực mà CH Play có bản mới → thông báo "Măm có bản mới 🎉" (mỗi bản 1 lần). Mở app → màn tải của Google Play (từ chối thì 3 ngày sau hỏi lại), tải xong → hộp "Khởi động lại".
+- Bản `full` (APK tự cài): `PlayUpdate` rỗng, không tự kiểm tra.
+- Mọi bản: mở app lần đầu sau khi cập nhật → hộp "Có gì mới". **Mỗi lần ra bản: thêm 1 mục vào `Updates.NOTES` (chữ Việt) + bản tiếng Anh vào `En.kt`.**
+
 ## Kiến trúc (app/src/main/java/com/askai/mam/)
 
 - `MamCore` – toàn bộ logic Măm: kéo thả, dwell ăn liên hoàn, bảng hỏi, tính cách. Chạy trên 1 trong 2 host (`MamHost`):

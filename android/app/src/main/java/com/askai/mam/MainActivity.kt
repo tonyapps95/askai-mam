@@ -53,6 +53,7 @@ class MainActivity : Activity() {
         // Lần đầu mở app: hướng dẫn 3 bước trước.
         if (OnboardingActivity.needed(prefs)) { OnboardingActivity.start(this); finish(); return }
         store = Store.Session(this, storeListener).also { it.start() }
+        Updates.onOpen(this, intent.getBooleanExtra(Updates.EXTRA_UPDATE, false))
         window.statusBarColor = t.bg
         window.navigationBarColor = t.bg
         if (!t.dark) window.decorView.systemUiVisibility =
@@ -312,6 +313,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        PlayUpdate.stop(this)
         store?.end(); store = null
         super.onDestroy()
     }
