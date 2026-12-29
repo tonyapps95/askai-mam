@@ -224,21 +224,36 @@ data class Persona(
                 format = tr("Chỉ đưa nội dung tin nhắn để tôi copy, đánh số 1, 2, 3."),
             ),
             tr("Tóm tắt ngắn gọn") to brief(
-                goal = tr("Tôi không có thời gian đọc hết nội dung bên dưới."),
-                format = tr("1 câu tóm tắt in đậm, sau đó 3–5 gạch đầu dòng ý chính; có số liệu thì giữ nguyên."),
+                goal = tr("Tôi không có thời gian đọc hết nội dung bên dưới, cần nắm ý chính trong 30 giây."),
+                steps = listOf(
+                    tr("Xác định đây là loại nội dung gì (bài báo, bài đăng, tin nhắn, thông báo…) và ai đang nói với ai."),
+                    tr("Rút ra ý quan trọng nhất, rồi các ý phụ theo thứ tự quan trọng giảm dần."),
+                    tr("Giữ nguyên con số, ngày giờ, tên riêng, số tiền; không thêm ý không có trong bài."),
+                    tr("Nếu có việc tôi cần làm (hạn chót, yêu cầu, lời mời): ghi riêng ở cuối."),
+                ),
+                format = tr("1 câu tóm tắt in đậm, sau đó 3–5 gạch đầu dòng ý chính, mỗi dòng không quá 20 chữ; cuối cùng \"👉 Việc cần làm:\" nếu có."),
             ),
             tr("Dịch sang tiếng Việt") to brief(
                 goal = tr("Tôi muốn hiểu nội dung tiếng nước ngoài bên dưới."),
-                voice = tr("Tiếng Việt tự nhiên, giữ đúng giọng điệu gốc (trang trọng, đùa, mỉa mai…)."),
-                format = tr("Bản dịch trước; sau đó chú thích ngắn các từ lóng, chơi chữ hoặc ẩn ý (nếu có)."),
+                voice = tr("Tiếng Việt tự nhiên như người Việt viết, không dịch word-by-word; giữ đúng giọng điệu gốc (trang trọng, đùa, mỉa mai…)."),
+                steps = listOf(
+                    tr("Dịch trọn vẹn, đúng ý; tên riêng, thương hiệu, mã số giữ nguyên."),
+                    tr("Thành ngữ, từ lóng, chơi chữ: dịch theo nghĩa tương đương trong tiếng Việt."),
+                ),
+                format = tr("Bản dịch trước; sau đó \"Ghi chú\" ngắn cho từ lóng, chơi chữ hoặc ẩn ý (bỏ qua nếu không có)."),
             ),
             tr("Giải thích ý nghĩa và ngữ cảnh") to brief(
                 goal = tr("Tôi muốn hiểu nội dung tiếng nước ngoài bên dưới thật sự có ý gì."),
                 steps = listOf(tr("Dịch ý chính."), tr("Giải thích ngữ cảnh văn hoá, từ lóng, meme, ẩn ý."), tr("Giọng người viết: nghiêm túc, đùa hay mỉa mai?")),
             ),
             tr("Đây là gì? Giải thích ngắn gọn") to brief(
-                goal = tr("Tôi muốn biết thứ trong ảnh/nội dung bên dưới là gì."),
-                format = tr("Câu đầu trả lời thẳng đây là gì; sau đó 2–4 gạch đầu dòng thông tin hữu ích."),
+                goal = tr("Tôi muốn biết thứ trong ảnh/nội dung bên dưới là gì và có gì đáng biết."),
+                steps = listOf(
+                    tr("Nhận diện cụ thể nhất có thể (tên đồ vật, món ăn, địa điểm, sản phẩm, loài cây/con vật, thuật ngữ, meme…)."),
+                    tr("Nêu 2–4 thông tin hữu ích nhất cho người bình thường: dùng để làm gì, có gì đặc biệt, lưu ý an toàn hoặc giá cả nếu liên quan."),
+                    tr("Nếu có nhiều khả năng: nêu khả năng cao nhất trước, kèm mức độ chắc chắn."),
+                ),
+                format = tr("Câu đầu trả lời thẳng \"Đây là…\"; sau đó 2–4 gạch đầu dòng ngắn."),
             ),
             tr("Phân tích chi tiết hình này giúp tôi") to brief(
                 goal = tr("Tôi muốn hiểu kỹ hình bên dưới."),
@@ -246,7 +261,12 @@ data class Persona(
             ),
             tr("Đọc chữ trong hình và dịch sang tiếng Việt") to brief(
                 goal = tr("Tôi cần đọc và hiểu chữ trong hình."),
-                format = tr("Chép lại chữ gốc, rồi bản dịch tiếng Việt tự nhiên ngay bên dưới."),
+                steps = listOf(
+                    tr("Chép lại toàn bộ chữ trong hình theo đúng thứ tự đọc (trên xuống, trái sang phải), giữ xuống dòng như bản gốc."),
+                    tr("Dịch sang tiếng Việt tự nhiên, giữ đúng giọng điệu; tên riêng và thương hiệu giữ nguyên."),
+                    tr("Chữ nào mờ, bị che, không đọc chắc: đánh dấu [?]."),
+                ),
+                format = tr("Hai phần có tiêu đề \"Chữ gốc\" và \"Bản dịch\"; nếu có từ lóng hay chơi chữ thì thêm \"Ghi chú\" ngắn ở cuối."),
             ),
             tr("Tôi nên làm gì với cái này?") to brief(
                 goal = tr("Tôi gặp thứ trong hình và không biết nên xử lý thế nào."),
@@ -254,11 +274,20 @@ data class Persona(
             ),
             tr("So sánh giúp tôi các nội dung này") to brief(
                 goal = tr("Tôi muốn so sánh các nội dung bên dưới để chọn hoặc hiểu khác biệt."),
-                format = tr("Điểm giống, điểm khác (gạch đầu dòng), rồi 1 câu kết luận nên chọn/tin cái nào và vì sao."),
+                steps = listOf(
+                    tr("Gọi tên từng phần (Món 1, Món 2…) kèm 1 dòng mô tả để tôi biết đang nói về cái nào."),
+                    tr("Chọn các tiêu chí so sánh hợp với nội dung (giá, chất lượng, độ tin cậy, quan điểm, ngày đăng…)."),
+                    tr("Chỉ ra chỗ mâu thuẫn giữa các phần (nếu có)."),
+                ),
+                format = tr("Bảng ngắn hoặc gạch đầu dòng theo tiêu chí, rồi 1 câu kết luận in đậm: nên chọn/tin cái nào và vì sao."),
             ),
             tr("Tóm tắt chung các nội dung này") to brief(
-                goal = tr("Tôi muốn nắm nhanh nội dung chung của các phần bên dưới."),
-                format = tr("1 câu tổng kết, rồi gạch đầu dòng ý chính của từng phần."),
+                goal = tr("Tôi muốn nắm nhanh nội dung chung của các phần bên dưới (thường là một đoạn chat hoặc nhiều bài liên quan)."),
+                steps = listOf(
+                    tr("Hiểu các phần liên quan với nhau thế nào (cùng một cuộc trò chuyện, cùng chủ đề, hay khác nhau)."),
+                    tr("Nếu là đoạn chat: ai nói gì, đã chốt được gì, còn gì chưa rõ."),
+                ),
+                format = tr("1 câu tổng kết in đậm, rồi gạch đầu dòng ý chính của từng phần; cuối cùng \"👉 Việc cần làm:\" nếu có."),
             ),
         ) }
 
