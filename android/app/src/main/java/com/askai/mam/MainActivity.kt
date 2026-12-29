@@ -161,8 +161,10 @@ class MainActivity : Activity() {
         charPage.addView(charCard, lp(top = 14))
         avatarCard = card()
         charPage.addView(fold(1, "🐱", tr("Hình của Măm"), avatarCard) {
-            if (Avatar.get(this) != null) tr("Đang dùng ảnh của bạn") else tr("Măm gốc · đổi thành ảnh thú cưng")
+            (if (L.mascot != L.DEFAULT_NAME) trf("Tên: {0} · ", L.mascot) else "") +
+                (if (Avatar.get(this) != null) tr("Đang dùng ảnh của bạn") else tr("Hình gốc · đổi thành ảnh thú cưng"))
         }, lp(top = 12))
+        lookFold = folds.last()
 
         // ---- Trang Hỏi AI ----
         val askPage = page()
@@ -222,8 +224,13 @@ class MainActivity : Activity() {
         Bars.icons(window, t.bg)
         // Vừa đổi ngôn ngữ: mở lại đúng thẻ Hỏi AI + mục Ngôn ngữ, không quay về trang chủ.
         val backToLang = savedInstanceState == null && intent.getBooleanExtra(EXTRA_LANG_DONE, false)
-        showTab(savedInstanceState?.getInt("tab") ?: if (backToLang) 2 else 0)
+        val backToName = savedInstanceState == null && intent.getBooleanExtra(EXTRA_NAME_DONE, false)
+        showTab(savedInstanceState?.getInt("tab") ?: if (backToLang) 2 else if (backToName) 1 else 0)
         if (backToLang) langFold?.let { f -> scroll.post { toggleFold(f) } }
+        if (backToName) {
+            lookFold?.let { f -> scroll.post { toggleFold(f) } }
+            Toast.makeText(this, trf("Đã đổi tên thành {0} ✓", L.mascot), Toast.LENGTH_SHORT).show()
+        }
         // Chữ tạo thêm sau này (đổi kiểu, mở thẻ API…) cũng tự sang font Nunito.
         root.viewTreeObserver.addOnGlobalLayoutListener { fontify(root); refreshFolds() }
     }
@@ -483,6 +490,36 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------ hình của Măm
 
+    /** Đặt tên cho linh vật: lưu xong khởi động lại app để mọi chữ đổi theo tên mới. */
+    private fun buildNameRow() {
+        avatarCard.addView(text(tr("Tên của bé"), 14f, bold = true), lp(top = 16))
+        avatarCard.addView(text(trf("Đặt tên riêng cho linh vật, vd tên bé mèo, cún nhà bạn. Để trống là dùng tên {0}.", L.DEFAULT_NAME), 12.5f, color = t.muted), lp(top = 2))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val input = EditText(this).apply {
+            hint = L.DEFAULT_NAME; setHintTextColor(t.muted); setTextColor(t.ink); textSize = 15f
+            setText(if (L.mascot == L.DEFAULT_NAME) "" else L.mascot); setSingleLine()
+            filters = arrayOf(android.text.InputFilter.LengthFilter(L.MAX_NAME))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            background = t.round(t.field, 14); setPadding(dp(14), dp(10), dp(14), dp(10))
+        }
+        row.addView(input, LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(10) })
+        row.addView(pill(tr("Lưu tên"), true) {
+            val n = input.text.toString().trim().ifEmpty { L.DEFAULT_NAME }
+            if (n == L.mascot) return@pill
+            L.saveMascot(this, n)
+            reopen(EXTRA_NAME_DONE)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(46)))
+        avatarCard.addView(row, lp(top = 8))
+    }
+
+    /** Khởi động lại app (đổi ngôn ngữ / tên) rồi mở lại đúng mục vừa chỉnh. */
+    private fun reopen(extra: String) {
+        val i = Intent(this, MainActivity::class.java).putExtra(extra, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(i)
+        Runtime.getRuntime().exit(0)
+    }
+
     private fun buildAvatar() {
         avatarCard.removeAllViews()
         val custom = Avatar.get(this) != null
@@ -498,13 +535,14 @@ class MainActivity : Activity() {
         }
         top.addView(preview, LinearLayout.LayoutParams(dp(72), dp(72)).apply { rightMargin = dp(14) })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(text(if (custom) tr("Ảnh của bạn") else tr("Măm gốc"), 16f, bold = true))
+        titles.addView(text(if (custom) tr("Ảnh của bạn") else tr("Hình gốc"), 16f, bold = true))
         titles.addView(text(
             if (custom) tr("Chạm vào hình để xem thử Măm ăn") else tr("Đổi Măm thành bé mèo, cún cưng của bạn: Măm tự tìm bé trong ảnh, tách nền và cho bé há miệng ăn"),
             13.5f, color = t.muted
         ), lp(top = 2))
         top.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         avatarCard.addView(top)
+        buildNameRow()
 
         if (custom) {
             val rig = Avatar.rig(this) != null
@@ -539,8 +577,8 @@ class MainActivity : Activity() {
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         btns.addView(pill(if (custom) tr("Chọn ảnh khác") else tr("Chọn ảnh từ máy"), filled = true) { pickPhoto() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)))
-        if (custom) btns.addView(pill(tr("Dùng Măm gốc"), filled = false) {
-            Avatar.clear(this); buildAvatar(); toast(tr("Đã dùng lại Măm gốc"))
+        if (custom) btns.addView(pill(tr("Dùng hình gốc"), filled = false) {
+            Avatar.clear(this); buildAvatar(); toast(tr("Đã dùng lại hình gốc"))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { leftMargin = dp(8) })
         avatarCard.addView(btns, lp(top = 16))
     }
@@ -561,7 +599,7 @@ class MainActivity : Activity() {
         }
     }
 
-    companion object { private const val REQ_PICK = 7; private const val EXTRA_LANG_DONE = "lang_done" }
+    companion object { private const val REQ_PICK = 7; private const val EXTRA_LANG_DONE = "lang_done"; private const val EXTRA_NAME_DONE = "name_done" }
 
     // ------------------------------------------------------------ tính cách
 
@@ -1046,10 +1084,7 @@ class MainActivity : Activity() {
             box.addView(pill(if (v == cur) "✓ $label" else label, v == cur) {
                 if (v == L.setting(this)) return@pill
                 L.save(this, v)
-                val i = Intent(this, MainActivity::class.java).putExtra(EXTRA_LANG_DONE, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                startActivity(i)
-                Runtime.getRuntime().exit(0)
+                reopen(EXTRA_LANG_DONE)
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(10) })
         }
     }
@@ -1076,6 +1111,7 @@ class MainActivity : Activity() {
     private class Fold(val page: Int, val box: LinearLayout, val body: View, val sub: TextView, val chevron: TextView, val summary: () -> String)
     private val folds = mutableListOf<Fold>()
     private var langFold: Fold? = null
+    private var lookFold: Fold? = null
 
     /** Thẻ gập: một dòng (biểu tượng, tên, tóm tắt, ›); chạm để mở nội dung. Mỗi trang chỉ mở một mục. */
     private fun fold(page: Int, icon: String, title: String, body: LinearLayout, summary: () -> String): LinearLayout {

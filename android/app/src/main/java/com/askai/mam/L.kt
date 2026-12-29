@@ -18,7 +18,30 @@ object L {
 
     val en: Boolean get() = lang == EN
 
-    fun init(ctx: Context) { lang = pick(setting(ctx)) }
+    /** Tên linh vật người dùng tự đặt (mặc định "Măm"). Mọi chữ qua [tr] tự thay "Măm" bằng tên này. */
+    const val DEFAULT_NAME = "Măm"
+    @Volatile var mascot: String = DEFAULT_NAME
+        private set
+
+    fun init(ctx: Context) {
+        lang = pick(setting(ctx))
+        mascot = mascotName(ctx)
+    }
+
+    fun mascotName(ctx: Context): String =
+        ctx.getSharedPreferences("mam", Context.MODE_PRIVATE).getString("mascot_name", null)?.trim()?.ifBlank { null } ?: DEFAULT_NAME
+
+    fun saveMascot(ctx: Context, name: String) {
+        val n = name.trim().take(MAX_NAME)
+        ctx.getSharedPreferences("mam", Context.MODE_PRIVATE).edit().apply {
+            if (n.isEmpty() || n == DEFAULT_NAME) remove("mascot_name") else putString("mascot_name", n)
+        }.commit()
+    }
+    const val MAX_NAME = 14
+
+    // "Măm gốc" / "original Măm" là hình mặc định của app, giữ nguyên chữ Măm.
+    private val NAME = Regex("(?<!original )Măm(?! gốc)")
+    private fun named(s: String): String = if (mascot == DEFAULT_NAME || !s.contains(DEFAULT_NAME)) s else s.replace(NAME, Regex.escapeReplacement(mascot))
 
     fun setting(ctx: Context): String =
         ctx.getSharedPreferences("mam", Context.MODE_PRIVATE).getString("lang", AUTO) ?: AUTO
@@ -32,7 +55,7 @@ object L {
         else -> if (Locale.getDefault().language == "vi") VI else EN
     }
 
-    fun t(vi: String): String = if (en) En.M[vi] ?: vi else vi
+    fun t(vi: String): String = named(if (en) En.M[vi] ?: vi else vi)
 }
 
 fun tr(vi: String): String = L.t(vi)
