@@ -54,6 +54,21 @@ class StudioActivity : Activity() {
     private var store: Store.Session? = null
     /** Bấm "Mở khoá & dùng": mua xong thì tự chuyển sang nhân vật này. */
     private var useAfterBuy = false
+    /** Thiết kế lúc mở Xưởng: thoát mà khác cái này thì tự lưu nháp. */
+    private var startKey = ""
+
+    /** Thoát Xưởng (nút ‹ hoặc Back): có thay đổi thì tự lưu bản nháp, không để mất thiết kế. */
+    private fun leave() {
+        val d = draft()
+        if (startKey.isNotEmpty() && Studio.key(d) != startKey) {
+            Studio.save(this, d); startKey = Studio.key(d)
+            toast(tr("Đã lưu bản nháp ✓"))
+        }
+        finish()
+    }
+
+    @Deprecated("Activity API")
+    override fun onBackPressed() = leave()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,7 +85,7 @@ class StudioActivity : Activity() {
 
         // ---- thanh trên ----
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        bar.addView(text("‹", 30f, bold = true, color = t.coral).apply { setPadding(0, 0, dp(14), dp(4)); setOnClickListener { finish() } })
+        bar.addView(text("‹", 30f, bold = true, color = t.coral).apply { setPadding(0, 0, dp(14), dp(4)); setOnClickListener { leave() } })
         bar.addView(text(tr("🎨 Xưởng"), 22f, bold = true).apply { t.style(this, 900) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(pill(tr("🎲 Ngẫu nhiên"), filled = false) { randomize() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
         col.addView(bar)
@@ -123,6 +138,7 @@ class StudioActivity : Activity() {
         val scroll = ScrollView(this).apply { setBackgroundColor(t.bg); isFillViewport = true; addView(col) }
         root = scroll
         setContentView(scroll)
+        startKey = Studio.key(draft())
         scroll.clipToPadding = false
         Bars.fit(scroll)
         Bars.icons(window, t.bg)
@@ -292,7 +308,7 @@ class StudioActivity : Activity() {
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
         } else {
             actions.addView(text(tr("Thiết kế và xem thử thoải mái. Muốn đưa nhân vật ra màn hình thì mở khoá Xưởng một lần."), 13.5f, color = t.muted))
-            actions.addView(pill(tr("Lưu bản nháp"), filled = true) { Studio.save(this, draft()); toast(tr("Đã lưu bản nháp ✓")) },
+            actions.addView(pill(tr("Lưu bản nháp"), filled = true) { Studio.save(this, draft()); startKey = Studio.key(draft()); toast(tr("Đã lưu bản nháp ✓")) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(12) })
             actions.addView(pill(if (product == Store.ALL_IN) trf("Mở khoá bằng Trọn gói · {0}", price) else trf("Mở khoá Xưởng · {0}", price), filled = false) {
                 Studio.save(this, draft()); useAfterBuy = true
@@ -314,7 +330,7 @@ class StudioActivity : Activity() {
 
     private fun saveAndUse() {
         val h = draft()
-        Studio.save(this, h)
+        Studio.save(this, h); startKey = Studio.key(h)
         prefs.hero = Hero.CUSTOM
         toast(trf("{0} {1} đã ra trực màn hình!", h.emoji, h.name))
         finish()

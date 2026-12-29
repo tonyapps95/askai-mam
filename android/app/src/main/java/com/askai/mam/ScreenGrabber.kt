@@ -44,6 +44,7 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
 
     /** Sắp cần ảnh (chạm vào Măm, bắt đầu kéo, chụp): bật lại nhận khung hình, tự ngắt sau khi rảnh. */
     fun wake() {
+        syncSize()
         handler.removeCallbacks(sleep)
         handler.postDelayed(sleep, idleMs)
         if (!paused) return
@@ -93,7 +94,10 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
     }
 
     /** Xoay màn hình: đổi kích thước khung chụp cho khớp. */
-    fun onConfigurationChanged() {
+    fun onConfigurationChanged() = syncSize()
+
+    /** Khung chụp phải luôn đúng chiều màn hình hiện tại (vừa xoay máy, vừa cho phép chia sẻ…). */
+    fun syncSize() {
         if (projection == null) return
         val wm = ctx.getSystemService(WindowManager::class.java)
         val b = wm.screenBounds()
@@ -113,6 +117,12 @@ class ScreenGrabber(private val ctx: Context, private val handler: Handler) {
     }
 
     /** Khung hình mới nhất thành Bitmap, hoặc null nếu chưa có. */
+    /** Khung ảnh có khớp chiều màn hình bây giờ không (dọc/ngang). */
+    fun matchesScreen(frame: Bitmap): Boolean {
+        val b = ctx.getSystemService(WindowManager::class.java).screenBounds()
+        return (frame.width > frame.height) == (b.width() > b.height())
+    }
+
     fun snapshot(): Bitmap? = synchronized(lock) {
         val img = latest ?: return null
         runCatching {

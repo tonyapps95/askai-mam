@@ -81,6 +81,9 @@ object Studio {
         look,
     )
 
+    /** Chuỗi đại diện thiết kế, để biết người dùng đã đổi gì chưa. */
+    fun key(h: Hero) = toJson(h).toString()
+
     private fun toJson(h: Hero) = JSONObject().apply {
         put("name", h.name); put("emoji", h.emoji); put("style", h.style.name)
         put("shout", JSONArray(h.shout))

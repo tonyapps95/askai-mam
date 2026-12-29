@@ -251,9 +251,9 @@ class MamOverlayService : Service(), MamHost {
             if (!ok) return@ensureCapture done(null, t.bounds, tr("Cần cho phép chia sẻ màn hình (chọn \"Toàn bộ màn hình\") thì Măm mới ăn được nha 🥺"))
             val c = core ?: return@ensureCapture done(null, t.bounds, null)
             c.setOverlaysHidden(true)
-            grabber.freshSnapshot(SystemClock.uptimeMillis() + 450, 2500, minFrames = 4) { frame ->
+            grabFresh(retry = true) { frame ->
                 c.setOverlaysHidden(false)
-                if (frame == null) return@freshSnapshot done(null, t.bounds, tr("Măm chưa nhìn thấy màn hình, thử lại nhé"))
+                if (frame == null) return@grabFresh done(null, t.bounds, tr("Măm chưa nhìn thấy màn hình, thử lại nhé"))
                 val wide = Store.currentHero(this).style == Hero.Style.HUG
                 val hit = if (t.fixed) null else runCatching { RegionFinder(frame, resources.displayMetrics.density).find(px, py, wide) }.getOrNull()
                 val bounds = hit?.bounds ?: t.bounds
@@ -264,15 +264,26 @@ class MamOverlayService : Service(), MamHost {
         }
     }
 
+    /** Chụp mới; khung lệch chiều màn hình (vừa xoay máy) thì chỉnh lại kích thước rồi chụp lại 1 lần. */
+    private fun grabFresh(retry: Boolean, done: (Bitmap?) -> Unit) {
+        grabber.freshSnapshot(SystemClock.uptimeMillis() + 450, 2500, minFrames = 4) { frame ->
+            if (frame != null && !grabber.matchesScreen(frame)) {
+                if (retry) { grabber.syncSize(); grabFresh(false, done) } else done(null)
+            } else done(frame)
+        }
+    }
+
     private fun crop(full: Bitmap, b: Rect): Bitmap? = runCatching {
-        val r = Rect(b).apply { intersect(0, 0, full.width, full.height) }
+        val r = Rect(b)
+        if (!r.intersect(0, 0, full.width, full.height)) return null
         Bitmap.createBitmap(full, r.left, r.top, r.width().coerceAtLeast(1), r.height().coerceAtLeast(1))
     }.getOrNull()
 
     /** App chặn chụp màn hình (ngân hàng…) thì vùng đó đen thui. */
     private fun secureError(full: Bitmap, b: Rect): String? {
-        val r = Rect(b).apply { intersect(0, 0, full.width, full.height) }
-        if (r.isEmpty) return null
+        // Vùng món nằm ngoài ảnh (Rect.intersect trả false và giữ nguyên vùng cũ): bỏ qua, không đọc pixel.
+        val r = Rect(b)
+        if (!r.intersect(0, 0, full.width, full.height) || r.isEmpty) return null
         var dark = 0; var total = 0
         var y = r.top
         while (y < r.bottom) {
