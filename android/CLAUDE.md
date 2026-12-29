@@ -1,5 +1,7 @@
 # Ký ức dự án AskAI Măm 🧠
 
+> **Tên mới (29/12/2026, anh chốt): "Morsel – Your Screen Companion"** (tên dưới icon: Morsel; linh vật vẫn là Măm; tên gói giữ `com.askai.mam`).
+
 > File này là "bộ nhớ" của dự án. Mở một phiên Claude mới (Claude Code, hoặc dán file này vào chat)
 > trong thư mục dự án là Claude đọc được ngay và làm tiếp như chưa từng ngắt quãng.
 > Lịch sử trò chuyện đầy đủ nằm trong `LICH_SU_CHAT.md`.

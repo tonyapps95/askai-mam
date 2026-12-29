@@ -190,7 +190,7 @@ Nếu ảnh mờ hoặc bị cắt khiến không chắc chắn, hãy nói rõ m
 
 /** Đổi lỗi API thành câu dễ hiểu. */
 fun friendlyError(e: Throwable): String = logged(e) { when (e) {
-    is UnauthorizedException -> tr("API key không đúng. Mở app AskAI Măm để nhập lại key.")
+    is UnauthorizedException -> tr("API key không đúng. Mở app Morsel để nhập lại key.")
     is PermissionDeniedException -> tr("API key không có quyền dùng model này.")
     is RateLimitException -> tr("Đang gửi quá nhiều yêu cầu hoặc hết hạn mức. Thử lại sau ít phút.")
     is AnthropicServiceException -> trf("Claude báo lỗi ({0}): {1}", e.statusCode(), e.message)
