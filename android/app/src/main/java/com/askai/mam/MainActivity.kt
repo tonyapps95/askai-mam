@@ -120,39 +120,60 @@ class MainActivity : Activity() {
         // Không lặp lại thông tin nhân vật / tính cách / cách hỏi ở trang chủ: đã có thẻ riêng dưới đáy.
         quickGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        col.addView(section(tr("💡  Mẹo hay")), lp(top = 16))
-        val tipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), dp(18), dp(6)); clipToPadding = false }
+        // Cách dùng: 3 bước nối nhau bằng mũi tên, rồi lưới mẹo 2 cột (lấp kín trang, không phải vuốt ngang).
+        col.addView(section(tr("💡  Cách dùng")), lp(top = 16))
         listOf(
             "👆" to tr("Kéo Măm thả lên hình hoặc tin nhắn để Măm ăn"),
+            "💬" to tr("Chọn câu hỏi Măm gợi ý, hoặc tự gõ câu của bạn"),
+            "🤖" to tr("App AI mở ra với câu hỏi điền sẵn, bấm Gửi là xong"),
+        ).forEachIndexed { i, (icon, s) ->
+            if (i > 0) col.addView(arrowDown(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(26)))
+            val (bgc, deep) = t.pastels[i % t.pastels.size]
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = t.round(bgc, 20); setPadding(dp(14), dp(12), dp(14), dp(12))
+            }
+            row.addView(text("${i + 1}", 14f, bold = true, color = Color.WHITE).apply {
+                gravity = Gravity.CENTER; background = t.gradient(15, t.coral, t.pink)
+            }, LinearLayout.LayoutParams(dp(30), dp(30)))
+            row.addView(text(icon, 22f), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
+            row.addView(text(s, 14f, bold = true, color = deep), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
+            col.addView(row, lp(top = if (i == 0) 8 else 0))
+        }
+
+        col.addView(section(tr("✨  Mẹo hay")), lp(top = 18))
+        val tips = listOf(
             "✍️" to tr("Bôi đen chữ ở app bất kỳ → chọn \"Hỏi Măm\""),
             "📤" to tr("Chia sẻ ảnh/chữ → chọn \"Hỏi Măm\", khỏi cần kéo"),
             "✕" to tr("Kéo Măm xuống nút ✕ dưới đáy để ẩn nhanh"),
             "📷" to tr("Lỡ ăn chữ mà muốn cả vùng? Bấm \"Lấy dạng ảnh\""),
             "👋" to tr("Chạm Măm để ẩn/hiện bảng, nhấn giữ để vào đây"),
             "😴" to tr("Để lâu không dùng là Măm ngủ gật đó nha"),
-        ).forEachIndexed { i, (icon, s) ->
-            val (bgc, deep) = t.pastels[i % t.pastels.size]
-            val c = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background = t.round(bgc, 22)
-                setPadding(dp(12), dp(10), dp(12), dp(10))
+        )
+        tips.chunked(2).forEachIndexed { r, pair ->
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { k, (icon, s) ->
+                val (bgc, deep) = t.pastels[(r * 2 + k + 1) % t.pastels.size]
+                val c = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = t.round(bgc, 20); setPadding(dp(12), dp(10), dp(12), dp(12))
+                    minimumHeight = dp(96)
+                }
+                c.addView(text(icon, 20f))
+                c.addView(text(s, 12.5f, bold = true, color = deep), lp(top = 4))
+                line.addView(c, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (k == 0) rightMargin = dp(10) })
             }
-            c.addView(text(icon, 20f))
-            c.addView(text(s, 12.5f, bold = true, color = deep), lp(top = 4))
-            tipRow.addView(c, LinearLayout.LayoutParams(dp(132), dp(108)).apply { rightMargin = dp(10) })
+            col.addView(line, lp(top = if (r == 0) 8 else 10))
         }
-        tipRow.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = t.pressable(t.gradient(22, t.coral, t.pink))
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+        col.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = t.pressable(t.gradient(20, t.coral, t.pink))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             addView(text("🎓", 20f))
-            addView(text(tr("Xem lại hướng dẫn kéo thử Măm ›"), 12.5f, bold = true, color = t.onCoral), lp(top = 4))
+            addView(text(tr("Xem lại hướng dẫn kéo thử Măm ›"), 14f, bold = true, color = t.onCoral), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
             setOnClickListener { OnboardingActivity.start(this@MainActivity) }
             MamTheme.squishy(this)
-        }, LinearLayout.LayoutParams(dp(132), dp(108)))
-        col.addView(android.widget.HorizontalScrollView(this).apply {
-            addView(tipRow); isHorizontalScrollBarEnabled = false; clipToPadding = false
-        }, lp(top = 4))
+        }, lp(top = 10))
 
         // ---- Trang Nhân vật ----
         val charPage = page()
@@ -511,6 +532,19 @@ class MainActivity : Activity() {
             reopen(EXTRA_NAME_DONE)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(46)))
         avatarCard.addView(row, lp(top = 8))
+    }
+
+    /** Mũi tên nhỏ màu cam nối 2 bước "Cách dùng". */
+    private fun arrowDown() = object : View(this) {
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = t.coral; strokeWidth = dp(5) / 2f; style = android.graphics.Paint.Style.STROKE
+            strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+        override fun onDraw(c: android.graphics.Canvas) {
+            val x = width / 2f; val top = dp(4).toFloat(); val bot = height - dp(5).toFloat(); val w = dp(6).toFloat()
+            c.drawLine(x, top, x, bot, p)
+            c.drawLine(x - w, bot - w, x, bot, p); c.drawLine(x + w, bot - w, x, bot, p)
+        }
     }
 
     /** Hộp đặt tên nhanh từ lời chào ở trang chủ. */
