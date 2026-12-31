@@ -18,6 +18,11 @@ import android.content.Intent
 object Updates {
     /** Ghi chú từng bản, mới nhất lên đầu. Thêm 1 dòng mỗi lần ra bản (chữ Việt, thêm bản tiếng Anh vào En.kt). */
     private val NOTES = listOf(
+        39 to listOf(
+            "✏️ Chạm vào lời chào ở trang chủ để đặt tên cho linh vật.",
+            "😤 Chiến thần combat cay hơn hẳn: 5 kiểu đáp trả, từ \"đốt nhà\" tới một câu chốt hạ.",
+            "🕵️ Thám tử chấm độ tin cậy % và chỉ cách tự kiểm tra; Gia sư ra thêm bài luyện tập.",
+        ),
         38 to listOf(
             "✨ App có tên mới: Glimmo – người bạn trên màn hình của bạn.",
             "🏷️ Tự đặt tên cho linh vật: vào Nhân vật → Hình của Măm → Tên của bé.",

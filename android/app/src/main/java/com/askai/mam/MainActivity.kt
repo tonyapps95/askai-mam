@@ -80,6 +80,9 @@ class MainActivity : Activity() {
         val waveHand = text("👋", 21f)
         hi.addView(waveHand, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
         waveHand.post { waveHand.pivotX = waveHand.width * 0.8f; waveHand.pivotY = waveHand.height * 0.9f; MamTheme.wave(waveHand) }
+        // Chạm vào lời chào để đặt tên cho linh vật (dễ thấy hơn là chỉ ở Nhân vật → Hình của Măm).
+        hi.addView(text("✏️", 15f), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        hi.setOnClickListener { renameDialog() }
         heroTitles.addView(hi)
         heroTitles.addView(text(tr("Kéo mình thả lên hình hay chữ để hỏi AI liền!"), 13f, color = 0xEEFFFFFF.toInt()), lp(top = 4))
         heroTop.addView(heroTitles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -227,6 +230,8 @@ class MainActivity : Activity() {
             lookFold?.let { f -> scroll.post { toggleFold(f) } }
             Toast.makeText(this, trf("Đã đổi tên thành {0} ✓", L.mascot), Toast.LENGTH_SHORT).show()
         }
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_NAME_HOME, false))
+            Toast.makeText(this, trf("Đã đổi tên thành {0} ✓", L.mascot), Toast.LENGTH_SHORT).show()
         // Chữ tạo thêm sau này (đổi kiểu, mở thẻ API…) cũng tự sang font Nunito.
         root.viewTreeObserver.addOnGlobalLayoutListener { fontify(root); refreshFolds() }
     }
@@ -508,6 +513,27 @@ class MainActivity : Activity() {
         avatarCard.addView(row, lp(top = 8))
     }
 
+    /** Hộp đặt tên nhanh từ lời chào ở trang chủ. */
+    private fun renameDialog() {
+        val input = EditText(this).apply {
+            hint = L.DEFAULT_NAME; setSingleLine(); textSize = 16f
+            setText(if (L.mascot == L.DEFAULT_NAME) "" else L.mascot); setSelection(text.length)
+            filters = arrayOf(android.text.InputFilter.LengthFilter(L.MAX_NAME))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        }
+        val box = FrameLayout(this).apply { setPadding(dp(22), dp(6), dp(22), 0); addView(input) }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(tr("Đặt tên cho bé"))
+            .setMessage(trf("Vd tên bé mèo, cún nhà bạn. Để trống là dùng tên {0}.", L.DEFAULT_NAME))
+            .setView(box)
+            .setPositiveButton(tr("Lưu tên")) { _, _ ->
+                val n = input.text.toString().trim().ifEmpty { L.DEFAULT_NAME }
+                if (n != L.mascot) { L.saveMascot(this, n); reopen(EXTRA_NAME_HOME) }
+            }
+            .setNegativeButton(tr("Huỷ"), null)
+            .show()
+    }
+
     /** Khởi động lại app (đổi ngôn ngữ / tên) rồi mở lại đúng mục vừa chỉnh. */
     private fun reopen(extra: String) {
         val i = Intent(this, MainActivity::class.java).putExtra(extra, true)
@@ -595,7 +621,7 @@ class MainActivity : Activity() {
         }
     }
 
-    companion object { private const val REQ_PICK = 7; private const val EXTRA_LANG_DONE = "lang_done"; private const val EXTRA_NAME_DONE = "name_done" }
+    companion object { private const val REQ_PICK = 7; private const val EXTRA_LANG_DONE = "lang_done"; private const val EXTRA_NAME_DONE = "name_done"; private const val EXTRA_NAME_HOME = "name_home" }
 
     // ------------------------------------------------------------ tính cách
 
