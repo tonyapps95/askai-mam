@@ -19,7 +19,7 @@ object Updates {
     /** Ghi chú từng bản, mới nhất lên đầu. Thêm 1 dòng mỗi lần ra bản (chữ Việt, thêm bản tiếng Anh vào En.kt). */
     private val NOTES = listOf(
         37 to listOf(
-            "✨ App có tên mới: Morsel – người bạn trên màn hình của bạn.",
+            "✨ App có tên mới: Glimmo – người bạn trên màn hình của bạn.",
             "🏷️ Tự đặt tên cho linh vật: vào Nhân vật → Hình của Măm → Tên của bé.",
             "🎁 Đang thử nghiệm: mọi nhân vật và hiệu ứng tạm thời miễn phí.",
             "🐱 Ảnh thú cưng làm hình Măm vẫn mặc trang phục nhân vật, ảnh nào cũng tách nền + há miệng được.",

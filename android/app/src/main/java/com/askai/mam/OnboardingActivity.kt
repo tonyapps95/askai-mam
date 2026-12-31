@@ -152,7 +152,7 @@ class OnboardingActivity : Activity() {
             val how = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = t.round(t.card, 22, if (t.dark) null else t.line); setPadding(dp(16), dp(12), dp(16), dp(12)) }
             listOf(
                 "1" to tr("Bấm \"Cho phép\" bên dưới"),
-                "2" to tr("Tìm Morsel, bật công tắc \"Cho phép hiển thị trên ứng dụng khác\""),
+                "2" to tr("Tìm Glimmo, bật công tắc \"Cho phép hiển thị trên ứng dụng khác\""),
                 "3" to tr("Bấm ← quay lại đây"),
             ).forEach { (n, s) ->
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(6), 0, dp(6)) }

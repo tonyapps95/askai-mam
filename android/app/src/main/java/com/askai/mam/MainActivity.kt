@@ -409,7 +409,7 @@ class MainActivity : Activity() {
                 root.postDelayed({ buildSteps(); refreshHero() }, 1200)
             }
             else -> addStep(false, tr("Cho Măm hiện trên màn hình"),
-                tr("Bật công tắc \"Hiển thị trên ứng dụng khác\" cho Morsel, rồi quay lại đây"), tr("Cho phép")) { openOverlaySettings() }
+                tr("Bật công tắc \"Hiển thị trên ứng dụng khác\" cho Glimmo, rồi quay lại đây"), tr("Cho phép")) { openOverlaySettings() }
         }
 
         when {
@@ -429,7 +429,7 @@ class MainActivity : Activity() {
             if (battery) null else tr("Mở")
         ) { openAppDetails() }
         if (isXiaomi()) {
-            addHint(tr("Xiaomi: bật thêm \"Tự khởi chạy\" cho Morsel, nếu không máy tắt Măm là Măm không tự sống lại."), tr("Mở")) { openAutostart() }
+            addHint(tr("Xiaomi: bật thêm \"Tự khởi chạy\" cho Glimmo, nếu không máy tắt Măm là Măm không tự sống lại."), tr("Mở")) { openAutostart() }
         }
 
         CrashLog.last(this)?.let { log ->

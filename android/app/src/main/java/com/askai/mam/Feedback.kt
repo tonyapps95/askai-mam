@@ -10,10 +10,10 @@ import android.os.Build
 object Feedback {
     private fun info(ctx: Context): String {
         val v = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
-        return "Morsel $v · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL} · ${L.lang}"
+        return "Glimmo $v · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL} · ${L.lang}"
     }
 
-    fun sendFeedback(ctx: Context) = send(ctx, tr("Góp ý cho Morsel"), tr("Góp ý của mình:") + "\n\n\n---\n" + info(ctx))
+    fun sendFeedback(ctx: Context) = send(ctx, tr("Góp ý cho Glimmo"), tr("Góp ý của mình:") + "\n\n\n---\n" + info(ctx))
 
     fun report(ctx: Context, reason: String, question: String, answer: String) {
         Prefs(ctx).sp.edit().putInt("reports", Prefs(ctx).sp.getInt("reports", 0) + 1).apply()

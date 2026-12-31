@@ -1,6 +1,6 @@
 # Ký ức dự án AskAI Măm 🧠
 
-> **Tên mới (29/12/2026, anh chốt): "Morsel – Your Screen Companion"** (tên dưới icon: Morsel; linh vật vẫn là Măm; tên gói giữ `com.askai.mam`).
+> **Tên mới (29/12/2026, anh chốt): "Glimmo – Your Screen Companion"** (tên dưới icon: Glimmo; linh vật vẫn là Măm; tên gói giữ `com.askai.mam`).
 > **Tên linh vật do người dùng đặt** (từ bản 37): prefs `mascot_name`, `L.mascot`; `tr()` tự thay chữ "Măm" bằng tên này (trừ "Măm gốc"/"original Măm"). Đổi tên → khởi động lại app (`MainActivity.reopen`). Viết chữ mới cứ dùng "Măm" như cũ; muốn giữ nguyên chữ Măm thì truyền qua `trf(..., L.DEFAULT_NAME)`.
 
 > File này là "bộ nhớ" của dự án. Mở một phiên Claude mới (Claude Code, hoặc dán file này vào chat)
