@@ -588,7 +588,7 @@ class MainActivity : Activity() {
             avatarCard.addView(text(
                 when (current) {
                     Prefs.STYLE_JAW -> tr("Cằm bé hạ xuống, lộ miệng và lưỡi mỗi khi Măm ăn.")
-                    Prefs.STYLE_WEDGE -> tr("Ảnh bị khoét miệng hình nêm, đớp y như Măm gốc.")
+                    Prefs.STYLE_WEDGE -> tr("Ảnh bị khoét miệng hình nêm, đớp y như hình gốc.")
                     else -> tr("Giữ nguyên ảnh, Măm ăn bằng cách phồng lên, lắc lư.")
                 },
                 12.5f, color = t.muted

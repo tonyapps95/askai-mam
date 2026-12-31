@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Glimmo</string>
-    <string name="service_label">Măm – ask AI</string>
-    <string name="service_description">Măm floats on your screen. Drag Măm onto a picture or text in any app (WhatsApp, Messenger…) and Măm will “eat” it and suggest questions to ask Claude. Măm only reads the screen at the moment you drop it on content, and only sends that content to Claude.</string>
-    <string name="ask_label">Ask Măm</string>
+    <string name="service_label">Glimmo – ask AI</string>
+    <string name="service_description">Glimmo floats on your screen. Drag it onto a picture or text in any app (WhatsApp, Messenger…) and Glimmo will “eat” it and suggest questions to ask Claude. Glimmo only reads the screen at the moment you drop it on content, and only sends that content to Claude.</string>
+    <string name="ask_label">Ask Glimmo</string>
 </resources>

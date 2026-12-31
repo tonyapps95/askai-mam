@@ -238,7 +238,7 @@ class StudioActivity : Activity() {
     }
 
     private fun howTo(s: Hero.Style) = when (s) {
-        Hero.Style.CHOMP -> tr("Thả lên món nào ăn món đó, như Măm gốc.")
+        Hero.Style.CHOMP -> tr("Thả lên món nào ăn món đó, như hình gốc.")
         Hero.Style.SWAT -> tr("Lướt qua các món, dừng nửa giây là \"bốp\" lấy món đó. Nhanh gấp đôi.")
         Hero.Style.NET -> tr("Kéo đi một vòng quanh thứ muốn lấy: lưới quây gọn cả vùng.")
         Hero.Style.HUG -> tr("Thả lên bài viết hay chuỗi tin nhắn: ôm trọn cả cụm.")

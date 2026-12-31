@@ -18,8 +18,12 @@ object L {
 
     val en: Boolean get() = lang == EN
 
-    /** Tên linh vật người dùng tự đặt (mặc định "Măm"). Mọi chữ qua [tr] tự thay "Măm" bằng tên này. */
-    const val DEFAULT_NAME = "Măm"
+    /**
+     * Tên linh vật: mặc định "Glimmo" (trùng tên app), người dùng tự đổi được.
+     * Chữ trong code vẫn viết "Măm"; mọi chữ qua [tr] tự thay "Măm" bằng tên này.
+     */
+    const val DEFAULT_NAME = "Glimmo"
+    private const val SOURCE = "Măm"
     @Volatile var mascot: String = DEFAULT_NAME
         private set
 
@@ -39,9 +43,9 @@ object L {
     }
     const val MAX_NAME = 14
 
-    // "Măm gốc" / "original Măm" là hình mặc định của app, giữ nguyên chữ Măm.
-    private val NAME = Regex("(?<!original )Măm(?! gốc)")
-    private fun named(s: String): String = if (mascot == DEFAULT_NAME || !s.contains(DEFAULT_NAME)) s else s.replace(NAME, Regex.escapeReplacement(mascot))
+    // "Măm măm!" là tiếng nhai, giữ nguyên.
+    private val NAME = Regex("Măm(?! măm)")
+    private fun named(s: String): String = if (!s.contains(SOURCE)) s else s.replace(NAME, Regex.escapeReplacement(mascot))
 
     fun setting(ctx: Context): String =
         ctx.getSharedPreferences("mam", Context.MODE_PRIVATE).getString("lang", AUTO) ?: AUTO
