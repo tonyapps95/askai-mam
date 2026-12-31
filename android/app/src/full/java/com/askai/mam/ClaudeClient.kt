@@ -1,7 +1,5 @@
 package com.askai.mam
 
-import android.graphics.Bitmap
-import android.util.Base64
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.errors.AnthropicServiceException
@@ -19,27 +17,6 @@ import com.anthropic.models.beta.messages.BetaStopReason
 import com.anthropic.models.beta.messages.BetaUserMessageParam
 import com.anthropic.models.beta.messages.MessageCreateParams
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
-
-/** Thứ Măm đã ăn: một đoạn chữ hoặc một tấm hình. */
-sealed class Eaten {
-    data class Text(val text: String) : Eaten()
-    class Image(val bitmap: Bitmap) : Eaten() {
-        /** JPEG base64, cạnh dài tối đa 1568px (kích thước Claude xử lý tốt nhất). */
-        val base64: String by lazy {
-            val maxSide = 1568
-            val scale = minOf(1f, maxSide.toFloat() / maxOf(bitmap.width, bitmap.height))
-            val b = if (scale < 1f) Bitmap.createScaledBitmap(
-                bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true
-            ) else bitmap
-            val out = ByteArrayOutputStream()
-            b.compress(Bitmap.CompressFormat.JPEG, 88, out)
-            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-        }
-    }
-}
-
-data class Suggestions(val kind: String, val summary: String, val questions: List<String>)
 
 /** Một lượt hội thoại, giữ nguyên BetaMessage của Claude để gửi lại đúng như cũ. */
 private sealed class Turn {

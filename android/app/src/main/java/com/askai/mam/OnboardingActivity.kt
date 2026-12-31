@@ -43,10 +43,7 @@ class OnboardingActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         t = MamTheme(this)
-        window.statusBarColor = t.bg
-        window.navigationBarColor = t.bg
-        if (!t.dark) window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        Bars.edge(window, t.bg)
 
         root = FrameLayout(this).apply { setBackgroundColor(t.bg) }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(18), dp(22), dp(22)) }

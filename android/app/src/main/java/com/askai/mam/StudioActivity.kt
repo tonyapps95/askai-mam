@@ -73,8 +73,7 @@ class StudioActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         t = MamTheme(this); prefs = Prefs(this)
-        window.statusBarColor = t.bg; window.navigationBarColor = t.bg
-        if (!t.dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        Bars.edge(window, t.bg)
         store = Store.Session(this, storeListener).also { it.start() }
 
         val h = Studio.hero(this)

@@ -15,8 +15,8 @@ android {
         targetSdk = 36
         // Thư viện AI tách nền chỉ cần cho các loại chip điện thoại phổ biến (x86_64 để chạy máy ảo).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        versionCode = 37
-        versionName = "2.2.4"
+        versionCode = 38
+        versionName = "2.2.5"
         // Public support email for Feedback / Report (leave empty to use the Play Store page instead)
         buildConfigField("String", "FEEDBACK_EMAIL", "\"\"")
     }
@@ -37,7 +37,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: rút gọn + làm rối mã (Google Play yêu cầu, app nhẹ hơn). Luật giữ lớp ở proguard-rules.pro.
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Ký theo từng bản (xem productFlavors).
         }
     }
@@ -78,8 +80,11 @@ android {
 }
 
 dependencies {
-    implementation("com.anthropic:anthropic-java:3.17.0")
-    implementation("androidx.core:core:1.15.0")
+    // Claude API: chỉ bản tự cài (full) dùng.
+    "fullImplementation"("com.anthropic:anthropic-java:3.17.0")
+    implementation("androidx.core:core:1.17.0")
+    // Thư viện cũ kéo theo fragment 1.1.0 (Google báo lỗi thời): ép lên bản mới.
+    implementation("androidx.fragment:fragment:1.8.9")
     // Google Play Billing: bán gói nhân vật.
     implementation("com.android.billingclient:billing-ktx:8.0.0")
     // Mô hình DeepLab v3 (tách mèo/chó/người khỏi nền), chạy ngay trên máy, không cần mạng.

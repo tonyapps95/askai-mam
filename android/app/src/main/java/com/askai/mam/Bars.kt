@@ -26,6 +26,15 @@ object Bars {
         ViewCompat.requestApplyInsets(v)
     }
 
+    /**
+     * Vẽ tràn viền trên mọi bản Android (không chỉ 15+), không dùng các API cũ đã bị bỏ
+     * (statusBarColor, navigationBarColor, systemUiVisibility). Nội dung tự chừa chỗ nhờ [fit].
+     */
+    fun edge(w: Window, bg: Int) {
+        WindowCompat.enableEdgeToEdge(w)
+        icons(w, bg)
+    }
+
     /** Icon thanh trạng thái / điều hướng: tối trên nền sáng, sáng trên nền tối (không thì trắng trên trắng). */
     fun icons(w: Window, bg: Int) {
         val light = ColorUtils.calculateLuminance(bg) > 0.5

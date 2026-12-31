@@ -57,8 +57,7 @@ class AvatarActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         t = MamTheme(this); prefs = Prefs(this)
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
+        Bars.edge(window, Color.BLACK)
         val uri = intent.data ?: run { finish(); return }
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -215,7 +214,7 @@ class AvatarActivity : Activity() {
         }, LinearLayout.LayoutParams(0, t.dp(50), 1.6f))
         col.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = t.dp(16) })
         root.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        window.statusBarColor = t.bg; window.navigationBarColor = t.bg
+        root.setBackgroundColor(t.bg); Bars.icons(window, t.bg)
     }
 
     // ------------------------------------------------------------ tiện ích

@@ -2,6 +2,7 @@
 
 > **Tên mới (29/12/2026, anh chốt): "Glimmo – Your Screen Companion"** (tên dưới icon: Glimmo; linh vật vẫn là Măm; tên gói giữ `com.askai.mam`).
 > **Tên linh vật do người dùng đặt** (từ bản 37): prefs `mascot_name`, `L.mascot`; `tr()` tự thay chữ "Măm" bằng tên này (trừ "Măm gốc"/"original Măm"). Đổi tên → khởi động lại app (`MainActivity.reopen`). Viết chữ mới cứ dùng "Măm" như cũ; muốn giữ nguyên chữ Măm thì truyền qua `trf(..., L.DEFAULT_NAME)`.
+> **Bản 38 (2.2.5)**: R8 bật cho release (`proguard-rules.pro`); thư viện Claude chỉ ở flavor `full` (`src/full/.../ClaudeClient.kt`, bản `play` có lớp rỗng cùng tên) → AAB CH Play ~8 MB, làm rối 91% mã. Tràn viền mọi bản Android qua `Bars.edge` (bỏ statusBarColor/navigationBarColor/systemUiVisibility). Bỏ khoá màn hình dọc trong manifest.
 
 > File này là "bộ nhớ" của dự án. Mở một phiên Claude mới (Claude Code, hoặc dán file này vào chat)
 > trong thư mục dự án là Claude đọc được ngay và làm tiếp như chưa từng ngắt quãng.

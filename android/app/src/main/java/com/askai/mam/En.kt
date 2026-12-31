@@ -100,6 +100,8 @@ internal object En {
         put("Để sau", "Later")
         put("Có gì mới ở bản {0} ✨", "What's new in {0} ✨")
         put("Tuyệt!", "Great!")
+        put("🪶 App nhẹ hơn gần 3 lần, tải về nhanh hơn.", "🪶 The app is almost 3× smaller and downloads faster.")
+        put("🤖 Câu hỏi gửi AI rõ ràng, chi tiết hơn nên AI trả lời đúng ý hơn.", "🤖 Questions sent to AI are clearer and more detailed, so answers hit the mark.")
         put("✨ App có tên mới: Glimmo – người bạn trên màn hình của bạn.", "✨ New name: Glimmo – your screen companion.")
         put("🏷️ Tự đặt tên cho linh vật: vào Nhân vật → Hình của Măm → Tên của bé.", "🏷️ Name your buddy: Character → Măm's look → Your buddy's name.")
         put("🐱 Ảnh thú cưng làm hình Măm vẫn mặc trang phục nhân vật, ảnh nào cũng tách nền + há miệng được.", "🐱 Your pet photo now wears the character's costume, and any photo can get the background removed + an opening mouth.")

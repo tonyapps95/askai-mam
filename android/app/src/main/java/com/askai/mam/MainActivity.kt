@@ -54,10 +54,7 @@ class MainActivity : Activity() {
         if (OnboardingActivity.needed(prefs)) { OnboardingActivity.start(this); finish(); return }
         store = Store.Session(this, storeListener).also { it.start() }
         Updates.onOpen(this, intent.getBooleanExtra(Updates.EXTRA_UPDATE, false))
-        window.statusBarColor = t.bg
-        window.navigationBarColor = t.bg
-        if (!t.dark) window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        Bars.edge(window, t.bg)
 
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -214,7 +211,6 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
         shell.addView(navBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        window.navigationBarColor = t.card
 
         root = FrameLayout(this)
         root.addView(shell)
