@@ -151,6 +151,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
 
         input.setOnClickListener {
             input.isFocusable = true; input.isFocusableInTouchMode = true
+            setTyping(true)
             cb.onInputFocusChanged(true)
             input.requestFocus()
         }
@@ -177,7 +178,22 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         cb.onAsk(q, q)
     }
 
+    /**
+     * Đang gõ câu hỏi: bàn phím chiếm nửa màn hình nên thu bảng lại chỉ còn đầu bảng + ô nhập,
+     * để ô nhập và nút ➤ luôn nằm ngay trên bàn phím (T-022). Đóng bàn phím thì hiện lại như cũ.
+     */
+    private var typing = false
+    private val hiddenWhileTyping = mutableMapOf<View, Int>()
+    private fun setTyping(on: Boolean) {
+        if (on == typing) return
+        typing = on
+        val parts = listOfNotNull(thumbs.parent as? View, thumbActions, appLabel, appScroll, scroll)
+        if (on) parts.forEach { hiddenWhileTyping[it] = it.visibility; it.visibility = GONE }
+        else { hiddenWhileTyping.forEach { (v, vis) -> v.visibility = vis }; hiddenWhileTyping.clear() }
+    }
+
     fun releaseKeyboard() {
+        setTyping(false)
         input.clearFocus()
         input.isFocusable = false; input.isFocusableInTouchMode = false
         cb.onInputFocusChanged(false)
@@ -185,6 +201,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+            if (previewView != null) { closePreview(); return true }
             releaseKeyboard(); return true
         }
         return super.dispatchKeyEvent(event)
@@ -221,13 +238,15 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
             // Mỗi món có nút ✕ nhỏ ở góc để bỏ món ăn nhầm.
             val box = FrameLayout(context).apply { clipChildren = false; clipToPadding = false; setPadding(0, dp(6), dp(6), 0) }
             box.addView(v, LayoutParams(w, dp(56)))
-            box.addView(tv(11f, Color.WHITE, 900).apply {
+            box.addView(tv(12f, Color.WHITE, 900).apply {
                 text = "✕"; gravity = Gravity.CENTER
-                background = t.round(Color.parseColor("#2B2220"), 11)
+                background = t.round(Color.parseColor("#2B2220"), 13)
                 elevation = dp(5).toFloat()
                 contentDescription = tr("Bỏ món này")
-            }, LayoutParams(dp(22), dp(22), Gravity.TOP or Gravity.END).apply { topMargin = -dp(6); rightMargin = -dp(6) })
-            box.setOnClickListener { cb.onRemoveItem(i) }
+                setOnClickListener { cb.onRemoveItem(i) }
+            }, LayoutParams(dp(26), dp(26), Gravity.TOP or Gravity.END).apply { topMargin = -dp(8); rightMargin = -dp(8) })
+            box.contentDescription = tr("Chạm để xem to")
+            box.setOnClickListener { showPreview(i, item) }
             box.rotation = if (i % 2 == 0) -3f else 3f
             thumbs.addView(box, LinearLayout.LayoutParams(w + dp(6), dp(62)).apply { rightMargin = dp(8) })
             if (i == items.lastIndex) MamTheme.popIn(box, 0, 10f)
@@ -426,6 +445,51 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         setOnClickListener { onClick() }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)).apply { rightMargin = dp(8) }
     }) as TextView
+
+    /** Xem to món đã ăn để kiểm tra Măm ăn đúng chưa (T-024). Bỏ món chỉ khi người dùng bấm hẳn nút xoá. */
+    private var previewView: View? = null
+    private fun showPreview(index: Int, item: Eaten) {
+        closePreview()
+        val maxH = (resources.displayMetrics.heightPixels * 0.55f).toInt()
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = t.round(t.card, 32); elevation = dp(18).toFloat()
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            isClickable = true   // chạm vào khung không lọt xuống nền (nền của AskActivity chạm là đóng)
+        }
+        box.addView(tv(16f, weight = 900).apply { text = tr("Món Măm đã ăn") })
+        val content: View = when (item) {
+            is Eaten.Image -> ImageView(context).apply {
+                setImageBitmap(item.bitmap); adjustViewBounds = true; maxHeight = maxH
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                background = t.round(t.field, 16); setPadding(dp(6), dp(6), dp(6), dp(6)); clipToOutline = true
+            }
+            is Eaten.Text -> MaxHeightScrollView(context, maxH).apply {
+                addView(tv(15f).apply {
+                    text = item.text; setLineSpacing(0f, 1.2f); setTextIsSelectable(true)
+                    background = t.round(Color.parseColor("#FFF7D6"), 16); setPadding(dp(14), dp(12), dp(14), dp(12))
+                })
+            }
+        }
+        box.addView(content, lp(top = 10))
+        val btns = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+        btns.addView(pill(tr("🗑 Bỏ món này")) { closePreview(); cb.onRemoveItem(index) })
+        btns.addView(pill(tr("Xong"), filled = true) { closePreview() }.apply { (layoutParams as LinearLayout.LayoutParams).rightMargin = 0 })
+        box.addView(btns, lp(top = 14))
+        card.visibility = GONE
+        addView(box, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
+        previewView = box
+        MamTheme.popIn(box, 0, 0f)
+    }
+
+    /** Back: đang xem to thì chỉ đóng phần xem to. Trả về true nếu đã xử lý. */
+    fun backOnPreview(): Boolean { if (previewView == null) return false; closePreview(); return true }
+
+    private fun closePreview() {
+        previewView?.let { removeView(it) }
+        previewView = null
+        card.visibility = VISIBLE
+    }
 
     private fun lp(top: Int = 0) = LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT

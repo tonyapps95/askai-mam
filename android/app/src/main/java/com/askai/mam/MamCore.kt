@@ -39,6 +39,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
 
     private lateinit var mam: MamView
     private lateinit var mamLp: WindowManager.LayoutParams
+    private var mamHiddenForTyping = false
     private var highlight: HighlightView? = null
     private var panel: PanelView? = null
     private var panelLp: WindowManager.LayoutParams? = null
@@ -759,7 +760,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
         wm.addView(p, lp)
         panel = p; panelLp = lp
@@ -770,6 +771,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
     private fun removePanel() {
         panel?.let { runCatching { wm.removeView(it) } }
         panel = null; panelLp = null
+        if (mamHiddenForTyping) { mam.visibility = android.view.View.VISIBLE; mamHiddenForTyping = false }
     }
 
     override fun onAsk(label: String, prompt: String) {
@@ -847,7 +849,17 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         else lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         wm.updateViewLayout(p, lp)
         val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        if (wantsKeyboard) p.input.post { p.input.requestFocus(); imm.showSoftInput(p.input, InputMethodManager.SHOW_IMPLICIT) }
-        else imm.hideSoftInputFromWindow(p.windowToken, 0)
+        // Măm nổi hay nằm đè lên bàn phím: tạm ẩn lúc đang gõ (T-022).
+        if (wantsKeyboard && mam.visibility == android.view.View.VISIBLE) { mam.visibility = android.view.View.INVISIBLE; mamHiddenForTyping = true }
+        if (!wantsKeyboard && mamHiddenForTyping) { mam.visibility = android.view.View.VISIBLE; mamHiddenForTyping = false }
+        if (wantsKeyboard) {
+            // Cửa sổ bảng cần chút thời gian mới nhận focus sau khi bỏ cờ NOT_FOCUSABLE: thử mở bàn phím vài lần (T-026).
+            listOf(0L, 150L, 450L).forEach { d ->
+                p.input.postDelayed({
+                    if (panel === p && p.input.isFocusable && !imm.isActive(p.input)) p.input.requestFocus()
+                    if (panel === p && p.input.isFocusable) imm.showSoftInput(p.input, InputMethodManager.SHOW_IMPLICIT)
+                }, d)
+            }
+        } else imm.hideSoftInputFromWindow(p.windowToken, 0)
     }
 }

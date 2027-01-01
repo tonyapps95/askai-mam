@@ -152,6 +152,12 @@ class AskActivity : Activity(), PanelView.Callbacks {
 
     override fun onClose() = finish()
 
+    @Deprecated("Vẫn dùng vì manifest tắt enableOnBackInvokedCallback")
+    override fun onBackPressed() {
+        if (::panel.isInitialized && panel.backOnPreview()) return
+        @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
     override fun onCopy(text: String) {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(tr("Măm"), text))
         Toast.makeText(this, tr("Đã copy, dán vào khung chat nhé"), Toast.LENGTH_SHORT).show()

@@ -138,8 +138,7 @@ class StudioActivity : Activity() {
         root = scroll
         setContentView(scroll)
         startKey = Studio.key(draft())
-        scroll.clipToPadding = false
-        Bars.fit(scroll)
+        Bars.fit(scroll)   // không đặt clipToPadding = false: nội dung sẽ vẽ đè lên đồng hồ và nút điều hướng (T-057)
         Bars.icons(window, t.bg)
         buildOptions(); buildActions(); refreshPreview()
         t.fontify(scroll)

@@ -18,6 +18,13 @@ import android.content.Intent
 object Updates {
     /** Ghi chú từng bản, mới nhất lên đầu. Thêm 1 dòng mỗi lần ra bản (chữ Việt, thêm bản tiếng Anh vào En.kt). */
     private val NOTES = listOf(
+        42 to listOf(
+            "⌨️ Gõ câu hỏi không còn bị bàn phím che: bảng tự thu gọn, ô nhập nằm ngay trên bàn phím.",
+            "🔍 Chạm vào món đã ăn để xem to. Muốn bỏ món thì bấm dấu ✕ hoặc nút \"Bỏ món này\".",
+        ),
+        41 to listOf(
+            "🏠 Trang chủ mới: 3 bước cách dùng nối nhau bằng mũi tên, mẹo xếp gọn 2 cột.",
+        ),
         39 to listOf(
             "✨ Linh vật giờ mang tên Glimmo, trùng tên app. Thích tên khác thì chạm vào lời chào ở trang chủ để đổi.",
             "✏️ Chạm vào lời chào ở trang chủ để đặt tên cho linh vật.",
