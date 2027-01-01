@@ -486,7 +486,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
             if (crop == null) { failEat(err ?: tr("Không cắt được ảnh 😕")); return@capture }
             playEatSound(style)
             if (style == Hero.Style.GRAVITY) haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
-            highlight?.fly(bounds, crop, toX, toY, style) { swallow(Eaten.Image(crop)) }
+            highlight?.fly(bounds, crop, toX, toY, style) { swallowCapture(crop, bounds) }
         }
     }
 
@@ -568,7 +568,9 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
             pendingEats -= missed
             playEatSound(Hero.Style.ZAP)
             haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
-            highlight?.zap(got.map { it.first to it.second }, toX, toY) { got.forEach { swallow(it.third) } }
+            highlight?.zap(got.map { it.first to it.second }, toX, toY) {
+                got.forEach { (b, crop, item) -> if (item is Eaten.Image && crop != null) swallowCapture(crop, b) else swallow(item) }
+            }
         }
         next(0)
     }
@@ -617,6 +619,24 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
     }
 
     /** Măm nuốt xong một món. Đang kéo hoặc đang gom món thì chỉ cất vào bụng; xong hết mới mở bảng. */
+    /** Bấm "📷 Lấy dạng ảnh": lần ăn kế tiếp giữ nguyên ảnh dù đang bật "Chỉ gửi chữ". */
+    private var forceImageOnce = false
+
+    /**
+     * Ảnh vừa chụp: bật "📝 Chỉ gửi chữ" thì đọc chữ trong ảnh và nuốt dạng chữ (đỡ tốn lượt gửi ảnh
+     * của tài khoản AI miễn phí); không thấy chữ nào thì vẫn giữ ảnh và báo cho người dùng.
+     */
+    private fun swallowCapture(crop: Bitmap, bounds: Rect) {
+        if (!prefs.textOnly || forceImageOnce) { forceImageOnce = false; swallow(Eaten.Image(crop)); return }
+        Ocr.read(crop) { text ->
+            if (text != null) { lastTextBounds = Rect(bounds); swallow(Eaten.Text(text)) }
+            else {
+                Toast.makeText(ctx, tr("Không thấy chữ nào, Măm giữ dạng ảnh nha"), Toast.LENGTH_SHORT).show()
+                swallow(Eaten.Image(crop))
+            }
+        }
+    }
+
     private fun swallow(item: Eaten) {
         pendingEats = (pendingEats - 1).coerceAtLeast(0)
         if (!dragActive) clearHighlight()
@@ -710,6 +730,18 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
      */
     private fun chipAsks(base: List<String>): List<Ask> = MyAsks.chips(ctx, base)
 
+    override fun onTextFromImage() {
+        val img = items.lastOrNull() as? Eaten.Image ?: return
+        Ocr.read(img.bitmap) { text ->
+            val i = items.indexOf(img)
+            if (text == null || i < 0) { Toast.makeText(ctx, tr("Không thấy chữ nào trong ảnh này 😕"), Toast.LENGTH_SHORT).show(); return@read }
+            items[i] = Eaten.Text(text)
+            lastTextBounds = null
+            claude?.reset(); session++
+            openResults()
+        }
+    }
+
     override fun onRetakeAsImage() {
         val b = lastTextBounds ?: return
         if (items.lastOrNull() !is Eaten.Text) return
@@ -721,6 +753,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         val h = maxOf(b.height(), (180 * d).toInt()) / 2
         val r = Rect(b.centerX() - w, b.centerY() - h, b.centerX() + w, b.centerY() + h).apply { intersect(s) }
         lastTextBounds = null
+        forceImageOnce = true
         eat(Target(r, null, true))
     }
 

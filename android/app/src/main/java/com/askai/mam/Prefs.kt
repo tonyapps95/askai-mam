@@ -66,6 +66,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("hero", v).apply()
 
     /** Bật âm thanh hiệu ứng khi gom món. */
+    /** 📝 Chỉ gửi chữ: đọc chữ trong vùng Măm ăn rồi gửi dạng chữ, không gửi ảnh. */
+    var textOnly: Boolean
+        get() = sp.getBoolean("text_only", false)
+        set(v) = sp.edit().putBoolean("text_only", v).apply()
+
     var sound: Boolean
         get() = sp.getBoolean("sound", true)
         set(v) = sp.edit().putBoolean("sound", v).apply()

@@ -18,6 +18,9 @@ import android.content.Intent
 object Updates {
     /** Ghi chú từng bản, mới nhất lên đầu. Thêm 1 dòng mỗi lần ra bản (chữ Việt, thêm bản tiếng Anh vào En.kt). */
     private val NOTES = listOf(
+        43 to listOf(
+            "📝 Chế độ mới \"Chỉ gửi chữ\" (thẻ Hỏi AI): Măm đọc chữ rồi gửi dạng chữ, đỡ tốn lượt gửi ảnh của bản AI miễn phí.",
+        ),
         42 to listOf(
             "⌨️ Gõ câu hỏi không còn bị bàn phím che: bảng tự thu gọn, ô nhập nằm ngay trên bàn phím.",
             "🔍 Chạm vào món đã ăn để xem to. Muốn bỏ món thì bấm dấu ✕ hoặc nút \"Bỏ món này\".",

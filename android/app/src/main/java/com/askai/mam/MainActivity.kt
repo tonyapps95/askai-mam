@@ -194,7 +194,8 @@ class MainActivity : Activity() {
         modeCards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         askPage.addView(fold(2, "🤖", tr("Cách hỏi AI"), modeCards) {
             if (prefs.useApi) tr("⚡ Claude API · trả lời ngay trên màn hình")
-            else tr("🆓 Miễn phí · ") + (AiApps.installed(this).joinToString(", ") { it.label }.ifEmpty { tr("chưa có app AI") })
+            else tr("🆓 Miễn phí · ") + (AiApps.installed(this).joinToString(", ") { it.label }.ifEmpty { tr("chưa có app AI") }) +
+                (if (prefs.textOnly) tr(" · 📝 chỉ gửi chữ") else "")
         }, lp(top = 14))
         personaCard = card()
         askPage.addView(fold(2, "🎭", tr("Tính cách"), personaCard) {
@@ -1015,6 +1016,21 @@ class MainActivity : Activity() {
             free.addView(icons, lp(top = 8))
         }
         modeCards.addView(free)
+
+        // 📝 Chỉ gửi chữ: đọc chữ trong vùng Măm ăn, gửi dạng chữ thay vì ảnh.
+        val textRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = t.round(if (prefs.textOnly) t.chip else t.card, 20, if (prefs.textOnly) t.coral else t.line); setPadding(dp(16), dp(12), dp(12), dp(12))
+        }
+        val textInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        textInfo.addView(text(tr("📝  Chỉ gửi chữ"), 15f, bold = true))
+        textInfo.addView(text(tr("Măm đọc chữ trong chỗ vừa ăn rồi gửi dạng chữ, không gửi ảnh. Đỡ tốn lượt gửi ảnh mỗi ngày của ChatGPT / Gemini / Claude bản miễn phí."), 12.5f, color = t.muted), lp(top = 3))
+        textRow.addView(textInfo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        textRow.addView(Switch(this).apply {
+            isChecked = prefs.textOnly
+            setOnCheckedChangeListener { _, v -> prefs.textOnly = v; textRow.background = t.round(if (v) t.chip else t.card, 20, if (v) t.coral else t.line); refreshFolds() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        modeCards.addView(textRow, lp(top = 10))
 
         if (!BuildConfig.HAS_API) return   // bản CH Play: chỉ có cách miễn phí
         val apiCard = modeCard(api, "Claude API", tr("Trả lời ngay trên màn hình, không rời app đang xem. Cần API key đã nạp credit.")) {

@@ -15,8 +15,8 @@ android {
         targetSdk = 36
         // Thư viện AI tách nền chỉ cần cho các loại chip điện thoại phổ biến (x86_64 để chạy máy ảo).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        versionCode = 42
-        versionName = "2.2.9"
+        versionCode = 43
+        versionName = "2.3.0"
         // Public support email for Feedback / Report (leave empty to use the Play Store page instead)
         buildConfigField("String", "FEEDBACK_EMAIL", "\"\"")
     }
@@ -87,6 +87,11 @@ dependencies {
     implementation("androidx.fragment:fragment:1.8.9")
     // Google Play Billing: bán gói nhân vật.
     implementation("com.android.billingclient:billing-ktx:8.0.0")
+    // Đọc chữ trong ảnh ngay trên máy (chế độ "Chỉ gửi chữ"). Cùng một API:
+    // bản CH Play dùng mô hình của Google Play Services (app nhẹ, máy tự tải mô hình),
+    // bản APK tự cài gói sẵn mô hình (chạy cả máy không có Play Services).
+    "playImplementation"("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
+    "fullImplementation"("com.google.mlkit:text-recognition:16.0.1")
     // Mô hình DeepLab v3 (tách mèo/chó/người khỏi nền), chạy ngay trên máy, không cần mạng.
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
     // Bản CH Play: báo và tải bản mới ngay trong app (In-app updates).

@@ -152,6 +152,16 @@ class AskActivity : Activity(), PanelView.Callbacks {
 
     override fun onClose() = finish()
 
+    override fun onTextFromImage() {
+        val img = items.lastOrNull() as? Eaten.Image ?: return
+        Ocr.read(img.bitmap) { text ->
+            val i = items.indexOf(img)
+            if (text == null || i < 0) { android.widget.Toast.makeText(this, tr("Không thấy chữ nào trong ảnh này 😕"), android.widget.Toast.LENGTH_SHORT).show(); return@read }
+            items[i] = Eaten.Text(text)
+            showResults()
+        }
+    }
+
     @Deprecated("Vẫn dùng vì manifest tắt enableOnBackInvokedCallback")
     override fun onBackPressed() {
         if (::panel.isInitialized && panel.backOnPreview()) return

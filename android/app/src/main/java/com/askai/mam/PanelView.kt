@@ -37,6 +37,8 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         fun onRetakeAsImage()
         /** Cất bảng để gom thêm món. */
         fun onCollectMore()
+        /** Món cuối là ảnh nhưng người dùng chỉ muốn gửi chữ trong ảnh (đỡ tốn lượt gửi ảnh). */
+        fun onTextFromImage() {}
         /** Bỏ món thứ index khỏi bụng Măm. */
         fun onRemoveItem(index: Int)
     }
@@ -252,6 +254,9 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
             if (i == items.lastIndex) MamTheme.popIn(box, 0, 10f)
         }
         thumbActions.removeAllViews()
+        if (items.lastOrNull() is Eaten.Image) {
+            thumbActions.addView(pill(tr("📝 Chỉ lấy chữ")) { cb.onTextFromImage() }.apply { textSize = 13f })
+        }
         if (standalone) return
         thumbActions.addView(pill(tr("＋ Gom thêm món"), filled = true) { cb.onCollectMore() }.apply { textSize = 13f })
         if (items.lastOrNull() is Eaten.Text) {
