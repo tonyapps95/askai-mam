@@ -18,6 +18,9 @@ import android.content.Intent
 object Updates {
     /** Ghi chú từng bản, mới nhất lên đầu. Thêm 1 dòng mỗi lần ra bản (chữ Việt, thêm bản tiếng Anh vào En.kt). */
     private val NOTES = listOf(
+        44 to listOf(
+            "📝 Nút \"Chỉ gửi chữ\" ngay trên bảng hỏi: tô màu khi đang bật, bấm lần nữa để trả lại ảnh.",
+        ),
         43 to listOf(
             "📝 Chế độ mới \"Chỉ gửi chữ\" (thẻ Hỏi AI): Măm đọc chữ rồi gửi dạng chữ, đỡ tốn lượt gửi ảnh của bản AI miễn phí.",
         ),

@@ -37,8 +37,8 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         fun onRetakeAsImage()
         /** Cất bảng để gom thêm món. */
         fun onCollectMore()
-        /** Món cuối là ảnh nhưng người dùng chỉ muốn gửi chữ trong ảnh (đỡ tốn lượt gửi ảnh). */
-        fun onTextFromImage() {}
+        /** Bật/tắt "📝 Chỉ gửi chữ" ngay trên bảng (đỡ tốn lượt gửi ảnh): đổi món sang chữ hoặc trả lại ảnh. */
+        fun onTextModeChanged(on: Boolean) {}
         /** Bỏ món thứ index khỏi bụng Măm. */
         fun onRemoveItem(index: Int)
     }
@@ -77,6 +77,18 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
         isFocusable = false; isFocusableInTouchMode = false
     }
     private val scroll: ScrollView
+    private var textPill: TextView? = null
+    /** Dòng nhỏ dưới ảnh món: báo đang gửi dạng chữ (chế độ Chỉ gửi chữ / vừa đổi sang chữ). */
+    private val textNote = tv(12.5f, t.coral, 800).apply { visibility = GONE }
+    /** Đang bật "📝 Chỉ gửi chữ" trong cài đặt. */
+    var textMode = false
+
+    /** Dòng báo nhỏ dưới hàng nút món (vd không đọc được chữ). */
+    fun note(msg: String) {
+        textNote.text = msg
+        textNote.visibility = VISIBLE
+        MamTheme.popIn(textNote, 0, 0f)
+    }
     private var lastAnswer = ""
     private var lastQuestion = ""
 
@@ -123,6 +135,7 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
             setPadding(dp(4), dp(6), dp(4), dp(6))
         }, lp(top = 8))
         card.addView(thumbActions, lp(top = 4))
+        card.addView(textNote, lp(top = 4))
 
         card.addView(appLabel, lp(top = 10))
         card.addView(appScroll, lp(top = 6))
@@ -254,12 +267,17 @@ class PanelView(context: Context, private val cb: Callbacks) : FrameLayout(conte
             if (i == items.lastIndex) MamTheme.popIn(box, 0, 10f)
         }
         thumbActions.removeAllViews()
-        if (items.lastOrNull() is Eaten.Image) {
-            thumbActions.addView(pill(tr("📝 Chỉ lấy chữ")) { cb.onTextFromImage() }.apply { textSize = 13f })
-        }
+        textNote.visibility = GONE
+        // Pill bật/tắt "Chỉ gửi chữ": tô màu khi đang bật để nhìn là biết.
+        textPill = pill(if (textMode) tr("✓ 📝 Chỉ gửi chữ") else tr("📝 Chỉ gửi chữ"), filled = textMode) {
+            val on = !textMode
+            textPill?.apply { if (on) { text = tr("⏳ Đang đọc chữ…"); isEnabled = false; alpha = 0.7f } }
+            cb.onTextModeChanged(on)
+        }.apply { textSize = 13f }
+        thumbActions.addView(textPill)
         if (standalone) return
         thumbActions.addView(pill(tr("＋ Gom thêm món"), filled = true) { cb.onCollectMore() }.apply { textSize = 13f })
-        if (items.lastOrNull() is Eaten.Text) {
+        if (items.lastOrNull() is Eaten.Text && (items.last() as Eaten.Text).source == null) {
             thumbActions.addView(pill(tr("📷 Lấy dạng ảnh")) { cb.onRetakeAsImage() }.apply { textSize = 13f })
         }
     }

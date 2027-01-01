@@ -1017,19 +1017,32 @@ class MainActivity : Activity() {
         }
         modeCards.addView(free)
 
-        // 📝 Chỉ gửi chữ: đọc chữ trong vùng Măm ăn, gửi dạng chữ thay vì ảnh.
+        // 📝 Chỉ gửi chữ: đọc chữ trong vùng Măm ăn, gửi dạng chữ thay vì ảnh. Chạm cả dòng để bật/tắt.
         val textRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = t.round(if (prefs.textOnly) t.chip else t.card, 20, if (prefs.textOnly) t.coral else t.line); setPadding(dp(16), dp(12), dp(12), dp(12))
+            setPadding(dp(16), dp(12), dp(12), dp(12))
         }
         val textInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         textInfo.addView(text(tr("📝  Chỉ gửi chữ"), 15f, bold = true))
+        val textState = text("", 13f, bold = true)
+        textInfo.addView(textState, lp(top = 2))
         textInfo.addView(text(tr("Măm đọc chữ trong chỗ vừa ăn rồi gửi dạng chữ, không gửi ảnh. Đỡ tốn lượt gửi ảnh mỗi ngày của ChatGPT / Gemini / Claude bản miễn phí."), 12.5f, color = t.muted), lp(top = 3))
         textRow.addView(textInfo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        textRow.addView(Switch(this).apply {
-            isChecked = prefs.textOnly
-            setOnCheckedChangeListener { _, v -> prefs.textOnly = v; textRow.background = t.round(if (v) t.chip else t.card, 20, if (v) t.coral else t.line); refreshFolds() }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        val textSwitch = Switch(this)
+        fun paintText(on: Boolean) {
+            textRow.background = t.pressable(if (on) t.chip else t.card, 20, if (on) t.coral else t.line)
+            textState.text = if (on) tr("✓ Đang bật: chỉ gửi chữ") else tr("Đang tắt: gửi cả ảnh")
+            textState.setTextColor(if (on) t.coral else t.muted)
+        }
+        paintText(prefs.textOnly)
+        textSwitch.isChecked = prefs.textOnly
+        textSwitch.setOnCheckedChangeListener { _, v ->
+            prefs.textOnly = v; paintText(v); refreshFolds()
+            if (v) Ocr.prepare(this)
+            Toast.makeText(this, if (v) tr("Đã bật Chỉ gửi chữ ✓") else tr("Đã tắt Chỉ gửi chữ"), Toast.LENGTH_SHORT).show()
+        }
+        textRow.setOnClickListener { textSwitch.isChecked = !textSwitch.isChecked }
+        textRow.addView(textSwitch, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
         modeCards.addView(textRow, lp(top = 10))
 
         if (!BuildConfig.HAS_API) return   // bản CH Play: chỉ có cách miễn phí

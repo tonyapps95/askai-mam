@@ -628,10 +628,11 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
      */
     private fun swallowCapture(crop: Bitmap, bounds: Rect) {
         if (!prefs.textOnly || forceImageOnce) { forceImageOnce = false; swallow(Eaten.Image(crop)); return }
-        Ocr.read(crop) { text ->
-            if (text != null) { lastTextBounds = Rect(bounds); swallow(Eaten.Text(text)) }
+        Ocr.read(crop) { text, fail ->
+            if (text != null) { lastTextBounds = Rect(bounds); swallow(Eaten.Text(text, crop)) }
             else {
-                Toast.makeText(ctx, tr("Không thấy chữ nào, Măm giữ dạng ảnh nha"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, if (fail == Ocr.Fail.NO_TEXT) tr("Không thấy chữ nào, Măm giữ dạng ảnh nha")
+                    else Ocr.message(fail ?: Ocr.Fail.ERROR) + "\n" + tr("Lần này Măm giữ dạng ảnh."), Toast.LENGTH_LONG).show()
                 swallow(Eaten.Image(crop))
             }
         }
@@ -679,6 +680,7 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
         if (items.isEmpty()) { onClose(); return }
         val persona = persona()
         val p = showPanel()
+        p.textMode = prefs.textOnly
         p.showItems(items)
 
         if (!prefs.useApi) { showFree(); return }
@@ -730,15 +732,15 @@ class MamCore(private val ctx: Context, private val host: MamHost) : PanelView.C
      */
     private fun chipAsks(base: List<String>): List<Ask> = MyAsks.chips(ctx, base)
 
-    override fun onTextFromImage() {
-        val img = items.lastOrNull() as? Eaten.Image ?: return
-        Ocr.read(img.bitmap) { text ->
-            val i = items.indexOf(img)
-            if (text == null || i < 0) { Toast.makeText(ctx, tr("Không thấy chữ nào trong ảnh này 😕"), Toast.LENGTH_SHORT).show(); return@read }
-            items[i] = Eaten.Text(text)
-            lastTextBounds = null
-            claude?.reset(); session++
+    override fun onTextModeChanged(on: Boolean) {
+        prefs.textOnly = on
+        claude?.reset(); session++
+        if (!on) { Ocr.toImages(items); openResults(); return }
+        Ocr.prepare(ctx)
+        Ocr.toText(items) { ok, fail ->
+            if (panel == null) return@toText
             openResults()
+            if (ok == 0 && fail != null) panel?.note(Ocr.message(fail))
         }
     }
 

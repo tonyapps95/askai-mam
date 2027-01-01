@@ -54,6 +54,8 @@ class AskActivity : Activity(), PanelView.Callbacks {
         Bars.fit(root, bottomTarget = panel, top = false)
         MamTheme(this).fontify(root)
         showResults()
+        // Đang bật "Chỉ gửi chữ": ảnh được chia sẻ vào cũng tự đổi sang chữ.
+        if (prefs.textOnly && items.any { it is Eaten.Image }) onTextModeChanged(true)
     }
 
     private fun readItems(i: Intent): List<Eaten> {
@@ -83,6 +85,7 @@ class AskActivity : Activity(), PanelView.Callbacks {
 
     private fun showResults() {
         val persona = Persona.byId(prefs.persona)
+        panel.textMode = prefs.textOnly
         panel.showItems(items)
         if (!prefs.useApi) {
             val apps = AiApps.installed(this)
@@ -152,13 +155,14 @@ class AskActivity : Activity(), PanelView.Callbacks {
 
     override fun onClose() = finish()
 
-    override fun onTextFromImage() {
-        val img = items.lastOrNull() as? Eaten.Image ?: return
-        Ocr.read(img.bitmap) { text ->
-            val i = items.indexOf(img)
-            if (text == null || i < 0) { android.widget.Toast.makeText(this, tr("Không thấy chữ nào trong ảnh này 😕"), android.widget.Toast.LENGTH_SHORT).show(); return@read }
-            items[i] = Eaten.Text(text)
+    override fun onTextModeChanged(on: Boolean) {
+        prefs.textOnly = on
+        if (!on) { Ocr.toImages(items); showResults(); return }
+        Ocr.prepare(this)
+        Ocr.toText(items) { ok, fail ->
+            if (isFinishing) return@toText
             showResults()
+            if (ok == 0 && fail != null) panel.note(Ocr.message(fail))
         }
     }
 
